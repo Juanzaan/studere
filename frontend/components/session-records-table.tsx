@@ -67,12 +67,12 @@ export const SessionRecordsTable = memo(function SessionRecordsTable({ sessions,
             }}
           />
         </div>
-        <h3 className="mt-2 font-serif text-[18px] font-medium text-c-text">{emptyTitle}</h3>
+        <h2 className="mt-2 font-serif text-[18px] font-medium text-c-text">{emptyTitle}</h2>
         <p className="mx-auto mt-1 max-w-md text-[12px] leading-relaxed text-c-muted">{emptyDescription}</p>
         {emptyAction && (
           <button
             onClick={emptyAction.onClick}
-            className="mt-4 rounded-btn border border-c-border px-3 py-1.5 text-[12px] font-medium text-c-text transition-colors hover:bg-c-surface-2 focus-visible:outline-none"
+            className="mt-4 rounded-btn border border-c-border px-3 py-1.5 text-[12px] font-medium text-c-text transition-colors hover:bg-c-surface-2"
           >
             {emptyAction.label}
           </button>
@@ -148,7 +148,7 @@ export const SessionRecordsTable = memo(function SessionRecordsTable({ sessions,
                       }
                       onToggleStar?.(session.id);
                     }}
-                    className="ml-auto flex h-10 w-10 items-center justify-center rounded-btn transition-transform duration-150 ease-out-strong focus-visible:outline-none active:scale-[0.97] md:h-8 md:w-8"
+                    className="ml-auto flex h-10 w-10 items-center justify-center rounded-btn transition-transform duration-150 ease-out-strong active:scale-[0.97] md:h-8 md:w-8"
                     aria-label={session.starred ? "Quitar de destacados" : "Destacar sesión"}
                   >
                     <Star className={`star-icon h-[14px] w-[14px] transition-colors ${session.starred ? "fill-current text-c-amber" : "text-c-muted opacity-30 group-hover:opacity-60"}`} />

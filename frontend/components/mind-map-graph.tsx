@@ -375,7 +375,7 @@ export function MindMapGraph({ mindMap, keyConcepts = [] }: MindMapGraphProps) {
           </div>
           <button
             onClick={() => setClickedNodeName(null)}
-            className="shrink-0 rounded-btn p-1 text-c-muted transition hover:bg-c-surface-2 focus-visible:outline-none"
+            className="shrink-0 rounded-btn p-1 text-c-muted transition hover:bg-c-surface-2"
             aria-label="Cerrar detalle"
           >
             <X className="h-3.5 w-3.5" />
@@ -398,7 +398,7 @@ export function MindMapGraph({ mindMap, keyConcepts = [] }: MindMapGraphProps) {
       {/* Fullscreen toggle */}
       <button
         onClick={toggleFullscreen}
-        className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-btn border border-c-border bg-c-surface text-c-muted transition hover:bg-c-surface-2 focus-visible:outline-none"
+        className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-btn border border-c-border bg-c-surface text-c-muted transition hover:bg-c-surface-2"
         aria-label={fullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
       >
         {fullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
@@ -407,7 +407,7 @@ export function MindMapGraph({ mindMap, keyConcepts = [] }: MindMapGraphProps) {
       {fullscreen && (
         <button
           onClick={toggleFullscreen}
-          className="absolute left-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-btn border border-c-border bg-c-surface text-c-muted transition hover:bg-c-surface-2 focus-visible:outline-none"
+          className="absolute left-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-btn border border-c-border bg-c-surface text-c-muted transition hover:bg-c-surface-2"
           aria-label="Cerrar"
         >
           <X className="h-4 w-4" />

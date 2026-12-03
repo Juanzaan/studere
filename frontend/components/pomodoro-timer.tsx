@@ -339,7 +339,7 @@ export function PomodoroTimer({ onExit }: PomodoroTimerProps) {
           </button>
           <button
             onClick={handleSkip}
-            className="inline-flex items-center gap-1.5 rounded-btn border border-c-border px-3 py-1.5 text-[11px] text-c-muted transition hover:bg-c-surface-2 focus-visible:outline-none"
+            className="inline-flex items-center gap-1.5 rounded-btn border border-c-border px-3 py-1.5 text-[11px] text-c-muted transition hover:bg-c-surface-2"
           >
             <SkipForward className="h-3 w-3" aria-hidden="true" />
             Saltar
@@ -347,7 +347,7 @@ export function PomodoroTimer({ onExit }: PomodoroTimerProps) {
           {isFocus && (
             <button
               onClick={onExit}
-              className="inline-flex items-center gap-1.5 rounded-btn border border-c-border px-3 py-1.5 text-[11px] text-c-muted transition hover:bg-c-surface-2 focus-visible:outline-none"
+              className="inline-flex items-center gap-1.5 rounded-btn border border-c-border px-3 py-1.5 text-[11px] text-c-muted transition hover:bg-c-surface-2"
             >
               <X className="h-3 w-3" aria-hidden="true" />
               Salir del modo foco

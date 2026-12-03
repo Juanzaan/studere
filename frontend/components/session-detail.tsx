@@ -618,7 +618,7 @@ export function SessionDetail({ session }: { session: StudySession }) {
       {!showChat && (
         <button
           onClick={() => setShowChat(true)}
-          className="fixed bottom-6 right-6 z-40 flex h-8 items-center gap-[6px] rounded-btn border border-c-blue-border bg-c-blue-soft px-3 text-[11px] font-medium text-c-blue transition hover:opacity-90 focus-visible:outline-none"
+          className="fixed bottom-6 right-6 z-40 flex h-8 items-center gap-[6px] rounded-btn border border-c-blue-border bg-c-blue-soft px-3 text-[11px] font-medium text-c-blue transition hover:opacity-90"
         >
           <Brain className="h-4 w-4" />
           Stude

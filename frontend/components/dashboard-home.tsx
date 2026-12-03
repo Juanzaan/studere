@@ -154,7 +154,7 @@ export function DashboardHome() {
               <button
                 key={action.mode}
                 onClick={() => setComposerMode(action.mode)}
-                className={`flex cursor-pointer items-center gap-3 rounded-card border p-3 text-left transition-colors hover:border-c-blue-border focus-visible:outline-none ${
+                className={`flex cursor-pointer items-center gap-3 rounded-card border p-3 text-left transition-colors hover:border-c-blue-border ${
                   action.primary ? "border-c-blue-border bg-c-blue-soft" : "border-c-border bg-c-surface-2"
                 }`}
               >
@@ -216,7 +216,7 @@ export function DashboardHome() {
                   <button
                     key={f.key}
                     onClick={() => setRecordFilter(f.key)}
-                    className={`filter-btn rounded-pill px-3 py-1 text-[11px] transition-colors focus-visible:outline-none ${
+                    className={`filter-btn rounded-pill px-3 py-1 text-[11px] transition-colors ${
                       recordFilter === f.key
                         ? "border border-c-blue-border bg-c-blue-soft text-c-blue"
                         : "border border-c-border text-c-muted hover:bg-c-surface-2"
@@ -254,7 +254,7 @@ export function DashboardHome() {
             {latestSession ? (
               <Link
                 href={`/sessions/${latestSession.id}`}
-                className="mt-4 inline-flex items-center gap-2 rounded-btn bg-c-blue px-3 py-2 text-[12px] font-medium text-c-on-blue transition-opacity hover:opacity-90 focus-visible:outline-none"
+                className="mt-4 inline-flex items-center gap-2 rounded-btn bg-c-blue px-3 py-2 text-[12px] font-medium text-c-on-blue transition-opacity hover:opacity-90"
               >
                 Abrir la última clase
                 <ArrowRight className="h-[13px] w-[13px]" />
@@ -262,7 +262,7 @@ export function DashboardHome() {
             ) : (
               <button
                 onClick={loadExamples}
-                className="mt-4 inline-flex items-center gap-2 rounded-btn border border-c-border px-3 py-2 text-[12px] font-medium text-c-text transition-colors hover:bg-c-surface-2 focus-visible:outline-none"
+                className="mt-4 inline-flex items-center gap-2 rounded-btn border border-c-border px-3 py-2 text-[12px] font-medium text-c-text transition-colors hover:bg-c-surface-2"
               >
                 Cargar clases de ejemplo
                 <ArrowRight className="h-[13px] w-[13px]" />

@@ -23,6 +23,7 @@ const config: Config = {
         "c-text": "var(--c-text)",
         "c-muted": "var(--c-muted)",
         "c-blue": "var(--c-blue)",
+        "c-ring": "var(--c-ring)",
         "c-on-blue": "var(--c-on-blue)",
         "c-blue-soft": "var(--c-blue-soft)",
         "c-blue-border": "var(--c-blue-border)",

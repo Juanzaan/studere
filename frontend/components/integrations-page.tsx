@@ -106,7 +106,7 @@ export function IntegrationsPage() {
               <button
                 onClick={() => (isConnected ? handleDisconnect(integration.id) : handleConnect(integration.id))}
                 disabled={isConnecting}
-                className={`mt-4 inline-flex h-9 w-full items-center justify-center rounded-btn border px-4 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-c-blue disabled:cursor-not-allowed disabled:opacity-50 ${
+                className={`mt-4 inline-flex h-9 w-full items-center justify-center rounded-btn border px-4 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-ring disabled:cursor-not-allowed disabled:opacity-50 ${
                   isConnected
                     ? "border-c-border bg-c-surface-2 text-c-muted hover:bg-c-red-soft hover:text-c-red"
                     : "border-c-blue-border bg-c-blue-soft text-c-blue hover:bg-c-blue"

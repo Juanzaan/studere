@@ -191,7 +191,7 @@ export function FlashcardViewer({ flashcards, sessionId, onReviewComplete, onGen
                 onConfidence(safeIndex, btn.value);
                 next();
               }}
-              className={`rounded-btn border text-[11px] px-3 py-1.5 transition focus-visible:outline-none ${btn.color}`}
+              className={`rounded-btn border text-[11px] px-3 py-1.5 transition ${btn.color}`}
             >
               {btn.label}
             </button>

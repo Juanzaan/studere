@@ -159,7 +159,7 @@ export function Sidebar() {
               <button
                 onClick={toggleCollapsed}
                 aria-label="Colapsar menú"
-                className="flex h-[24px] w-[24px] shrink-0 items-center justify-center rounded-btn border border-c-border text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-none"
+                className="flex h-[24px] w-[24px] shrink-0 items-center justify-center rounded-btn border border-c-border text-c-muted transition-colors hover:bg-c-surface-2"
               >
                 <ChevronLeft className="h-[14px] w-[14px]" />
               </button>
@@ -186,7 +186,7 @@ export function Sidebar() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Filtrar recientes"
-                className="h-[30px] w-full rounded-input bg-c-surface-2 pl-[28px] pr-[10px] text-[12px] text-c-text outline-none placeholder:text-c-muted focus:ring-1 focus:ring-c-blue-border"
+                className="h-[30px] w-full rounded-input bg-c-surface-2 pl-[28px] pr-[10px] text-[12px] text-c-text outline-none placeholder:text-c-muted focus-visible:ring-2 focus-visible:ring-c-ring"
               />
             </div>
           )}
@@ -203,7 +203,7 @@ export function Sidebar() {
                 href={item.href}
                 onClick={() => setOpen(false)}
                 title={collapsed ? item.label : undefined}
-                className={`sidebar-nav-item flex items-center rounded-input transition-colors duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-c-blue ${
+                className={`sidebar-nav-item flex items-center rounded-input transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-ring ${
                   collapsed
                     ? "mx-auto h-[34px] w-[34px] justify-center"
                     : "gap-[9px] px-[10px] py-[10px] lg:py-[7px]"
@@ -237,7 +237,7 @@ export function Sidebar() {
                     href={`/sessions/${session.id}`}
                     onClick={() => setOpen(false)}
                     title={session.title}
-                    className={`sidebar-recent-item mx-auto flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full border text-[9px] font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-c-blue ${
+                    className={`sidebar-recent-item mx-auto flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full border text-[9px] font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-ring ${
                       isActive
                         ? "border-c-blue-border bg-c-blue-soft text-c-blue"
                         : "border-c-border bg-c-surface-2 text-c-muted hover:bg-c-surface-2"
@@ -259,7 +259,7 @@ export function Sidebar() {
                     key={session.id}
                     href={`/sessions/${session.id}`}
                     onClick={() => setOpen(false)}
-                    className={`sidebar-recent-item flex items-center gap-[8px] rounded-input px-[10px] py-[8px] lg:py-[5px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-c-blue ${
+                    className={`sidebar-recent-item flex items-center gap-[8px] rounded-input px-[10px] py-[8px] lg:py-[5px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-ring ${
                       isActive ? "bg-c-blue-soft" : "hover:bg-c-surface-2"
                     }`}
                   >
@@ -292,7 +292,7 @@ export function Sidebar() {
             href="/integrations"
             onClick={() => setOpen(false)}
             title={collapsed ? "Integraciones" : undefined}
-            className={`flex items-center rounded-input text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-none ${
+            className={`flex items-center rounded-input text-c-muted transition-colors hover:bg-c-surface-2 ${
               collapsed
                 ? "mx-auto h-[34px] w-[34px] justify-center"
                 : "gap-[9px] px-[10px] py-[8px] lg:py-[6px]"

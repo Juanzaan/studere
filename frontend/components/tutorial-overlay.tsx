@@ -478,7 +478,7 @@ export function TutorialOverlay({
         {/* The spotlight "hole" div: box-shadow creates the dark overlay */}
         {!isCenter && spotlight && (
           <div
-            className="absolute rounded-[8px]"
+            className="absolute rounded-btn"
             style={{
               top: spotlight.top,
               left: spotlight.left,
@@ -510,7 +510,7 @@ export function TutorialOverlay({
         aria-label={`Tutorial: paso ${stepIndex + 1} de ${steps.length}`}
         aria-modal={isBlocking ? "true" : "false"}
         tabIndex={-1}
-        className="fixed z-[70] w-[300px] rounded-[16px] border border-c-border bg-c-surface shadow-2xl outline-none focus-visible:ring-2 focus-visible:ring-c-violet-border"
+        className="fixed z-[70] w-[300px] rounded-panel border border-c-border bg-c-surface shadow-2xl outline-none focus-visible:ring-2 focus-visible:ring-c-ring"
         style={{
           top: tooltipPos.top,
           left: tooltipPos.left,
@@ -567,7 +567,7 @@ export function TutorialOverlay({
         <div className="px-5 pb-4 pt-3">
           {/* Step indicator */}
           <div className="mb-2 flex items-center gap-2">
-            <span className="rounded-full bg-c-violet-soft px-2.5 py-0.5 text-[10px] font-semibold text-c-violet">
+            <span className="rounded-full bg-c-blue-soft px-2.5 py-0.5 text-[10px] font-semibold text-c-blue">
               {stepIndex + 1}/{steps.length}
             </span>
           </div>
@@ -587,7 +587,7 @@ export function TutorialOverlay({
                 <button
                   onClick={handlePrev}
                   aria-label="Paso anterior"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-c-border text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-violet-border"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-btn border border-c-border text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-ring"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -598,14 +598,14 @@ export function TutorialOverlay({
               <button
                 onClick={handleSkip}
                 aria-label="Saltar tutorial"
-                className="rounded-[8px] px-3 py-1.5 text-[11px] font-medium text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-violet-border"
+                className="rounded-btn px-3 py-1.5 text-[11px] font-medium text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-ring"
               >
                 {isLast ? "Cerrar" : "Saltar"}
               </button>
               <button
                 onClick={handleNext}
                 aria-label={isLast ? "Finalizar tutorial" : "Siguiente paso"}
-                className="inline-flex items-center gap-1.5 rounded-[8px] bg-c-violet px-3.5 py-1.5 text-[11px] font-semibold text-white transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-violet-border"
+                className="inline-flex items-center gap-1.5 rounded-btn bg-c-blue px-3.5 py-1.5 text-[11px] font-semibold text-c-on-blue transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-ring"
               >
                 {isLast ? (
                   <>
@@ -645,7 +645,7 @@ export function TutorialTrigger({ onRestart, compact }: TutorialTriggerProps) {
       }}
       title={compact ? "Reiniciar tutorial" : undefined}
       aria-label="Reiniciar tutorial de bienvenida"
-      className={`flex items-center rounded-input text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-c-violet ${
+      className={`flex items-center rounded-input text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-ring ${
         compact
           ? "mx-auto h-[34px] w-[34px] justify-center"
           : "w-full gap-[9px] px-[10px] py-[6px]"

@@ -312,7 +312,7 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
               onChange={(event) => setTitle(event.target.value)}
               placeholder="Ej. Marketing digital — clase 3"
               disabled={isCreating}
-              className="h-9 w-full rounded-input border border-c-border bg-c-surface-2 px-4 text-[12px] text-c-text outline-none placeholder:text-c-muted focus:border-c-blue-border focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+              className="h-9 w-full rounded-input border border-c-border bg-c-surface-2 px-4 text-[12px] text-c-text outline-none placeholder:text-c-muted focus:border-c-blue-border disabled:opacity-50 disabled:cursor-not-allowed"
             />
           </label>
           <label className="space-y-1.5">
@@ -322,7 +322,7 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
               onChange={(event) => setCourse(event.target.value)}
               placeholder="Ej. Historia económica"
               disabled={isCreating}
-              className="h-9 w-full rounded-input border border-c-border bg-c-surface-2 px-4 text-[12px] text-c-text outline-none placeholder:text-c-muted focus:border-c-blue-border focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+              className="h-9 w-full rounded-input border border-c-border bg-c-surface-2 px-4 text-[12px] text-c-text outline-none placeholder:text-c-muted focus:border-c-blue-border disabled:opacity-50 disabled:cursor-not-allowed"
             />
           </label>
         </div>
@@ -335,7 +335,7 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
               onChange={(event) => setSourceUrl(event.target.value)}
               placeholder="https://..."
               disabled={isCreating}
-              className="h-9 w-full rounded-input border border-c-border bg-c-surface-2 px-4 text-[12px] text-c-text outline-none placeholder:text-c-muted focus:border-c-blue-border focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+              className="h-9 w-full rounded-input border border-c-border bg-c-surface-2 px-4 text-[12px] text-c-text outline-none placeholder:text-c-muted focus:border-c-blue-border disabled:opacity-50 disabled:cursor-not-allowed"
             />
           </label>
         )}
@@ -436,7 +436,7 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
             rows={6}
             placeholder="Pegá apuntes, un transcript o contexto para que Studere genere resumen, conceptos, flashcards, quiz y plan de repaso."
             disabled={isCreating}
-            className={`w-full rounded-input border bg-c-surface-2 px-4 py-3 text-[12px] leading-relaxed text-c-text outline-none placeholder:text-c-muted focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed ${
+            className={`w-full rounded-input border bg-c-surface-2 px-4 py-3 text-[12px] leading-relaxed text-c-text outline-none placeholder:text-c-muted disabled:opacity-50 disabled:cursor-not-allowed ${
               useAI && !notes.trim() && !file ? "border-c-amber-border" : "border-c-border"
             }`}
           />
@@ -449,7 +449,7 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
           <button
             type="submit"
             disabled={isCreating || !title.trim()}
-            className="inline-flex h-9 items-center gap-2 rounded-btn bg-c-blue px-4 text-[12px] font-medium text-c-on-blue transition hover:opacity-90 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex h-9 items-center gap-2 rounded-btn bg-c-blue px-4 text-[12px] font-medium text-c-on-blue transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isCreating ? <Loader2 className="h-4 w-4 animate-spin" /> : useAI && (notes.trim() || canFileFeedAI(file)) ? (
               <Sparkles className="h-4 w-4" />

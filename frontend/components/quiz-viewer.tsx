@@ -92,7 +92,7 @@ export function QuizViewer({ quiz, sessionId, onQuizComplete }: QuizViewerProps)
             {totalAnswered > 0 && <span className="ml-2 text-c-teal">{correctCount} correctas</span>}
           </p>
           {totalAnswered > 0 && (
-            <button onClick={reset} className="flex items-center gap-1.5 text-[11px] text-c-muted transition hover:text-c-text focus-visible:outline-none">
+            <button onClick={reset} className="flex items-center gap-1.5 text-[11px] text-c-muted transition hover:text-c-text">
               <RotateCcw className="h-3 w-3" /> Reiniciar
             </button>
           )}
@@ -156,7 +156,7 @@ export function QuizViewer({ quiz, sessionId, onQuizComplete }: QuizViewerProps)
                       key={oi}
                       onClick={() => choose(qi, oi)}
                       disabled={answered}
-                      className={`flex w-full items-center gap-3 rounded-card border p-3 text-left text-[12px] transition-[color,background-color,border-color,opacity] duration-200 ease-out-strong focus-visible:outline-none ${optClass}`}
+                      className={`flex w-full items-center gap-3 rounded-card border p-3 text-left text-[12px] transition-[color,background-color,border-color,opacity] duration-200 ease-out-strong ${optClass}`}
                     >
                       <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-btn text-[11px] font-bold transition-colors duration-200 ease-out-strong ${
                         answered && isCorrectOption

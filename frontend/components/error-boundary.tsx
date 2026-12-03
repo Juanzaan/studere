@@ -70,7 +70,7 @@ export class ErrorBoundary extends Component<Props, State> {
                   this.setState({ hasError: false, error: null });
                   window.location.reload();
                 }}
-                className="flex items-center justify-center gap-2 rounded-btn bg-c-blue px-6 py-3 text-sm font-semibold text-c-on-blue shadow-sm transition hover:opacity-90 focus-visible:outline-none"
+                className="flex items-center justify-center gap-2 rounded-btn bg-c-blue px-6 py-3 text-sm font-semibold text-c-on-blue shadow-sm transition hover:opacity-90"
               >
                 <RefreshCcw className="h-4 w-4" />
                 Reintentar
@@ -79,7 +79,7 @@ export class ErrorBoundary extends Component<Props, State> {
               <Link
                 href="/dashboard"
                 onClick={() => this.setState({ hasError: false, error: null })}
-                className="flex items-center justify-center gap-2 rounded-btn border border-c-border bg-c-surface px-6 py-3 text-sm font-semibold text-c-text transition hover:bg-c-surface-2 focus-visible:outline-none"
+                className="flex items-center justify-center gap-2 rounded-btn border border-c-border bg-c-surface px-6 py-3 text-sm font-semibold text-c-text transition hover:bg-c-surface-2"
               >
                 <Home className="h-4 w-4" />
                 Volver al inicio
@@ -129,7 +129,7 @@ export class PanelErrorBoundary extends Component<PanelProps, PanelState> {
           </p>
           <button
             onClick={() => this.setState({ hasError: false })}
-            className="text-xs text-c-red underline hover:opacity-80 focus-visible:outline-none"
+            className="text-xs text-c-red underline hover:opacity-80"
           >
             Reintentar
           </button>

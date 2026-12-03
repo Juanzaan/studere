@@ -89,7 +89,7 @@ export function SummaryPanel({
       <div className="mt-4 rounded-panel border border-c-border">
         <button
           onClick={() => setTranscriptOpen(!transcriptOpen)}
-          className="flex w-full items-center justify-between px-4 py-3 text-[11px] font-semibold text-c-muted transition hover:text-c-text focus-visible:outline-none"
+          className="flex w-full items-center justify-between px-4 py-3 text-[11px] font-semibold text-c-muted transition hover:text-c-text"
         >
           <span className="flex items-center gap-2">
             <SourceIcon className="h-3.5 w-3.5" />

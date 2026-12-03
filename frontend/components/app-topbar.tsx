@@ -96,7 +96,7 @@ export const AppTopbar = memo(function AppTopbar() {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Buscar..."
-              className="h-[30px] w-full rounded-input border border-c-border bg-c-surface-2 pl-[28px] pr-[40px] text-[12px] text-c-text outline-none placeholder:text-c-muted focus:ring-1 focus:ring-c-blue-border"
+              className="h-[30px] w-full rounded-input border border-c-border bg-c-surface-2 pl-[28px] pr-[40px] text-[12px] text-c-text outline-none placeholder:text-c-muted focus-visible:ring-2 focus-visible:ring-c-ring"
             />
             <span className="pointer-events-none absolute right-[7px] hidden rounded-[4px] border border-c-border bg-c-surface px-[4px] py-[1px] text-[9px] font-medium text-c-muted sm:inline-flex">
               Ctrl K
@@ -110,7 +110,7 @@ export const AppTopbar = memo(function AppTopbar() {
 
         <button
           onClick={toggleTheme}
-          className="flex h-10 w-10 items-center justify-center rounded-btn border border-c-border text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-none sm:h-8 sm:w-8"
+          className="flex h-10 w-10 items-center justify-center rounded-btn border border-c-border text-c-muted transition-colors hover:bg-c-surface-2 sm:h-8 sm:w-8"
           aria-label="Cambiar tema"
         >
           {dark === "dark" ? <Sun className="h-[16px] w-[16px] sm:h-[14px] sm:w-[14px]" /> : <Moon className="h-[16px] w-[16px] sm:h-[14px] sm:w-[14px]" />}

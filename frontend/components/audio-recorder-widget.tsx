@@ -193,7 +193,7 @@ export function AudioRecorderWidget() {
               value={course}
               onChange={(e) => setCourse(e.target.value)}
               placeholder="Ej. Historia económica"
-              className="h-9 w-full rounded-input border border-c-border bg-c-surface-2 px-4 text-[12px] text-c-text outline-none placeholder:text-c-muted focus:border-c-blue-border focus:outline-none"
+              className="h-9 w-full rounded-input border border-c-border bg-c-surface-2 px-4 text-[12px] text-c-text outline-none placeholder:text-c-muted focus:border-c-blue-border"
             />
           </label>
         </div>
@@ -203,7 +203,7 @@ export function AudioRecorderWidget() {
         {state === "idle" && (
           <button
             onClick={startRecording}
-            className="inline-flex h-9 items-center gap-2 rounded-full bg-c-red px-4 text-[12px] font-medium text-white transition hover:opacity-90 focus-visible:outline-none"
+            className="inline-flex h-9 items-center gap-2 rounded-full bg-c-red px-4 text-[12px] font-medium text-white transition hover:opacity-90"
           >
             <Mic className="h-4 w-4" />
             Iniciar grabación
@@ -214,14 +214,14 @@ export function AudioRecorderWidget() {
           <>
             <button
               onClick={stopRecording}
-              className="inline-flex h-9 items-center gap-2 rounded-full bg-c-blue px-4 text-[12px] font-medium text-c-on-blue transition hover:opacity-90 focus-visible:outline-none"
+              className="inline-flex h-9 items-center gap-2 rounded-full bg-c-blue px-4 text-[12px] font-medium text-c-on-blue transition hover:opacity-90"
             >
               <Square className="h-4 w-4" />
               Detener y crear sesión
             </button>
             <button
               onClick={cancel}
-              className="inline-flex h-9 items-center gap-2 rounded-btn border border-c-border px-4 text-[12px] text-c-muted transition hover:bg-c-surface-2 focus-visible:outline-none"
+              className="inline-flex h-9 items-center gap-2 rounded-btn border border-c-border px-4 text-[12px] text-c-muted transition hover:bg-c-surface-2"
             >
               <MicOff className="h-4 w-4" />
               Cancelar
@@ -232,7 +232,7 @@ export function AudioRecorderWidget() {
         {state === "error" && (
           <button
             onClick={() => { setState("idle"); setErrorMsg(""); }}
-            className="inline-flex h-9 items-center gap-2 rounded-btn border border-c-border px-4 text-[12px] text-c-muted transition hover:bg-c-surface-2 focus-visible:outline-none"
+            className="inline-flex h-9 items-center gap-2 rounded-btn border border-c-border px-4 text-[12px] text-c-muted transition hover:bg-c-surface-2"
           >
             Reintentar
           </button>

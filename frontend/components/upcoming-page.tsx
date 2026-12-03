@@ -102,14 +102,14 @@ export function UpcomingPage() {
           <Link
             href="/integrations"
             aria-label="Conectar Google Calendar"
-            className="rounded-btn border border-c-border px-3 py-1.5 text-[12px] text-c-text transition-colors hover:bg-c-surface-2 focus-visible:outline-none"
+            className="rounded-btn border border-c-border px-3 py-1.5 text-[12px] text-c-text transition-colors hover:bg-c-surface-2"
           >
             Google Calendar
           </Link>
           <Link
             href="/integrations"
             aria-label="Conectar Microsoft Outlook"
-            className="rounded-btn border border-c-border px-3 py-1.5 text-[12px] text-c-text transition-colors hover:bg-c-surface-2 focus-visible:outline-none"
+            className="rounded-btn border border-c-border px-3 py-1.5 text-[12px] text-c-text transition-colors hover:bg-c-surface-2"
           >
             Outlook
           </Link>

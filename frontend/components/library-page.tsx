@@ -95,7 +95,7 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
           <button
             key={f.key}
             onClick={() => setLibFilter(f.key)}
-            className={`lib-filter rounded-pill px-3 py-1 text-[11px] transition-colors focus-visible:outline-none ${
+            className={`lib-filter rounded-pill px-3 py-1 text-[11px] transition-colors ${
               libFilter === f.key
                 ? "border border-c-blue-border bg-c-blue-soft text-c-blue"
                 : "border border-c-border text-c-muted hover:bg-c-surface-2"
@@ -114,7 +114,7 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
           onChange={(e) => setLocalQuery(e.target.value)}
           placeholder="Buscar sesiones..."
           aria-label="Buscar sesiones en la biblioteca"
-          className="lib-search h-[34px] w-full rounded-input border border-c-border bg-c-surface-2 pl-[28px] pr-3 text-[12px] text-c-text outline-none placeholder:text-c-muted focus:ring-1 focus:ring-c-blue-border"
+          className="lib-search h-[34px] w-full rounded-input border border-c-border bg-c-surface-2 pl-[28px] pr-3 text-[12px] text-c-text outline-none placeholder:text-c-muted focus-visible:ring-2 focus-visible:ring-c-ring"
         />
       </div>
 

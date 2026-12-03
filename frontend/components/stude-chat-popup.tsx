@@ -311,14 +311,14 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
         <span className="flex-1 text-[12px] font-semibold text-c-text">Stude</span>
         <button
           onClick={() => setMinimized((v) => !v)}
-          className="flex h-7 w-7 items-center justify-center rounded-btn text-c-muted transition hover:bg-c-surface-2 hover:text-c-text focus-visible:outline-none"
+          className="flex h-7 w-7 items-center justify-center rounded-btn text-c-muted transition hover:bg-c-surface-2 hover:text-c-text"
           aria-label="Minimizar"
         >
           <Minus className="h-3.5 w-3.5" />
         </button>
         <button
           onClick={onClose}
-          className="flex h-7 w-7 items-center justify-center rounded-btn text-c-muted transition hover:bg-c-red-soft hover:text-c-red focus-visible:outline-none"
+          className="flex h-7 w-7 items-center justify-center rounded-btn text-c-muted transition hover:bg-c-red-soft hover:text-c-red"
           aria-label="Cerrar"
         >
           <X className="h-3.5 w-3.5" />
@@ -348,7 +348,7 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
                 {msg.role === "assistant" && (
                   <button
                     onClick={() => navigator.clipboard?.writeText(msg.content)}
-                    className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-btn border border-c-border bg-c-surface text-c-muted opacity-0 transition hover:text-c-text focus-visible:opacity-100 focus-visible:outline-none group-hover/msg:opacity-100"
+                    className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-btn border border-c-border bg-c-surface text-c-muted opacity-0 transition hover:text-c-text focus-visible:opacity-100 group-hover/msg:opacity-100"
                     aria-label="Copiar"
                   >
                     <Copy className="h-3 w-3" />
@@ -370,7 +370,7 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
               <button
                 key={tpl.id}
                 onClick={() => sendMessage(tpl.prompt)}
-                className="rounded-btn border border-c-border bg-c-surface px-2.5 py-1 text-[11px] text-c-muted transition hover:border-c-blue-border hover:bg-c-surface-2 hover:text-c-text focus-visible:outline-none"
+                className="rounded-btn border border-c-border bg-c-surface px-2.5 py-1 text-[11px] text-c-muted transition hover:border-c-blue-border hover:bg-c-surface-2 hover:text-c-text"
               >
                 {tpl.label}
               </button>
@@ -392,13 +392,13 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
               }}
               rows={2}
               placeholder="Preguntale a Stude..."
-              className="flex-1 resize-none rounded-input border border-c-border bg-c-surface-2 px-3 py-2 text-[12px] leading-5 text-c-text outline-none placeholder:text-c-muted focus:border-c-blue-border focus:outline-none"
+              className="flex-1 resize-none rounded-input border border-c-border bg-c-surface-2 px-3 py-2 text-[12px] leading-5 text-c-text outline-none placeholder:text-c-muted focus:border-c-blue-border"
             />
             <button
               type="submit"
               disabled={thinking || !input.trim()}
               aria-label="Enviar mensaje"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-btn bg-c-blue text-c-on-blue transition hover:opacity-90 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-btn bg-c-blue text-c-on-blue transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Brain className="h-4 w-4" />
             </button>
