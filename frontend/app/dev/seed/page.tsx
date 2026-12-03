@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { seedMockData } from "@/lib/seed-data";
+import { Suspense, useState } from "react";
+import { seedVariant, type SeedVariant } from "@/lib/seed-data";
 import { SEED_TOPICS } from "@/lib/seed-content";
 
 const courseCount = new Set(SEED_TOPICS.map((t) => t.course)).size;
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 /**
  * Seed page: loads the hand-written demo classes into this browser.
@@ -13,16 +13,26 @@ import { useRouter } from "next/navigation";
  * @see seedMockData
  */
 export default function DevSeedPage() {
+  return (
+    <Suspense>
+      <SeedPanel />
+    </Suspense>
+  );
+}
+
+function SeedPanel() {
   const [seeded, setSeeded] = useState(false);
   const [loading, setLoading] = useState(false);
   const router = useRouter();
+  const params = useSearchParams();
+  const variant = (params.get("data") as SeedVariant) || "demo";
 
   function handleSeed() {
     setLoading(true);
     // Small delay so the UI updates before the potentially blocking localStorage write
     setTimeout(() => {
       try {
-        seedMockData();
+        seedVariant(variant);
         setSeeded(true);
       } catch (e) {
         console.error("Seed failed", e);
@@ -72,6 +82,16 @@ export default function DevSeedPage() {
           </button>
         )}
       </div>
+      {process.env.NODE_ENV !== "production" && (
+        <div className="fixed bottom-4 left-1/2 flex -translate-x-1/2 gap-1 rounded-full bg-neutral-200 p-1 font-sans text-[12px]">
+          {(["demo", "worst", "empty", "one", "huge"] as const).map((v) => (
+            <button key={v} onClick={() => { router.replace(`/dev/seed?data=${v}`); setSeeded(false); }}
+              className={`rounded-full px-3 py-1 ${v === variant ? "bg-white text-black shadow" : "text-neutral-600"}`}>
+              {{ demo: "Demo", worst: "Worst case", empty: "Empty", one: "One", huge: "1,000 rows" }[v]}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

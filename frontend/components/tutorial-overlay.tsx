@@ -77,7 +77,7 @@ export const DEFAULT_TUTORIAL_STEPS: TutorialStep[] = [
     id: "welcome",
     title: "¡Bienvenido a Studere!",
     description:
-      "Studere convierte tus grabaciones de clase en paquetes completos de estudio con resúmenes, flashcards, quizzes, mapas mentales y más — todo generado con IA.",
+      "Studere convierte tus grabaciones de clase en paquetes completos de estudio con resúmenes, flashcards, quizzes, mapas mentales y más, todo generado con IA.",
     placement: "center",
     blocking: true,
     illustration: "placeholder-study",

@@ -149,7 +149,7 @@ export function DashboardHome() {
       <section ref={heroRef} className="rounded-panel border border-c-border bg-c-surface p-5">
         <h1 className="anim-item font-serif text-[28px] font-medium leading-tight tracking-[-0.01em] text-c-text">{greetingByHour()}</h1>
         <p className="anim-item mt-1 text-[12px] text-c-muted">Convirtamos la clase de hoy en material de estudio.</p>
-        <div ref={quickActionsRef} className="mt-4 grid grid-cols-2 gap-3">
+        <div ref={quickActionsRef} className="mt-4 grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
           {QUICK_ACTIONS.map((action) => {
             const Icon = action.icon;
             return (
@@ -185,18 +185,18 @@ export function DashboardHome() {
               <p className="text-[12px] font-medium text-c-text">Resumen de actividad</p>
               <Link href="/analytics" className="text-[11px] text-c-muted transition-colors hover:text-c-text">Ver todo</Link>
             </div>
-            <dl ref={statCardsRef} className="mt-3 grid grid-cols-3 gap-3">
-              <div className="stat-card rounded-card bg-c-surface-2 p-3 card-interactive">
-                <dt className="text-[10px] text-c-muted">Sesiones</dt>
-                <dd className="m-0 text-[20px] font-semibold text-c-blue">{sessions.length}</dd>
+            <dl ref={statCardsRef} className="mt-3 grid grid-cols-3 gap-2 sm:gap-3">
+              <div className="stat-card min-w-0 rounded-card bg-c-surface-2 p-2.5 card-interactive sm:p-3">
+                <dt className="truncate text-[10px] text-c-muted">Sesiones</dt>
+                <dd className="m-0 text-[20px] font-semibold tabular-nums text-c-blue">{sessions.length}</dd>
               </div>
-              <div className="stat-card rounded-card bg-c-surface-2 p-3 card-interactive">
-                <dt className="text-[10px] text-c-muted">Flashcards</dt>
-                <dd className="m-0 text-[20px] font-semibold text-c-teal">{flashcardsReviewed}</dd>
+              <div className="stat-card min-w-0 rounded-card bg-c-surface-2 p-2.5 card-interactive sm:p-3">
+                <dt className="truncate text-[10px] text-c-muted">Flashcards</dt>
+                <dd className="m-0 text-[20px] font-semibold tabular-nums text-c-teal">{flashcardsReviewed}</dd>
               </div>
-              <div className="stat-card rounded-card bg-c-surface-2 p-3 card-interactive">
-                <dt className="text-[10px] text-c-muted">Quizzes</dt>
-                <dd className="m-0 text-[20px] font-semibold text-c-violet">{quizAttemptsCount}</dd>
+              <div className="stat-card min-w-0 rounded-card bg-c-surface-2 p-2.5 card-interactive sm:p-3">
+                <dt className="truncate text-[10px] text-c-muted">Quizzes</dt>
+                <dd className="m-0 text-[20px] font-semibold tabular-nums text-c-violet">{quizAttemptsCount}</dd>
               </div>
             </dl>
             <div className="mt-3 rounded-card border border-c-amber-border bg-c-amber-soft p-3">

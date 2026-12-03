@@ -146,3 +146,37 @@ export function seedMockData(): void {
     console.error("Seed data failed:", e);
   }
 }
+
+export type SeedVariant = "demo" | "worst" | "empty" | "one" | "huge";
+
+/**
+ * Dev-only stress fixtures (see /dev/seed?data=worst). Values are realistic
+ * worst cases, not noise: long real course names, a one-letter title, an
+ * unbreakable file name, counts of exactly 1, and a 1,000-class library.
+ */
+export function seedVariant(variant: SeedVariant): void {
+  if (variant === "demo") return seedMockData();
+  seedMockData();
+  const all: StudySession[] = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "[]");
+  let sessions: StudySession[] = all;
+  if (variant === "empty") sessions = [];
+  if (variant === "one") {
+    const s = all[0];
+    sessions = [{ ...s, keyConcepts: s.keyConcepts.slice(0, 1), flashcards: s.flashcards.slice(0, 1), quiz: s.quiz.slice(0, 1), actionItems: s.actionItems.slice(0, 1) }];
+  }
+  if (variant === "worst") {
+    const overrides: Partial<StudySession>[] = [
+      { title: "Introducción a los sistemas de ecuaciones diferenciales ordinarias de primer orden y sus aplicaciones en modelos poblacionales", course: "Ecuaciones Diferenciales y Métodos Numéricos para Ingeniería" },
+      { title: "X", course: "IA", sourceFileName: "grabacion_clase_2026-11-28_aula_magna_prof_rodriguez_fernandez_FINAL_v3_editado.m4a" },
+      { title: "Teoría de la computación: autómatas finitos deterministas (AFD) vs no deterministas (AFN) — equivalencia", course: "Teoría de la Computación", keyConcepts: [], flashcards: [], quiz: [] },
+      { title: "Clase sin título", course: "", actionItems: [] },
+      { title: "Протоколы маршрутизации 🌐 y 路由协议", course: "Redes" },
+    ];
+    sessions = all.map((s, i) => (overrides[i] ? { ...s, ...overrides[i] } : s));
+  }
+  if (variant === "huge") {
+    sessions = Array.from({ length: 1000 }, (_, i) => ({ ...all[i % all.length], id: `seed-huge-${i}`, title: `${all[i % all.length].title} (${i + 1})`, starred: i % 50 === 0 }));
+  }
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+  window.dispatchEvent(new Event("studere:sessions-updated"));
+}

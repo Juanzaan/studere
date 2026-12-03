@@ -83,22 +83,22 @@ export const SessionRecordsTable = memo(function SessionRecordsTable({ sessions,
 
   return (
     <div ref={tableRef} className="overflow-hidden rounded-panel border border-c-border bg-c-surface">
-      <table className="w-full border-collapse">
+      <table className="w-full table-fixed border-collapse">
         <thead>
           <tr className="border-b border-c-border bg-c-surface-2">
             <th scope="col" className="px-4 py-2.5 text-left text-[10px] font-medium uppercase tracking-wide text-c-muted">
               Sesión
             </th>
-            <th scope="col" className="hidden px-4 py-2.5 text-left text-[10px] font-medium uppercase tracking-wide text-c-muted md:table-cell">
+            <th scope="col" className="hidden w-24 px-4 py-2.5 text-left text-[10px] font-medium uppercase tracking-wide text-c-muted md:table-cell">
               Duración
             </th>
-            <th scope="col" className="hidden px-4 py-2.5 text-left text-[10px] font-medium uppercase tracking-wide text-c-muted md:table-cell">
+            <th scope="col" className="hidden w-28 px-4 py-2.5 text-left text-[10px] font-medium uppercase tracking-wide text-c-muted md:table-cell">
               Fecha
             </th>
-            <th scope="col" className="hidden px-4 py-2.5 text-left text-[10px] font-medium uppercase tracking-wide text-c-muted md:table-cell">
+            <th scope="col" className="hidden w-24 px-4 py-2.5 text-left text-[10px] font-medium uppercase tracking-wide text-c-muted md:table-cell">
               Creador
             </th>
-            <th scope="col" className="px-4 py-2.5 text-right text-[10px] font-medium uppercase tracking-wide text-c-muted">
+            <th scope="col" className="w-16 px-4 py-2.5 text-right text-[10px] font-medium uppercase tracking-wide text-c-muted">
               Fav
             </th>
           </tr>
@@ -120,9 +120,9 @@ export const SessionRecordsTable = memo(function SessionRecordsTable({ sessions,
                     <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-btn border text-[11px] font-semibold ${avatarColor} md:h-8 md:w-8`}>
                       {getInitials(session.title)}
                     </div>
-                    <div className="min-w-0">
-                      <p className="truncate text-[12px] font-medium text-c-text">{session.title}</p>
-                      <p className="truncate text-[10px] text-c-muted">{session.course || "Sin materia"}</p>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[12px] font-medium text-c-text" title={session.title}>{session.title}</p>
+                      <p className="truncate text-[10px] text-c-muted" title={session.course || undefined}>{session.course || "Sin materia"}</p>
                       {/* Mobile-only compact meta: duration · date */}
                       <p className="mt-0.5 truncate text-[10px] text-c-muted md:hidden">
                         {session.stats.estimatedDurationMinutes} min · {new Date(session.createdAt).toLocaleDateString("es-AR", { day: "numeric", month: "short" })}
@@ -148,7 +148,7 @@ export const SessionRecordsTable = memo(function SessionRecordsTable({ sessions,
                       }
                       onToggleStar?.(session.id);
                     }}
-                    className="flex h-10 w-10 items-center justify-center rounded-btn transition-colors hover:scale-110 focus-visible:outline-none active:scale-95 md:h-8 md:w-8"
+                    className="ml-auto flex h-10 w-10 items-center justify-center rounded-btn transition-colors hover:scale-110 focus-visible:outline-none active:scale-95 md:h-8 md:w-8"
                     aria-label={session.starred ? "Quitar de destacados" : "Destacar sesión"}
                   >
                     <Star className={`star-icon h-[14px] w-[14px] transition-colors ${session.starred ? "fill-current text-c-amber" : "text-c-muted opacity-30 group-hover:opacity-60"}`} />
