@@ -572,9 +572,9 @@ export function TutorialOverlay({
             </span>
           </div>
 
-          <h3 className="text-[14px] font-semibold text-c-text">
+          <h2 className="text-[14px] font-semibold text-c-text">
             {step.title}
-          </h3>
+          </h2>
 
           <p className="mt-1.5 text-[12px] leading-relaxed text-c-muted">
             {effectiveDescription}
