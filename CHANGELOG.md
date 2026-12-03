@@ -4,6 +4,8 @@ All notable changes to the Studere project will be documented in this file.
 
 ## [Unreleased]
 
+- Landing: copy without em dashes in prose and tooltips (labels and attributions keep them).
+
 ### Changed
 - **The API moved into the Next.js app; Azure is gone.** The seven Azure Functions are replaced by route handlers under `frontend/app/api/` (`generate-study-session`, `transcribe-audio`, `stude-chat`, `evaluate-exercise`, plus a new `usage`), with the logic in `frontend/lib/server/`. App and API now deploy as one project from `frontend/`. Prompts, the output normalizer and the quality gate with its enrichment pass are carried over unchanged; the three enrichment calls now run in parallel.
 - **Any OpenAI-compatible model.** `AI_BASE_URL` / `AI_API_KEY` / `AI_MODEL` select the provider (AgentRouter, DeepSeek, OpenRouter, OpenAI...) through plain `fetch`; `@azure/openai` is no longer used. If the provider rejects `response_format`, the call is retried once without it, and replies are parsed tolerantly (fences, surrounding prose, arrays).
