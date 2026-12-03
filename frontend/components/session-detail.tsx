@@ -83,6 +83,8 @@ export function SessionDetail({ session }: { session: StudySession }) {
     }
   }, [session]);
   const [conceptsOpen, setConceptsOpen] = useState(true);
+  const [resizing, setResizing] = useState(false);
+  const revealedFresh = useRef(false);
   const [focusPanel, setFocusPanel] = useState<FocusPanel>("summary");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [showChat, setShowChat] = useState(false);
@@ -110,14 +112,19 @@ export function SessionDetail({ session }: { session: StudySession }) {
     const children = panelContainerRef.current.children;
     if (!children.length) return;
 
+    // Switching panels happens often: keep it short. The one exception is the
+    // first look at a pack that was just generated, which gets a slower reveal
+    // once, section by section.
+    const fresh = !revealedFresh.current && Date.now() - new Date(session.createdAt).getTime() < 2 * 60_000;
+    revealedFresh.current = true;
     gsap.fromTo(
       children,
-      { autoAlpha: 0, y: 12 },
+      { autoAlpha: 0, y: fresh ? 12 : 6 },
       {
         autoAlpha: 1,
         y: 0,
-        duration: ANIMATION_CONFIG.duration.normal,
-        stagger: ANIMATION_CONFIG.duration.stagger / 2,
+        duration: fresh ? 0.3 : 0.2,
+        stagger: fresh ? 0.07 : 0.02,
         ease: ANIMATION_CONFIG.ease.out,
       },
     );
@@ -417,6 +424,7 @@ export function SessionDetail({ session }: { session: StudySession }) {
    */
   function handleMouseDown(e: React.MouseEvent) {
     isDragging.current = true;
+    setResizing(true);
     startX.current = e.clientX;
     startWidth.current = conceptsWidth;
     document.body.style.cursor = 'col-resize';
@@ -431,6 +439,7 @@ export function SessionDetail({ session }: { session: StudySession }) {
 
     const handleMouseUp = () => {
       isDragging.current = false;
+      setResizing(false);
       document.body.style.cursor = '';
       document.body.style.userSelect = '';
       document.removeEventListener('mousemove', handleMouseMove);
@@ -475,7 +484,7 @@ export function SessionDetail({ session }: { session: StudySession }) {
         {/* LEFT: Concepts sidebar */}
         {!isFocused && (
           <div
-            className="hidden flex-shrink-0 overflow-y-auto md:block"
+            className={`hidden flex-shrink-0 overflow-y-auto md:block ${resizing ? "" : "transition-[width] duration-200 ease-out-strong"}`}
             style={{ width: conceptsOpen ? conceptsWidth : 44 }}
           >
             <ConceptsSidebar

@@ -107,7 +107,7 @@ export function QuizViewer({ quiz, sessionId, onQuizComplete }: QuizViewerProps)
 
       {/* ── Score summary when done ── */}
       {allDone && (
-        <div className={`flex items-center gap-3 rounded-panel border p-4 ${pct >= 70 ? "border-c-teal-border bg-c-teal-soft" : pct >= 40 ? "border-c-amber-border bg-c-amber-soft" : "border-c-red-border bg-c-red-soft"}`}>
+        <div className={`animate-fade-in-up flex items-center gap-3 rounded-panel border p-4 ${pct >= 70 ? "border-c-teal-border bg-c-teal-soft" : pct >= 40 ? "border-c-amber-border bg-c-amber-soft" : "border-c-red-border bg-c-red-soft"}`}>
           <Trophy className={`h-5 w-5 ${pct >= 70 ? "text-c-teal" : pct >= 40 ? "text-c-amber" : "text-c-red"}`} />
           <div>
             <p className="text-[13px] font-semibold text-c-text"><span className="text-c-blue">{pct}%</span> — {correctCount} de {quiz.length} correctas</p>
@@ -156,9 +156,9 @@ export function QuizViewer({ quiz, sessionId, onQuizComplete }: QuizViewerProps)
                       key={oi}
                       onClick={() => choose(qi, oi)}
                       disabled={answered}
-                      className={`flex w-full items-center gap-3 rounded-card border p-3 text-left text-[12px] transition focus-visible:outline-none ${optClass}`}
+                      className={`flex w-full items-center gap-3 rounded-card border p-3 text-left text-[12px] transition-[color,background-color,border-color,opacity] duration-200 ease-out-strong focus-visible:outline-none ${optClass}`}
                     >
-                      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-btn text-[11px] font-bold ${
+                      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-btn text-[11px] font-bold transition-colors duration-200 ease-out-strong ${
                         answered && isCorrectOption
                           ? "bg-c-teal text-white"
                           : answered && isChosen && !isCorrectOption
