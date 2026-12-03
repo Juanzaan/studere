@@ -525,7 +525,8 @@ export function SessionDetail({ session }: { session: StudySession }) {
             role="region"
             aria-label={PANEL_LABELS[focusPanel]}
             tabIndex={-1}
-            className="p-4 outline-none"
+            // pb-16 leaves room to scroll the last line out from under the fixed Stude button.
+            className="p-4 pb-16 outline-none"
           >
             {focusPanel === "summary" && (
               <PanelErrorBoundary panelName="Resumen">

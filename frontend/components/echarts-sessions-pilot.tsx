@@ -25,14 +25,14 @@ interface ChartColors {
 
 function readColors(): ChartColors {
   return {
-    blue: cssVar("--c-blue") || "#3b5fc0",
-    blueSoft: cssVar("--c-blue-soft") || "rgba(59,95,192,0.08)",
-    teal: cssVar("--c-teal") || "#0c857a",
-    tealSoft: cssVar("--c-teal-soft") || "rgba(12,133,122,0.08)",
-    text: cssVar("--c-text") || "#f1f5f9",
-    muted: cssVar("--c-muted") || "#94a3b8",
-    border: cssVar("--c-border") || "#334155",
-    surface: cssVar("--c-surface") || "#1e293b",
+    blue: cssVar("--c-blue") || "#2c261f",
+    blueSoft: cssVar("--c-blue-soft") || "#f6e9c4",
+    teal: cssVar("--c-teal") || "#3f6b4a",
+    tealSoft: cssVar("--c-teal-soft") || "#e8f0e6",
+    text: cssVar("--c-text") || "#1f1a15",
+    muted: cssVar("--c-muted") || "#6e6357",
+    border: cssVar("--c-border") || "#e1d7c7",
+    surface: cssVar("--c-surface") || "#fbf8f2",
   };
 }
 

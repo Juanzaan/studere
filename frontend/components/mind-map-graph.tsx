@@ -28,24 +28,26 @@ interface ChartColors {
 
 function readColors(): ChartColors {
   return {
-    blue: cssVar("--c-blue") || "#3b5fc0",
-    teal: cssVar("--c-teal") || "#0c857a",
-    violet: cssVar("--c-violet") || "#7c3aed",
-    amber: cssVar("--c-amber") || "#b36205",
-    text: cssVar("--c-text") || "#f1f5f9",
-    muted: cssVar("--c-muted") || "#94a3b8",
-    border: cssVar("--c-border") || "#334155",
-    surface: cssVar("--c-surface") || "#1e293b",
+    blue: cssVar("--c-blue") || "#2c261f",
+    teal: cssVar("--c-teal") || "#3f6b4a",
+    violet: cssVar("--c-violet") || "#6f4a78",
+    amber: cssVar("--c-amber") || "#8a590b",
+    text: cssVar("--c-text") || "#1f1a15",
+    muted: cssVar("--c-muted") || "#6e6357",
+    border: cssVar("--c-border") || "#e1d7c7",
+    surface: cssVar("--c-surface") || "#fbf8f2",
   };
 }
 
-const CATEGORY_COLORS = [
-  "#3b5fc0", // blue
-  "#0c857a", // teal
-  "#7c3aed", // violet
-  "#b36205", // amber
-  "#dc2626", // red
-];
+/**
+ * Node colours by category, from the theme tokens so they follow light/dark.
+ * Index matches `category` on each node: 0 root, 1-4 the branch accents
+ * (violet, blue, green, amber); key concepts use 2.
+ */
+const CATEGORY_COUNT = 5;
+function categoryColors(c: ChartColors): string[] {
+  return [c.blue, c.violet, c.amber, c.teal, c.amber];
+}
 
 // ── Tree → flat graph converter ───────────────────────────────────────────
 
@@ -83,7 +85,6 @@ function treeToGraph(
     name: mindMap.label,
     symbolSize: 48,
     category: 0,
-    itemStyle: { color: CATEGORY_COLORS[0] },
     label: { show: true, position: "bottom", fontSize: 14, fontWeight: 700 },
     _accent: mindMap.accent,
   };
@@ -101,13 +102,12 @@ function treeToGraph(
         const catIndex = child.accent
           ? ["violet", "blue", "green", "amber"].indexOf(child.accent) + 1
           : 1;
-        const cat = Math.max(0, Math.min(catIndex, CATEGORY_COLORS.length - 1));
+        const cat = Math.max(0, Math.min(catIndex, CATEGORY_COUNT - 1));
         const childNode: any = {
           id: child.id,
           name: child.label,
           symbolSize: 32,
           category: cat,
-          itemStyle: { color: CATEGORY_COLORS[cat] },
           label: { show: true, position: "bottom", fontSize: 11, fontWeight: 500 },
           _accent: child.accent,
         };
@@ -161,7 +161,6 @@ function treeToGraph(
         description: kc.description,
         symbolSize: 28,
         category: 2,
-        itemStyle: { color: CATEGORY_COLORS[2] },
         label: { show: true, position: "bottom", fontSize: 10, fontWeight: 400 },
       });
       byName.set(kcKey, nodes[nodes.length - 1]);
@@ -300,10 +299,7 @@ export function MindMapGraph({ mindMap, keyConcepts = [] }: MindMapGraphProps) {
           data: nodes,
           links: links,
           categories: [
-            { name: "Central", itemStyle: { color: CATEGORY_COLORS[0] } },
-            { name: "Branch", itemStyle: { color: CATEGORY_COLORS[1] } },
-            { name: "Concept", itemStyle: { color: CATEGORY_COLORS[2] } },
-            { name: "Detail", itemStyle: { color: CATEGORY_COLORS[3] } },
+            ...categoryColors(colors).map((color, i) => ({ name: ["Central", "Violeta", "Concepto", "Verde", "Ámbar"][i], itemStyle: { color } })),
           ],
           edgeSymbol: ["none", "none"],
           edgeLabel: { show: false },

@@ -25,12 +25,12 @@ interface ChartColors {
 
 function readColors(): ChartColors {
   return {
-    violet: cssVar("--c-violet") || "#8b5cf6",
-    violetSoft: cssVar("--c-violet-soft") || "#1e1b4b",
-    text: cssVar("--c-text") || "#f1f5f9",
-    muted: cssVar("--c-muted") || "#94a3b8",
-    border: cssVar("--c-border") || "#334155",
-    surface: cssVar("--c-surface") || "#1e293b",
+    violet: cssVar("--c-violet") || "#6f4a78",
+    violetSoft: cssVar("--c-violet-soft") || "#efe6ef",
+    text: cssVar("--c-text") || "#1f1a15",
+    muted: cssVar("--c-muted") || "#6e6357",
+    border: cssVar("--c-border") || "#e1d7c7",
+    surface: cssVar("--c-surface") || "#fbf8f2",
   };
 }
 
