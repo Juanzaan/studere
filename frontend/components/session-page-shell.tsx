@@ -56,7 +56,7 @@ export function SessionPageShell({ sessionId }: { sessionId: string }) {
             Puede haber sido eliminada o creada en otro navegador.
           </p>
           <Link href="/dashboard" className="mt-6 inline-flex rounded-btn bg-c-blue px-4 py-2.5 text-[13px] font-medium text-c-on-blue transition hover:opacity-90">
-            Volver al dashboard
+            Volver al inicio
           </Link>
         </div>
       </div>
