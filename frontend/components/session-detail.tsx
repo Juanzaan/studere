@@ -451,7 +451,7 @@ export function SessionDetail({ session }: { session: StudySession }) {
   }
 
   return (
-    <div className="flex flex-col min-h-0 flex-1">
+    <div className="flex min-h-0 flex-1 flex-col md:h-full">
       {/* Pomodoro timer — only in focus mode */}
       {isFocused && (
         <div className="flex-shrink-0">
@@ -461,7 +461,7 @@ export function SessionDetail({ session }: { session: StudySession }) {
 
       {/* Session Header — only in normal mode */}
       {!isFocused && (
-        <div className="flex-shrink-0 mb-1">
+        <div className="mb-4 flex-shrink-0">
           <SessionHeader
             session={current}
             starred={current.starred}
@@ -500,7 +500,7 @@ export function SessionDetail({ session }: { session: StudySession }) {
         {!isFocused && conceptsOpen && (
           <div
             onMouseDown={handleMouseDown}
-            className="hidden w-4 cursor-col-resize items-center justify-center transition-colors hover:bg-c-blue-soft active:bg-c-blue-soft md:flex"
+            className="hidden w-4 shrink-0 cursor-col-resize items-center justify-center transition-colors hover:bg-c-blue-soft active:bg-c-blue-soft md:flex"
             title="Arrastra para redimensionar"
           >
             <div className="h-8 w-0.5 rounded-full bg-c-border" />
@@ -508,10 +508,10 @@ export function SessionDetail({ session }: { session: StudySession }) {
         )}
 
         {/* RIGHT: Tab bar + Content panels */}
-        <div className="flex-1 min-h-0 overflow-y-auto rounded-panel border border-c-border bg-c-surface md:ml-3">
+        <div className={`min-h-0 flex-1 overflow-y-auto rounded-panel border border-c-border bg-c-surface ${!isFocused && !conceptsOpen ? "md:ml-4" : ""}`}>
 
           {/* Tab bar — sticky inside this scroll container */}
-          <div className="sticky top-0 z-20 border-b border-c-border px-4 pb-2 pt-3 bg-c-surface">
+          <div className="sticky top-0 z-20 flex min-h-12 items-center border-b border-c-border bg-c-surface px-4 py-2">
             <FocusPanelSwitcher
               activePanel={focusPanel}
               onPanelChange={setFocusPanel}
@@ -619,7 +619,7 @@ export function SessionDetail({ session }: { session: StudySession }) {
       {!showChat && (
         <button
           onClick={() => setShowChat(true)}
-          className="fixed bottom-6 right-6 z-40 flex h-8 items-center gap-[6px] rounded-btn border border-c-blue-border bg-c-blue-soft px-3 text-[11px] font-medium text-c-blue transition hover:opacity-90"
+          className="fixed bottom-[28px] right-[28px] z-40 flex h-8 items-center gap-[6px] rounded-btn border border-c-blue-border bg-c-blue-soft px-3 text-[11px] font-medium text-c-blue transition hover:opacity-90"
         >
           <Brain className="h-4 w-4" />
           Stude

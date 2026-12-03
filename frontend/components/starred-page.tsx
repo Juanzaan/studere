@@ -5,6 +5,7 @@ import { patchSession } from "@/lib/storage";
 import { useStoredSessions } from "@/src/shared/hooks/useStoredSessions";
 import { useFadeInStagger } from "@/src/shared/hooks/useAnimations";
 import { SessionRecordsTable } from "@/components/session-records-table";
+import { PageHeader } from "@/src/shared/components/PageHeader";
 
 /**
  * Starred sessions page — quick access to all favorited sessions.
@@ -30,10 +31,12 @@ export function StarredPage() {
 
   return (
     <div className="space-y-4">
-      <div ref={headerRef}>
-        <h1 className="starred-header font-serif text-[28px] font-medium leading-tight tracking-[-0.01em] text-c-text">Sesiones destacadas</h1>
-        <p className="starred-header mt-1 text-[12px] text-c-muted">Acceso rápido a las sesiones que marcaste como importantes.</p>
-      </div>
+      <PageHeader
+        ref={headerRef}
+        itemClassName="starred-header"
+        title="Sesiones destacadas"
+        description="Acceso rápido a las sesiones que marcaste como importantes."
+      />
       <SessionRecordsTable
         sessions={stored === null ? null : starred}
         emptyTitle="Sin sesiones destacadas"

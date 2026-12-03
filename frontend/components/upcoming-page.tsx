@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight, CircleDashed } from "lucide-react";
 import { useFadeInStagger } from "@/src/shared/hooks/useAnimations";
 import { useStoredSessions } from "@/src/shared/hooks/useStoredSessions";
+import { PageHeader } from "@/src/shared/components/PageHeader";
 
 /**
  * Upcoming page: what is still pending, pulled from the action items each
@@ -38,16 +39,16 @@ export function UpcomingPage() {
 
   return (
     <div className="space-y-4">
-      <div ref={headerRef}>
-        <h1 className="upcoming-header font-serif text-[28px] font-medium leading-tight tracking-[-0.01em] text-c-text">
-          Próximos
-        </h1>
-        <p className="upcoming-header mt-1 text-[12px] text-c-muted">
-          {pendingCount > 0
+      <PageHeader
+        ref={headerRef}
+        itemClassName="upcoming-header"
+        title="Próximos"
+        description={
+          pendingCount > 0
             ? `${pendingCount} ${pendingCount === 1 ? "tarea pendiente" : "tareas pendientes"} de tus clases.`
-            : "Las tareas que salen de cada clase aparecen acá hasta que las marques como hechas."}
-        </p>
-      </div>
+            : "Las tareas que salen de cada clase aparecen acá hasta que las marques como hechas."
+        }
+      />
 
       <div ref={itemsRef} className="space-y-3">
         {stored === null ? (

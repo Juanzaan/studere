@@ -147,10 +147,12 @@ export function DashboardHome() {
   return (
     <div className="space-y-4">
       {/* HERO */}
-      <section ref={heroRef} className="rounded-panel border border-c-border bg-c-surface p-5">
-        <h1 className="anim-item font-serif text-[28px] font-medium leading-tight tracking-[-0.01em] text-c-text">{greetingByHour()}</h1>
-        <p className="anim-item mt-1 text-[12px] text-c-muted">Convirtamos la clase de hoy en material de estudio.</p>
-        <div ref={quickActionsRef} className="mt-4 grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
+      <section ref={heroRef} className="space-y-4 pt-1">
+        <div>
+          <h1 className="anim-item font-serif text-[28px] font-medium leading-tight tracking-[-0.01em] text-c-text">{greetingByHour()}</h1>
+          <p className="anim-item mt-1 text-[12px] text-c-muted">Convirtamos la clase de hoy en material de estudio.</p>
+        </div>
+        <div ref={quickActionsRef} className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
           {QUICK_ACTIONS.map((action) => {
             const Icon = action.icon;
             return (
@@ -161,7 +163,7 @@ export function DashboardHome() {
                 className={`flex cursor-pointer items-center gap-3 rounded-card border p-3 text-left transition-colors hover:border-c-blue-border ${
                   composerMode === action.mode || (composerMode === null && action.primary)
                     ? "border-c-blue-border bg-c-blue-soft"
-                    : "border-c-border bg-c-surface-2"
+                    : "border-c-border bg-c-surface"
                 }`}
               >
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-btn bg-c-surface-2">
@@ -186,7 +188,7 @@ export function DashboardHome() {
         <div className="space-y-4">
           <section className="rounded-panel border border-c-border bg-c-surface p-4">
             <div className="flex items-center justify-between">
-              <p className="text-[12px] font-medium text-c-text">Resumen de actividad</p>
+              <h2 className="text-[13px] font-semibold text-c-text">Resumen de actividad</h2>
               <Link href="/analytics" className="text-[11px] text-c-muted transition-colors hover:text-c-text">Ver todo</Link>
             </div>
             <dl ref={statCardsRef} className="mt-3 grid grid-cols-3 gap-2 sm:gap-3">
@@ -214,9 +216,9 @@ export function DashboardHome() {
             </div>
           </section>
 
-          <section className="rounded-panel border border-c-border bg-c-surface p-4">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-c-border pb-3">
-              <p className="text-[12px] font-medium text-c-text">Mis sesiones</p>
+          <section className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-[13px] font-semibold text-c-text">Mis sesiones</h2>
               <div ref={filtersRef} className="flex flex-wrap gap-2">
                 {RECORD_FILTERS.map((f) => (
                   <button
@@ -225,7 +227,7 @@ export function DashboardHome() {
                     className={`filter-btn rounded-pill px-3 py-1 text-[11px] transition-colors ${
                       recordFilter === f.key
                         ? "border border-c-blue-border bg-c-blue-soft text-c-blue"
-                        : "border border-c-border text-c-muted hover:bg-c-surface-2"
+                        : "border border-c-border bg-c-surface text-c-muted hover:bg-c-surface-2"
                     }`}
                     aria-pressed={recordFilter === f.key}
                   >

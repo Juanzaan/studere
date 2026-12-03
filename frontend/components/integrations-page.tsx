@@ -11,6 +11,7 @@ import {
   getConnectedIntegrations,
   type IntegrationCategory,
 } from "@/lib/integrations";
+import { PageHeader } from "@/src/shared/components/PageHeader";
 
 /**
  * Integrations page — registry-driven catalogue of third-party integrations.
@@ -61,12 +62,13 @@ export function IntegrationsPage() {
   const anyConnected = connected.length > 0;
 
   return (
-    <div className="rounded-panel border border-c-border bg-c-surface p-5">
-      <div ref={headerRef} className="space-y-3">
-        <h1 className="int-header font-serif text-[28px] font-medium leading-tight tracking-[-0.01em] text-c-text">Integraciones</h1>
-        <p className="int-header max-w-3xl text-[12px] leading-relaxed text-c-muted">
-          Tu estudio no es un silo: conecta Studere con calendario, archivos, automatizaciones y canales compartidos.
-        </p>
+    <div className="space-y-4">
+      <div ref={headerRef} className="space-y-4">
+        <PageHeader
+          itemClassName="int-header"
+          title="Integraciones"
+          description="Tu estudio no es un silo: conecta Studere con calendario, archivos, automatizaciones y canales compartidos."
+        />
         {!anyConnected && (
           <div className="int-header rounded-card border border-c-amber-border bg-c-amber-soft px-4 py-3 text-[12px] text-c-amber">
             Las integraciones reales están en desarrollo. Podés conectar las integraciones locales y el resto
@@ -75,14 +77,14 @@ export function IntegrationsPage() {
         )}
       </div>
 
-      <div ref={gridRef} className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div ref={gridRef} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {INTEGRATION_DEFINITIONS.map((integration) => {
           const Icon = CATEGORY_ICONS[integration.category];
           const isConnected = connected.includes(integration.id);
           const isConnecting = connecting === integration.id;
 
           return (
-            <div key={integration.id} className="int-card rounded-panel border border-c-border bg-c-surface p-4 card-interactive">
+            <div key={integration.id} className="int-card flex flex-col rounded-panel border border-c-border bg-c-surface p-4 card-interactive [&>p:last-of-type]:mb-4">
               <div className="flex items-center justify-between">
                 <div className="flex h-10 w-10 items-center justify-center rounded-btn border border-c-blue-border bg-c-blue-soft text-c-blue">
                   <Icon className="h-[18px] w-[18px]" />
@@ -106,7 +108,7 @@ export function IntegrationsPage() {
               <button
                 onClick={() => (isConnected ? handleDisconnect(integration.id) : handleConnect(integration.id))}
                 disabled={isConnecting}
-                className={`mt-4 inline-flex h-9 w-full items-center justify-center rounded-btn border px-4 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-ring disabled:cursor-not-allowed disabled:opacity-50 ${
+                className={`mt-auto inline-flex h-9 w-full items-center justify-center rounded-btn border px-4 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-ring disabled:cursor-not-allowed disabled:opacity-50 ${
                   isConnected
                     ? "border-c-border bg-c-surface-2 text-c-muted hover:bg-c-red-soft hover:text-c-red"
                     : "border-c-blue-border bg-c-blue-soft text-c-blue hover:bg-c-blue"

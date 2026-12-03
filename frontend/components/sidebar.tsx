@@ -110,7 +110,7 @@ export function Sidebar() {
       {/* Mobile hamburger */}
       <button
         onClick={() => setOpen((v) => !v)}
-        className={`fixed top-[6px] z-50 flex h-10 w-10 items-center justify-center rounded-input border border-c-border bg-c-surface text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-blue lg:hidden ${open ? "left-[292px]" : "left-3"}`}
+        className={`fixed top-[6px] z-50 flex h-10 w-10 items-center justify-center rounded-input border border-c-border bg-c-surface text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-blue lg:hidden ${open ? "left-[292px]" : "left-4"}`}
         aria-label={open ? "Cerrar menú de navegación" : "Abrir menú de navegación"}
         aria-expanded={open}
       >
@@ -161,7 +161,7 @@ export function Sidebar() {
         </div>
 
         {/* ── SEARCH ── */}
-        <div className="shrink-0 border-b border-c-border p-[8px]">
+        <div className="shrink-0 p-[8px] pb-0">
           {collapsed ? (
             <Link
               href="/library"

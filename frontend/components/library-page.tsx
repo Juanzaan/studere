@@ -7,6 +7,7 @@ import { useFadeInStagger } from "@/src/shared/hooks/useAnimations";
 import { patchSession } from "@/lib/storage";
 import { useStoredSessions } from "@/src/shared/hooks/useStoredSessions";
 import { SessionRecordsTable } from "@/components/session-records-table";
+import { PageHeader } from "@/src/shared/components/PageHeader";
 
 /**
  * Library page — browse, search, and filter all study sessions.
@@ -73,16 +74,20 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
 
   return (
     <div className="space-y-4">
-      <div ref={headerRef} className="flex items-center justify-between">
-        <h1 className="lib-header font-serif text-[28px] font-medium leading-tight tracking-[-0.01em] text-c-text">Biblioteca</h1>
+      <PageHeader
+        ref={headerRef}
+        itemClassName="lib-header"
+        title="Biblioteca"
+        actions={
         <Link
           href="/dashboard"
-          className="lib-header inline-flex items-center gap-[5px] rounded-btn border border-c-blue-border bg-c-blue-soft px-[10px] py-[5px] text-[11px] font-medium text-c-blue transition-colors hover:opacity-90"
+          className="inline-flex items-center gap-[5px] rounded-btn border border-c-blue-border bg-c-blue-soft px-[10px] py-[5px] text-[11px] font-medium text-c-blue transition-colors hover:opacity-90"
         >
           <Plus className="h-[11px] w-[11px]" />
           Nueva sesión
         </Link>
-      </div>
+        }
+      />
 
       <div ref={filtersRef} className="flex flex-wrap items-center gap-2">
         {LIB_FILTERS.map((f) => (
@@ -101,15 +106,17 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
         ))}
       </div>
 
-      <div ref={searchRef} className="relative">
-        <Search className="lib-search pointer-events-none absolute left-[9px] top-1/2 h-[13px] w-[13px] -translate-y-1/2 text-c-muted" />
+      <div ref={searchRef}>
+        <div className="lib-search relative">
+        <Search className="pointer-events-none absolute left-[10px] top-1/2 z-10 h-[13px] w-[13px] -translate-y-1/2 text-c-muted" />
         <input
           value={localQuery}
           onChange={(e) => setLocalQuery(e.target.value)}
           placeholder="Buscar sesiones..."
           aria-label="Buscar sesiones en la biblioteca"
-          className="lib-search h-[34px] w-full rounded-input border border-c-border bg-c-surface-2 pl-[28px] pr-3 text-[12px] text-c-text outline-none placeholder:text-c-muted focus-visible:ring-2 focus-visible:ring-c-ring"
+          className="h-[34px] w-full rounded-input border border-c-border bg-c-surface pl-[30px] pr-3 text-[12px] text-c-text outline-none placeholder:text-c-muted focus-visible:ring-2 focus-visible:ring-c-ring"
         />
+        </div>
       </div>
 
       <SessionRecordsTable

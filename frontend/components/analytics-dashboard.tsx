@@ -7,6 +7,7 @@ import { useFadeInStagger } from "@/src/shared/hooks/useAnimations";
 import { getSessions, SESSIONS_UPDATED_EVENT } from "@/lib/storage";
 import { ANALYTICS_UPDATED_EVENT, getQuizAttempts, getFlashcardAttempts } from "@/lib/analytics-storage";
 import type { StudySession, QuizAttempt, FlashcardAttempt } from "@/lib/types";
+import { PageHeader } from "@/src/shared/components/PageHeader";
 
 /**
  * Lazy-loaded Recharts panel — renders all analytics charts.
@@ -132,30 +133,28 @@ export function AnalyticsDashboard() {
 
   return (
     <div className="space-y-4">
-      <div ref={headerRef} className="rounded-panel border border-c-border bg-c-surface p-5">
-        <div className="space-y-1">
-          <h1 className="analytics-header font-serif text-[28px] font-medium leading-tight tracking-[-0.01em] text-c-text">Estadísticas</h1>
-          <p className="analytics-header text-[12px] text-c-muted">
-            Cuánto estudiaste, cómo te va en los quiz y qué temas se repiten entre tus clases.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        ref={headerRef}
+        itemClassName="analytics-header"
+        title="Estadísticas"
+        description="Cuánto estudiaste, cómo te va en los quiz y qué temas se repiten entre tus clases."
+      />
 
       <dl ref={statCardsRef} className="grid gap-4 grid-cols-2 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="analytics-stat rounded-card bg-c-surface-2 p-3 card-interactive flex flex-col justify-between">
-          <dt className="text-[10px] uppercase tracking-wide text-c-muted">Sesiones</dt>
+        <div className="analytics-stat rounded-panel border border-c-border bg-c-surface p-4 card-interactive flex flex-col justify-between">
+          <dt className="text-[11px] text-c-muted">Sesiones</dt>
           <dd className="m-0 text-[20px] font-semibold text-c-text">{totalSessions}</dd>
         </div>
-        <div className="analytics-stat rounded-card bg-c-surface-2 p-3 card-interactive flex flex-col justify-between">
-          <dt className="text-[10px] uppercase tracking-wide text-c-muted">Tiempo</dt>
+        <div className="analytics-stat rounded-panel border border-c-border bg-c-surface p-4 card-interactive flex flex-col justify-between">
+          <dt className="text-[11px] text-c-muted">Tiempo</dt>
           <dd className="m-0 text-[20px] font-semibold text-c-text">{totalMinutes} min</dd>
         </div>
-        <div className="analytics-stat rounded-card bg-c-surface-2 p-3 card-interactive flex flex-col justify-between">
-          <dt className="text-[10px] uppercase tracking-wide text-c-muted">Quiz</dt>
+        <div className="analytics-stat rounded-panel border border-c-border bg-c-surface p-4 card-interactive flex flex-col justify-between">
+          <dt className="text-[11px] text-c-muted">Quiz</dt>
           <dd className="m-0 text-[20px] font-semibold text-c-text">{avgQuizScore}%</dd>
         </div>
-        <div className="analytics-stat rounded-card bg-c-surface-2 p-3 card-interactive flex flex-col justify-between">
-          <dt className="text-[10px] uppercase tracking-wide text-c-muted">Cards</dt>
+        <div className="analytics-stat rounded-panel border border-c-border bg-c-surface p-4 card-interactive flex flex-col justify-between">
+          <dt className="text-[11px] text-c-muted">Cards</dt>
           <dd className="m-0 text-[20px] font-semibold text-c-text">{totalReviews}</dd>
           <p className="text-[9px] text-c-muted leading-tight">{totalWords.toLocaleString()} palabras</p>
         </div>

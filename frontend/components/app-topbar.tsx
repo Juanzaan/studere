@@ -86,8 +86,8 @@ export const AppTopbar = memo(function AppTopbar() {
 
   return (
     <header className="sticky top-0 z-20 border-b border-c-border bg-c-surface">
-      <div className="flex h-[52px] items-center gap-3 pl-[60px] pr-4 sm:pr-5 lg:pl-5">
-        {/* pl-[60px] below lg leaves room for the sidebar toggle, which is fixed in this bar */}
+      <div className="flex h-[51px] items-center gap-3 pl-[64px] pr-4 lg:pl-4">
+        {/* pl-[64px] below lg leaves room for the sidebar toggle, which is fixed in this bar */}
         <form onSubmit={handleSubmit} className="flex min-w-0 flex-1 items-center gap-3">
           <label className="relative flex min-w-0 flex-1 items-center">
             <Search className="pointer-events-none absolute left-[9px] h-[13px] w-[13px] text-c-muted" aria-hidden="true" />

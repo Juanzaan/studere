@@ -67,8 +67,8 @@ export interface AnalyticsChartsProps {
 
 function ChartCard({ title, children, className = "" }: { title: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className={`relative rounded-panel border border-c-border bg-c-surface p-5 ${className}`}>
-      <h3 className="mb-4 text-[13px] font-semibold uppercase tracking-wider text-c-muted">
+    <div className={`relative rounded-panel border border-c-border bg-c-surface p-4 ${className}`}>
+      <h3 className="mb-4 text-[13px] font-semibold text-c-text">
         {title}
       </h3>
       {children}

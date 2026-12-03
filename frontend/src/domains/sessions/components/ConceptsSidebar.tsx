@@ -36,7 +36,7 @@ export function ConceptsSidebar({ concepts, isOpen, searchQuery, onToggle }: Con
 
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-panel border border-c-border bg-c-surface">
-      <div className="flex flex-shrink-0 items-center gap-1.5 border-b border-c-border px-3 py-2">
+      <div className="flex h-12 flex-shrink-0 items-center gap-1.5 border-b border-c-border px-3">
         <Brain className="h-3.5 w-3.5 flex-shrink-0 text-c-blue" />
         <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-c-muted">
           Conceptos
