@@ -251,9 +251,8 @@ test.describe('Chat con Stude', () => {
    * appeared" would pass with the network dead. Stubbing makes the assertion
    * about the reply we served.
    *
-   * The backend lives on another origin (`localhost:7071`), so the fetch is
-   * cross-origin: the CORS headers and the preflight branch are what make the
-   * stubbed response reach the app instead of being blocked by the browser.
+   * The CORS headers and preflight branch only matter if the UI is pointed at
+   * an API on another origin; with the same-origin API they are inert.
    *
    * Returns the messages the app sent, so a test can assert what was requested.
    */

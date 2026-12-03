@@ -34,7 +34,7 @@ export const privacyEs: LegalDoc = {
       heading: "3. Dónde se guardan los datos",
       paragraphs: [
         "La aplicación es local-first: los datos de estudio se guardan en el almacenamiento local del navegador del Usuario (localStorage) y no se suben a servidores de Studere, salvo lo necesario para el procesamiento con IA.",
-        "El audio, la transcripción y las imágenes se envían de forma transitoria a Azure OpenAI (Microsoft) para su procesamiento y no se almacenan de forma persistente como parte del Servicio.",
+        "El audio, la transcripción y las imágenes se envían de forma transitoria a proveedores de IA de terceros (un modelo de lenguaje y, si se sube audio, un servicio de transcripción) para su procesamiento y no se almacenan de forma persistente como parte del Servicio.",
         "Los datos de la cuenta se gestionan por Clerk, que actúa como encargado del tratamiento.",
       ],
     },
@@ -44,7 +44,8 @@ export const privacyEs: LegalDoc = {
       paragraphs: ["Utilizamos los siguientes encargados:"],
       list: [
         "Clerk (autenticación y datos de cuenta).",
-        "Microsoft Azure OpenAI (transcripción y generación de contenido con IA).",
+        "Proveedores de IA compatibles con la API de OpenAI (generación de contenido y, opcionalmente, transcripción de audio).",
+        "Upstash (contadores de uso diario por cuenta y por dirección IP, sin contenido de las clases).",
         "[Nombre del procesador de pagos, a definir] (facturación de suscripciones).",
       ],
     },
@@ -75,7 +76,7 @@ export const privacyEs: LegalDoc = {
       id: "transfers",
       heading: "8. Transferencias internacionales",
       paragraphs: [
-        "Los encargados del tratamiento pueden operar fuera de Uruguay (por ejemplo, Clerk y Microsoft Azure). Uruguay cuenta con reconocimiento de nivel adecuado de protección de datos por parte de la Unión Europea, y estos encargados ofrecen garantías contractuales y técnicas equivalentes para la transferencia de datos.",
+        "Los encargados del tratamiento pueden operar fuera de Uruguay (por ejemplo, Clerk y los proveedores de IA). Uruguay cuenta con reconocimiento de nivel adecuado de protección de datos por parte de la Unión Europea, y estos encargados ofrecen garantías contractuales y técnicas equivalentes para la transferencia de datos.",
       ],
     },
     {

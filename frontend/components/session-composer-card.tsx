@@ -13,7 +13,7 @@ import { getSessions, upsertSession } from "@/lib/storage";
 import { StudySession } from "@/lib/types";
 import { createWelcomeChat, createMindMap, isTrialExhausted } from "@/lib/session-utils";
 import { TRIAL_MINUTES } from "@/lib/constants";
-import { validateAudioFile, getAudioCategoryEmoji, getProcessingDescription, getAudioSizeLabel } from "@/lib/audio-validation";
+import { validateAudioFile, getProcessingDescription, getAudioSizeLabel } from "@/lib/audio-validation";
 import { useToastContext } from "@/components/toast-provider";
 import { SessionSkeleton } from "@/components/session-skeleton";
 
@@ -101,7 +101,7 @@ type SessionComposerCardProps = {
  *
  * Supports 5 creation modes (upload, record, online, url, screen).
  * When AI is enabled, transcribes audio/video files and generates study content
- * via Azure OpenAI. Falls back to local content generation if AI fails.
+ * via the AI API. Falls back to local content generation if AI fails.
  * Shows a {@link SessionSkeleton} during the transcribing/generating phases.
  *
  * @param {SessionComposerCardProps} props
@@ -415,7 +415,7 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
                       : audioValidation.category === "medium" ? "text-c-blue"
                       : "text-c-amber"
                   }`}>
-                    {getAudioCategoryEmoji(audioValidation.category)} Archivo: {getAudioSizeLabel(audioValidation.sizeMB)} (~{audioValidation.estimatedMinutes} min)
+                    Archivo: {getAudioSizeLabel(audioValidation.sizeMB)} (~{audioValidation.estimatedMinutes} min)
                   </p>
                   <p className={`mt-1 ${
                     audioValidation.category === "small" ? "text-c-teal"

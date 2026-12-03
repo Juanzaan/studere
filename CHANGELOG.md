@@ -4,6 +4,26 @@ All notable changes to the Studere project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- **The API moved into the Next.js app; Azure is gone.** The seven Azure Functions are replaced by route handlers under `frontend/app/api/` (`generate-study-session`, `transcribe-audio`, `stude-chat`, `evaluate-exercise`, plus a new `usage`), with the logic in `frontend/lib/server/`. App and API now deploy as one project from `frontend/`. Prompts, the output normalizer and the quality gate with its enrichment pass are carried over unchanged; the three enrichment calls now run in parallel.
+- **Any OpenAI-compatible model.** `AI_BASE_URL` / `AI_API_KEY` / `AI_MODEL` select the provider (AgentRouter, DeepSeek, OpenRouter, OpenAI...) through plain `fetch`; `@azure/openai` is no longer used. If the provider rejects `response_format`, the call is retried once without it, and replies are parsed tolerantly (fences, surrounding prose, arrays).
+- **Audio is chunked in the browser.** Files over 3.5 MB are decoded, resampled to 16 kHz mono and sent as ~100 s WAV chunks (multipart, ~3 MB each) to fit the ~4.5 MB serverless body cap. The server-side Blob Storage + FFmpeg pipeline is removed. Recordings are capped at 30 minutes. Transcription uses its own optional Whisper-compatible provider (`TRANSCRIBE_*`); without it the endpoint answers 503 and the UI asks for text.
+- **Auth is the Clerk session on every API route** (`auth()` server-side); there is no longer a mode that serves unauthenticated requests when a key is missing.
+- **Legal pages** name third-party AI providers and Upstash instead of Azure OpenAI.
+
+### Added
+- **Daily AI quotas** (`frontend/lib/server/rate-limit.ts`): every AI call is charged against the Clerk user, the client IP and a global total, refused with 429 + `Retry-After` when any is spent. Counters live in Upstash Redis when configured (in-memory otherwise) and fail closed if the store is unreachable. Cache hits are not charged. Limits are overridable through `RATE_LIMIT_*`.
+- **`GET /api/usage`**: enabled AI features and today's remaining quota for the signed-in user.
+- **API unit tests** (`frontend/src/tests/unit/server/`): model client, JSON parsing, quotas (memory and Upstash), and every route with Clerk mocked.
+
+### Removed
+- `backend/` (Azure Functions), `frontend/netlify.toml`, `frontend/.env.example` (merged into `.env.local.example`), `lib/api-server-side.ts`, `lib/base64-worker.ts`.
+
+### Fixed
+- **`parseModelJson` on arrays:** a reply that is a JSON array of objects was parsed as its first object; the outermost bracket that opens first now wins.
+
+### Earlier unreleased
+
 ### Added
 - **Legal pages** (`/terms`, `/privacy` + English versions at `/en/terms`, `/en/privacy`): Terms of Service (AI disclosure, arbitration-by-agreement with consumer rights preserved, billing clauses for the subscription model) and Privacy Policy (Uruguay Ley 18.331 / Decree 414/009, processors Clerk + Azure OpenAI + payment processor, ARCO rights, local-first storage) — both languages, public routes, linked from the landing footer. Drafts pending owner data (`[email]`, `[city]`, legal name, payment processor).
 - **Integration framework** (`frontend/lib/integrations.ts`): registry-driven integrations (Google Calendar, Outlook, Drive/Dropbox, Slack/Discord, Chrome, Automatizaciones) with localStorage persistence (`studere.integrations.v1`) and an `INTEGRATIONS_UPDATED_EVENT` broadcast. `/integrations` now shows real connection states with Conectar/Desconectar CTAs instead of static "Próximamente" cards. Framework only — real OAuth per provider is pending owner keys. See issue #7 (PR #20).

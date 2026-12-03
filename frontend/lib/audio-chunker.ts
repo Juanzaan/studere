@@ -1,13 +1,15 @@
 // ---------------------------------------------------------------------------
-// Audio chunking utilities for large files exceeding Whisper's 25MB limit.
-// Decodes audio, resamples to 16kHz mono, splits into WAV chunks.
+// Audio chunking: decodes audio in the browser, resamples to 16kHz mono and
+// splits it into WAV chunks small enough for a serverless request body.
 // ---------------------------------------------------------------------------
 
 import { AUDIO_LIMITS } from './constants';
 
 const TARGET_SAMPLE_RATE = 16000;
-const MAX_CHUNK_SECONDS = 240; // 4 minutes → ~7.3MB WAV → ~10MB base64 (safe under 25MB)
-const MAX_AUDIO_DURATION_SECONDS = 7200; // 2 hours max to prevent memory issues
+const MAX_CHUNK_SECONDS = 100; // 100 s of 16 kHz mono PCM ≈ 3.2 MB, under the ~4.5 MB body cap
+/** Files up to this size are sent untouched, without decoding. */
+const PASSTHROUGH_MAX_BYTES = AUDIO_LIMITS.PASSTHROUGH_MAX_MB * 1024 * 1024;
+const MAX_AUDIO_DURATION_SECONDS = AUDIO_LIMITS.MAX_DURATION_MIN * 60;
 
 /** Decode an audio/video file into an AudioBuffer. */
 async function decodeFile(file: File): Promise<AudioBuffer> {
@@ -72,8 +74,7 @@ export type AudioChunk = {
 };
 
 /**
- * Split a large audio file into WAV chunks suitable for Whisper (< 25MB each).
- * Returns an array of File objects, each a WAV chunk of ~8 minutes.
+ * Split an audio/video file into WAV chunks of ~100 s each.
  * If the file is small enough, returns a single-element array with the original.
  */
 export async function chunkAudioFile(
@@ -81,18 +82,11 @@ export async function chunkAudioFile(
   onProgress?: (message: string) => void,
 ): Promise<AudioChunk[]> {
   
-  // Estimate duration based on file size
-  const estimatedMinutes = file.size / (1024 * 1024) / AUDIO_LIMITS.MB_PER_MINUTE_ESTIMATE;
-  
-  if (estimatedMinutes > AUDIO_LIMITS.MAX_CLIENT_SIDE_DURATION_ESTIMATE_MIN) {
-    throw new Error(
-      `El archivo parece tener más de ${AUDIO_LIMITS.MAX_CLIENT_SIDE_DURATION_ESTIMATE_MIN} minutos de audio. ` +
-      `Será procesado por el servidor automáticamente.`
-    );
+  if (file.size > AUDIO_LIMITS.ABSOLUTE_MAX_MB * 1024 * 1024) {
+    throw new Error(`El archivo pesa más de ${AUDIO_LIMITS.ABSOLUTE_MAX_MB} MB. Recortalo o subí solo el audio.`);
   }
-  
-  // If file is small enough, no chunking needed
-  if (file.size <= 10 * 1024 * 1024) {
+
+  if (file.size <= PASSTHROUGH_MAX_BYTES) {
     return [{ file, index: 0, total: 1 }];
   }
   onProgress?.("Decodificando audio...");
@@ -110,7 +104,7 @@ export async function chunkAudioFile(
   if (durationSec > MAX_AUDIO_DURATION_SECONDS) {
     const maxMinutes = Math.floor(MAX_AUDIO_DURATION_SECONDS / 60);
     const actualMinutes = Math.floor(durationSec / 60);
-    throw new Error(`El audio es demasiado largo (${actualMinutes} min). Máximo permitido: ${maxMinutes} min (2 horas). Por favor, divide el audio en partes más pequeñas.`);
+    throw new Error(`El audio dura ${actualMinutes} min y en la demo el máximo es ${maxMinutes} min. Recortalo o subí una parte.`);
   }
 
   onProgress?.(`Audio: ${Math.round(durationSec / 60)} minutos. Preparando segmentos...`);

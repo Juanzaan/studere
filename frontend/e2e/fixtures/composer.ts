@@ -95,12 +95,9 @@ export async function openComposer(page: Page, seed: StudySession) {
 }
 
 /**
- * Headers every stub needs.
- *
- * The backend is on `localhost:7071` — a different origin from the app — so a
- * fulfilled response without these is blocked by the browser before the app can
- * read it, and the test ends up exercising the failure path it was not written
- * for.
+ * CORS headers for stubs. The API is same-origin now (app/api/*), so these
+ * only matter when NEXT_PUBLIC_BACKEND_URL points the UI at another host;
+ * they are harmless otherwise.
  */
 const CORS = {
   'access-control-allow-origin': '*',
@@ -135,7 +132,11 @@ export async function stubBackend<TRequest, TResponse>(
       return;
     }
 
-    const body = route.request().postDataJSON() as TRequest;
+    // JSON endpoints are recorded parsed; multipart uploads (audio) are
+    // recorded as the raw body text so a test can look for the bytes in it.
+    const request = route.request();
+    const isJson = (request.headers()['content-type'] ?? '').includes('application/json');
+    const body = (isJson ? request.postDataJSON() : request.postData()) as TRequest;
     sent.push(body);
 
     const { status = 200, body: payload } = await respond(body);

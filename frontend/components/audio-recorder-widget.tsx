@@ -15,7 +15,7 @@ import { SessionSkeleton } from "@/components/session-skeleton";
 
 /**
  * Audio recorder widget — records from the browser mic, transcribes with
- * Azure Whisper, and creates a fully generated study session.
+ * the transcription API, and creates a fully generated study session.
  *
  * State machine: idle → recording → transcribing → generating → success
  * Shows a {@link SessionSkeleton} during processing phases.

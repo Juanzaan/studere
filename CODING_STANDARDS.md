@@ -1,7 +1,7 @@
 # Studere — Coding Standards & Architecture Guide
 
 **Project:** Studere - AI-Powered Study Assistant  
-**Updated:** 2026-08-11  
+**Updated:** 2026-12-03  
 **Maintainer:** [@Juanzaan](https://github.com/Juanzaan)
 
 ---
@@ -10,7 +10,7 @@
 
 **Studere** is an educational platform that transforms class recordings and notes into interactive study materials using AI. Students can:
 - Upload audio/video recordings or paste text/URLs
-- Get automatic transcription (Azure OpenAI Whisper)
+- Get automatic transcription (any Whisper-compatible API)
 - Generate comprehensive study packages: summaries, flashcards, quizzes, mind maps, action items
 - Chat with an AI tutor (Stude) for contextual help
 - Practice with exercises and get AI-powered feedback
@@ -30,21 +30,20 @@
 - **UI:** React 18.3.1, TailwindCSS 3.4.7
 - **Animations:** GSAP 3.14.2
 - **Visualizations:** ECharts 6.1 (mind map), Recharts 3.8, KaTeX
-- **Testing:** Vitest (373 tests, 18 suites), Playwright (9 E2E specs)
+- **Testing:** Vitest (399 tests, 21 suites), Playwright (9 E2E specs)
 
-### Backend
-- **Runtime:** Node.js 18 LTS
-- **Platform:** Azure Functions v4
-- **AI Services:** Azure OpenAI (GPT-4o-mini + Whisper)
-- **Caching:** node-cache 5.1.2
-- **Storage:** Azure Blob Storage
+### API (same Next.js app)
+- **Runtime:** Next.js route handlers in `app/api/*` (Node runtime)
+- **AI:** any OpenAI-compatible chat API (`lib/server/ai.ts`, plain `fetch`); optional Whisper-compatible transcription (`lib/server/transcribe.ts`)
+- **Quotas:** daily per-user / per-IP / global counters (`lib/server/rate-limit.ts`), Upstash Redis in production
+- **Caching:** in-process TTL map keyed by SHA-256 (`lib/server/cache.ts`)
 
 ### Infrastructure
-- **Frontend Deploy:** Netlify (`frontend/netlify.toml`, Node 20)
-- **Backend Deploy:** Azure Functions
-- **Monitoring:** Application Insights
+- **Deploy:** one Next.js project (Vercel or any Node host), root `frontend/`
 
 ---
+
+## 3. CODING CONVENTIONS---
 
 ## 3. CODING CONVENTIONS
 
@@ -60,52 +59,49 @@
 frontend/
 ├── app/                  # Next.js routes
 ├── components/           # React components
-├── lib/                  # Utilities, API, storage
+├── lib/                  # Utilities, API client, storage
+│   └── server/           # Server-only: model client, prompts, quotas, cache
 ├── src/
 │   ├── domains/         # Domain-specific modules
 │   ├── shared/          # Shared hooks & utilities (useAnimations, useFadeInStagger)
-│   └── tests/           # 18 test files, 373 tests
+│   └── tests/           # 21 test files, 399 tests (unit/server/ covers the API)
 └── e2e/                 # 9 Playwright spec files
 ```
 
-### Backend Structure
+### API Structure
 ```
-backend/
-├── GenerateStudySession/    # Study package generation
-├── TranscribeAudio/         # Whisper transcription
-├── ProcessAudio/            # Server-side audio processing
-├── StudeChat/               # AI chat endpoint
-├── EvaluateExercise/        # Exercise grading
-├── HealthCheck/             # Monitoring
-└── shared/                  # Shared modules
+frontend/app/api/
+├── generate-study-session/  # Study package generation + quality gate
+├── transcribe-audio/        # One multipart audio chunk → text
+├── stude-chat/              # AI tutor
+├── evaluate-exercise/       # Exercise grading
+└── usage/                   # Enabled features + remaining quota
 ```
 
 ---
 
 ## 4. ARCHITECTURE PATTERNS
 
-### Frontend-Backend Communication
-- **Protocol:** REST API over HTTPS
-- **Format:** JSON request/response
-- **Base URL:** `NEXT_PUBLIC_BACKEND_URL` env var
-- **Error Handling:** Consistent `{ error: string }` format
-- **Caching:** Backend uses node-cache (TTL: 1-24 hours)
+### Client-API Communication
+- **Protocol:** same-origin REST (`/api/*`), Clerk session cookie
+- **Format:** JSON request/response; audio chunks as multipart
+- **Error Handling:** Consistent `{ error: string }` format (Spanish, user-facing); 429 + `Retry-After` when a quota is spent
+- **Caching:** in-process TTL cache (1-24 hours); cache hits are not charged against quota
 
 ### Audio Processing Pipeline
-- **Client-Side (≤25MB):** audio → Whisper transcription endpoint (capped at 25 MB)
-- **Server-Side (>25MB):** 10 MB chunks to Blob Storage → FFmpeg split → parallel Whisper
-- **Max file:** 200MB (~2-3 hours)
+- **≤3.5 MB:** file sent as-is
+- **Larger:** decoded in the browser, resampled to 16 kHz mono, split into ~100 s WAV chunks (~3 MB each, under the ~4.5 MB serverless body cap), transcribed in order
+- **Limits:** 30 minutes of audio, 200 MB file
 
 ### State Management
 - **Storage:** localStorage (lib/storage.ts)
-- **Auth:** Clerk (custom UI in components/auth/, sign-in/sign-up public routes; backend verifies with `Clerk.verifyToken(token, { secretKey })`)
+- **Auth:** Clerk (custom UI in components/auth/, sign-in/sign-up public routes; API routes call `auth()` from `@clerk/nextjs/server`)
 - **Emit SESSIONS_UPDATED_EVENT / INTEGRATIONS_UPDATED_EVENT** after storage changes
 
 ### AI Integration
-- **Provider:** Azure OpenAI Service
-- **Models:** GPT-4o-mini (generation, chat), Whisper (transcription)
-- **Caching:** Response caching with SHA-256 keys
-- **Timeouts:** 90s for generation, 5min for transcription
+- **Provider:** configurable via `AI_BASE_URL` / `AI_API_KEY` / `AI_MODEL` (e.g. AgentRouter + `deepseek-v4.1-flash`)
+- **JSON:** `response_format: json_object` when supported, plus tolerant parsing (`parseModelJson`)
+- **Timeouts:** 90 s for generation, 45 s per enrichment step, 50 s for chat/grading, 55 s per audio chunk
 
 ---
 
@@ -118,8 +114,8 @@ backend/
 4. Test critical paths — audio, AI generation, storage
 5. Update types — modify `lib/types.ts` when changing data structures
 6. Handle SSR — check `typeof window !== "undefined"`
-7. Validate inputs — Joi backend, TypeScript frontend
-8. Log errors — `structuredLog()` backend, `console.error()` frontend
+7. Validate inputs — explicit checks at the top of each API route, TypeScript everywhere
+8. Log errors — `console.error("[route-name]", error)` in API routes; user-facing messages stay generic
 9. Cache AI responses — use `cache.get()/set()`
 10. Respect limits — Audio 200MB max, Transcript 200k chars
 11. **Use CSS variables** — never hardcode colors (use `--c-text`, `--c-bg`, `--c-surface`, etc.)
@@ -226,7 +222,7 @@ const { scope, enter } = useFadeInStagger({
 |--------|---------|--------|
 | Bundle size | <1 MB | <1 MB |
 | First Contentful Paint | 1.4s | <2s |
-| Backend latency | 2s | <3s |
+| API latency (excl. model) | 2s | <3s |
 | Error rate | 0.5% | <1% |
 
 ---
@@ -278,33 +274,17 @@ const { scope, enter } = useFadeInStagger({
 
 ## 12. DEPLOYMENT
 
-### Frontend (Netlify)
-```bash
-# Auto-deploys on push to main (netlify.toml uses Node 20)
-# Set NEXT_PUBLIC_BACKEND_URL env var in the site settings
-```
-
-### Backend (Azure Functions)
-```bash
-cd backend
-func azure functionapp publish your-function-app-name
-```
-
-**Required Application Settings:**
-- `AZURE_OPENAI_ENDPOINT`
-- `AZURE_OPENAI_KEY`
-- `AZURE_OPENAI_DEPLOYMENT`
-- `AZURE_OPENAI_WHISPER_DEPLOYMENT`
-- `AZURE_STORAGE_CONNECTION_STRING`
-- `ALLOWED_ORIGIN`
-- `CLERK_SECRET_KEY` (fail-closed auth; unset means unauthenticated requests are served)
+### Vercel (or any Node host)
+- Project root: `frontend/`
+- Environment variables: everything in `frontend/.env.local.example`
+- Production needs `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`, or quotas reset on every cold start
 
 ---
 
 ## 13. CURRENT STATUS
 
 ### ✅ Complete
-- Audio/video transcription (dual pipeline)
+- Audio/video transcription (browser-side chunking)
 - AI study session generation with quality check
 - Interactive quiz & flashcards with spaced repetition
 - Mind map editor
@@ -319,7 +299,8 @@ func azure functionapp publish your-function-app-name
 - **Mobile-responsive layout** across all pages
 - **Accessibility audit** — WCAG AA contrast, semantic HTML, ARIA roles/attributes
 - **Color contrast WCAG AA** — all text/background combinations pass ≥4.5:1
-- **373 unit tests + 93 E2E tests per browser (9 specs)** passing
+- **399 unit tests + 93 E2E tests per browser (9 specs)**
+- **Per-user, per-IP and global daily AI quotas**
 
 ### Known Issues
 None — all critical issues resolved.
@@ -350,11 +331,8 @@ None — all critical issues resolved.
 ## 15. QUICK START FOR DEVELOPERS
 
 ```bash
-# Frontend
-cd frontend && npm install && npm run dev
-
-# Backend
-cd backend && npm install && func start
+# App + API (one process)
+cd frontend && npm install && cp .env.local.example .env.local && npm run dev
 
 # Unit tests
 cd frontend && npm run test
@@ -366,10 +344,9 @@ cd frontend && npm run test:e2e
 cd frontend && npx tsc --noEmit
 ```
 
-Frontend: `http://localhost:3000`  
-Backend: `http://localhost:7071`
+App and API: `http://127.0.0.1:3000`
 
 ---
 
-**Last Updated:** 2026-08-11  
+**Last Updated:** 2026-12-03  
 **License:** Proprietary © [Juan Pablo Zanolli](https://github.com/Juanzaan)

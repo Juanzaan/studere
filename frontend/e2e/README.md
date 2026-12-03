@@ -52,7 +52,7 @@ CI corre `--project=setup --project=chromium` con las claves como secrets del re
 ### `audio-transcription-flow.spec.ts`
 Flujo de transcripción de audio:
 - ✅ Grabación y procesamiento de audio
-- ✅ Transcripción con Whisper (mock)
+- ✅ Transcripción (mock, multipart)
 
 ### `ai-generation-flow.spec.ts`
 Flujo de generación con IA:

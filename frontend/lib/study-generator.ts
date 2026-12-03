@@ -7,7 +7,7 @@
  * - Creating flashcards, quiz questions, action items, mind maps, and insights
  * - Producing a fallback transcript when no notes are provided
  *
- * Used as the local generation path (without Azure OpenAI). The AI generation
+ * Used as the local generation path (without an AI provider). The AI generation
  * path in `api.ts` replaces these outputs when available.
  */
 

@@ -7,7 +7,7 @@ changes.
 ## Repository layout
 
 - `frontend/` — Next.js 14 (App Router), TypeScript strict, Tailwind, Clerk, Vitest + Playwright.
-- `backend/` — Azure Functions v4 (Node 18), Azure OpenAI, Blob Storage.
+- `frontend/app/api/` + `frontend/lib/server/` — the AI API (Next.js route handlers, OpenAI-compatible provider, daily quotas).
 - `.github/workflows/ci.yml` — CI pipeline (GitHub only reads the root, so the
   workflow lives there, not under `frontend/`).
 - `AGENTS.md` — conventions for AI agents working in this repo.
@@ -59,8 +59,8 @@ A release happens when `main` has accumulated changes worth shipping:
 3. Commit the version bump as `chore(release): X.Y.Z`.
 4. Tag `vX.Y.Z` and create a GitHub Release with the changes from that CHANGELOG section.
 
-CI (typecheck + tests + build) must be green before releasing. Backend deploys
-remain manual (owner).
+CI (typecheck + tests + build) must be green before releasing. The app and its API
+deploy together from `frontend/`.
 
 ## CI
 

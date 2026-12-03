@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { transcribeAudio, fileToBase64, generateStudySession, evaluateExercise, sendStudeChat } from '@/lib/api';
+import { transcribeAudio, generateStudySession, evaluateExercise, sendStudeChat } from '@/lib/api';
 
-const BACKEND_URL = 'http://localhost:7071';
+// The client calls its own origin (empty BACKEND_URL); match any host.
+const BACKEND_URL = '*';
 
 const server = setupServer(
   http.post(`${BACKEND_URL}/api/transcribe-audio`, () => {
@@ -92,89 +93,29 @@ describe('api.ts', () => {
       await expect(transcribeAudio(mockFile)).rejects.toThrow('Error desconocido del servidor');
     });
 
-    it('should route to server-side when file > 10MB (using injected mock)', async () => {
-      const mockServerSide = vi.fn().mockResolvedValue({
-        text: 'Server-side transcription result',
-        language: 'en',
-        duration: 600,
-      });
-
-      // File > 10MB triggers the server-side routing branch
-      const largeFile = new File(
-        [new ArrayBuffer(15 * 1024 * 1024)],
-        'large-audio.mp3',
-        { type: 'audio/mp3' },
+    it('should send the audio as multipart form data, not base64 JSON', async () => {
+      let received: { file: unknown; language: unknown } | null = null;
+      server.use(
+        http.post(`${BACKEND_URL}/api/transcribe-audio`, async ({ request }) => {
+          const form = await request.formData();
+          received = { file: form.get('file'), language: form.get('language') };
+          return HttpResponse.json({ text: 'ok', language: 'es', duration: 10 });
+        })
       );
 
-      const result = await transcribeAudio(largeFile, 'es', undefined, {
-        transcribeAudioServerSide: mockServerSide,
-      });
+      const mockFile = new File(['audio bytes'], 'clase.mp3', { type: 'audio/mp3' });
+      await transcribeAudio(mockFile, 'es');
 
-      expect(mockServerSide).toHaveBeenCalledOnce();
-      // Reference-equality checks (deep equality on a 15MB File hangs in vitest + happy-dom)
-      const callArgs = mockServerSide.mock.calls[0];
-      expect(callArgs[0]).toBe(largeFile);
-      expect(callArgs[1]).toBe('es');
-      expect(callArgs[2]).toBeUndefined();
-      expect(result.text).toBe('Server-side transcription result');
-      expect(result.language).toBe('en');
-      expect(result.duration).toBe(600);
+      expect(received).not.toBeNull();
+      expect(received!.file).toBeInstanceOf(Blob);
+      expect(received!.language).toBe('es');
     });
 
-    it('should route to server-side when file exceeds 30-min estimate (using injected mock)', async () => {
-      const mockServerSide = vi.fn().mockResolvedValue({
-        text: 'Long audio result',
-        language: 'en',
-        duration: 2000,
-      });
+    it('should reject files over the absolute size limit before uploading', async () => {
+      const hugeFile = new File(['x'], 'huge.mp3', { type: 'audio/mp3' });
+      Object.defineProperty(hugeFile, 'size', { value: 201 * 1024 * 1024 });
 
-      // File > 30MB (MAX_CLIENT_SIDE_DURATION_ESTIMATE_MIN * MB_PER_MINUTE_ESTIMATE * 1024*1024)
-      const longFile = new File(
-        [new ArrayBuffer(35 * 1024 * 1024)],
-        'long-audio.mp3',
-        { type: 'audio/mp3' },
-      );
-
-      const result = await transcribeAudio(longFile, 'en', undefined, {
-        transcribeAudioServerSide: mockServerSide,
-      });
-
-      expect(mockServerSide).toHaveBeenCalledOnce();
-      expect(result.text).toBe('Long audio result');
-    });
-
-    it('should use injected fileToBase64 for large files (>=1MB, simulating Web Worker path)', async () => {
-      const mockBase64 = vi.fn().mockResolvedValue('bW9jay1iYXNlNjQ='); // 'mock-base64' encoded
-
-      // File >= 1MB (triggers the Web Worker branch in fileToBase64 when not mocked)
-      const medFile = new File(
-        [new ArrayBuffer(2 * 1024 * 1024)],
-        'medium-audio.mp3',
-        { type: 'audio/mp3' },
-      );
-
-      const result = await transcribeAudio(medFile, 'es', undefined, {
-        fileToBase64: mockBase64,
-      });
-
-      expect(mockBase64).toHaveBeenCalledOnce();
-      expect(mockBase64.mock.calls[0][0]).toBe(medFile);
-      expect(result.text).toBe('Transcribed text from audio');
-      // The mock base64 was sent; the server responded normally
-    });
-
-    it('should propagate fileToBase64 errors from injected mock', async () => {
-      const mockBase64 = vi.fn().mockRejectedValue(new Error('Base64 encoding failed'));
-
-      const medFile = new File(
-        [new ArrayBuffer(2 * 1024 * 1024)],
-        'error-audio.mp3',
-        { type: 'audio/mp3' },
-      );
-
-      await expect(
-        transcribeAudio(medFile, 'es', undefined, { fileToBase64: mockBase64 }),
-      ).rejects.toThrow('Base64 encoding failed');
+      await expect(transcribeAudio(hugeFile)).rejects.toThrow('200 MB');
     });
   });
 

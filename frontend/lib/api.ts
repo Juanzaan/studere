@@ -1,18 +1,16 @@
 import type { Concept, Flashcard, QuizItem, ActionItem, MindMapNode, SessionInsight, ExerciseFeedback } from "@/lib/types";
 import { chunkAudioFile } from "@/lib/audio-chunker";
-import { BACKEND_URL, AUDIO_LIMITS } from "@/lib/constants";
+import { BACKEND_URL } from "@/lib/constants";
 
 /**
- * API client for Azure OpenAI backend endpoints.
+ * API client for the app's own AI route handlers (app/api/*).
  *
  * Provides:
- * - {@link transcribeAudio}: Dual-path audio transcription (client-side for <10MB,
- *   server-side with FFmpeg for larger files)
+ * - {@link transcribeAudio}: Audio transcription, chunked in the browser
  * - {@link generateStudySession}: AI study package generation (summary, concepts,
  *   flashcards, quiz, mind map)
  * - {@link evaluateExercise}: Exercise grading with AI feedback
  * - {@link sendStudeChat}: Contextual AI tutor chat
- * - {@link fileToBase64}: File-to-base64 encoding with Web Worker for large files
  */
 
 // ---------------------------------------------------------------------------
@@ -58,87 +56,22 @@ function authHeaders(token?: string): Record<string, string> {
 }
 
 /**
- * Convert a File to a base64 string.
- * Uses a fast sync path for files <1MB and a Web Worker for larger files
- * to avoid blocking the main thread.
- *
- * Exported for testing — mocked in unit tests via {@link TranscribeChunkOptions}.
+ * Options for the audio transcription pipeline.
  */
-export async function fileToBase64(file: File): Promise<string> {
-  // Para archivos pequeños (<1MB), usar método síncrono rápido
-  if (file.size < 1024 * 1024) {
-    const arrayBuffer = await file.arrayBuffer();
-    const bytes = new Uint8Array(arrayBuffer);
-    let binary = "";
-    for (let i = 0; i < bytes.length; i++) {
-      binary += String.fromCharCode(bytes[i]);
-    }
-    return btoa(binary);
-  }
-
-  // Para archivos grandes, usar Web Worker
-  return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL('./base64-worker.ts', import.meta.url));
-
-    // Guard against a hung worker — otherwise the transcription would wait
-    // forever on the base64 step (no fetch timeout covers it).
-    const timeout = setTimeout(() => {
-      worker.terminate();
-      reject(new Error("Conversión a base64 agotó el tiempo. Intentá de nuevo."));
-    }, 30_000);
-
-    worker.onmessage = (e) => {
-      if (e.data.type === 'success') {
-        clearTimeout(timeout);
-        resolve(e.data.base64);
-        worker.terminate();
-      } else if (e.data.type === 'error') {
-        clearTimeout(timeout);
-        reject(new Error(e.data.error));
-        worker.terminate();
-      }
-      // Ignorar mensajes de progreso por ahora
-    };
-
-    worker.onerror = (error) => {
-      clearTimeout(timeout);
-      reject(error);
-      worker.terminate();
-    };
-
-    worker.postMessage({ file });
-  });
-}
-
-/**
- * Options for transcribing a single audio chunk.
- */
-export type TranscribeChunkOptions = {
-  /** Override for fileToBase64 — used to mock the Web Worker path in tests */
-  fileToBase64?: typeof fileToBase64;
+export type TranscribeAudioOptions = {
+  /** Clerk session token — sent as "Authorization: Bearer" alongside the session cookie */
+  token?: string;
 };
 
-async function transcribeChunk(
-  file: File,
-  language?: string,
-  options?: TranscribeChunkOptions,
-  token?: string,
-): Promise<TranscriptionResult> {
-  const encodeFile = options?.fileToBase64 ?? fileToBase64;
-  const base64 = await encodeFile(file);
+async function transcribeChunk(file: File, language?: string, token?: string): Promise<TranscriptionResult> {
+  const form = new FormData();
+  form.append("file", file, file.name || "audio.wav");
+  form.append("language", language || "auto");
 
   const res = await fetchWithTimeout(
     `${BACKEND_URL}/api/transcribe-audio`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...authHeaders(token) },
-      body: JSON.stringify({
-        audioBase64: base64,
-        fileName: file.name,
-        language: language || "auto",
-      }),
-    },
-    320000, // backend Whisper timeout is 5 min — give it a little more
+    { method: "POST", headers: authHeaders(token), body: form },
+    70000, // server-side transcription timeout is 55 s
   );
 
   if (!res.ok) {
@@ -147,43 +80,25 @@ async function transcribeChunk(
     throw new Error(`Error al transcribir audio: ${errorMsg}`);
   }
 
-  let result;
   try {
-    result = await res.json();
+    return await res.json();
   } catch {
     throw new Error('Invalid response from server — expected JSON');
   }
-  return result;
 }
 
 /**
- * Options for the full audio transcription pipeline.
- */
-export type TranscribeAudioOptions = {
-  /** Override for fileToBase64 — used to mock the Web Worker path in tests */
-  fileToBase64?: typeof fileToBase64;
-  /** Override for server-side audio processing — used to mock the dynamic import in tests */
-  transcribeAudioServerSide?: (
-    file: File,
-    language?: string,
-    onProgress?: (message: string) => void,
-    token?: string,
-  ) => Promise<TranscriptionResult>;
-  /** Clerk session token — sent as "Authorization: Bearer" for backend auth */
-  token?: string;
-};
-
-/**
- * Transcribe an audio/video file using Azure OpenAI Whisper.
+ * Transcribe an audio/video file.
  *
- * Routes to server-side processing if the file exceeds client-side limits
- * (10MB or estimated 30 min duration). For smaller files, splits into chunks
- * and transcribes each chunk sequentially.
+ * The file is decoded in the browser and re-encoded as ~100 s mono 16 kHz
+ * WAV chunks (see audio-chunker.ts), each small enough for a serverless
+ * request body. Chunks are transcribed in order and concatenated. Small
+ * files are sent as they are.
  *
  * @param file - Audio/video file to transcribe
  * @param language - Optional language hint (e.g. "es", "en")
  * @param onProgress - Progress callback (called with status messages)
- * @param options - Optional overrides (for testing: mock fileToBase64 or server-side)
+ * @param options - Optional Clerk token
  * @returns TranscriptionResult with text, detected language, and duration
  */
 export async function transcribeAudio(
@@ -192,70 +107,27 @@ export async function transcribeAudio(
   onProgress?: (message: string) => void,
   options?: TranscribeAudioOptions,
 ): Promise<TranscriptionResult> {
-  const DIRECT_UPLOAD_LIMIT = AUDIO_LIMITS.CLIENT_SIDE_MAX_MB * 1024 * 1024;
-  const MAX_CLIENT_DURATION_BYTES = 
-    AUDIO_LIMITS.MAX_CLIENT_SIDE_DURATION_ESTIMATE_MIN * 
-    AUDIO_LIMITS.MB_PER_MINUTE_ESTIMATE * 1024 * 1024;
-  
-  // Route to server-side if file is too large OR likely too long
-  const useServerSide = file.size > DIRECT_UPLOAD_LIMIT || 
-                        file.size > MAX_CLIENT_DURATION_BYTES;
-  
-  if (useServerSide) {
-    if (options?.transcribeAudioServerSide) {
-      // Injected mock (testing)
-      return options.transcribeAudioServerSide(file, language, onProgress, options.token);
-    }
-    // Import dynamically to avoid bundle bloat
-    const { transcribeAudioServerSide } = await import('./api-server-side');
-    return transcribeAudioServerSide(file, language, onProgress, options?.token);
-  }
-  
-  // Client-side processing for smaller files
-  
   onProgress?.("Preparando audio...");
-  const chunkOptions: TranscribeChunkOptions = options ? { fileToBase64: options.fileToBase64 } : {};
-  let chunks: Awaited<ReturnType<typeof chunkAudioFile>>;
-  try {
-    chunks = await chunkAudioFile(file, onProgress);
-  } catch (error) {
-    // Client-side limits exceeded (e.g. actual duration > 2h at very low
-    // bitrates) — route to the server instead of failing the upload.
-    const message = error instanceof Error ? error.message : "";
-    if (message.includes("demasiado largo")) {
-      onProgress?.("Audio demasiado largo para el procesamiento local; enviando al servidor...");
-      if (options?.transcribeAudioServerSide) {
-        return options.transcribeAudioServerSide(file, language, onProgress, options.token);
-      }
-      const { transcribeAudioServerSide } = await import('./api-server-side');
-      return transcribeAudioServerSide(file, language, onProgress, options?.token);
-    }
-    throw error;
-  }
+  const chunks = await chunkAudioFile(file, onProgress);
 
   if (chunks.length === 1) {
     onProgress?.("Transcribiendo audio...");
-    return transcribeChunk(chunks[0].file, language, chunkOptions, options?.token);
+    return transcribeChunk(chunks[0].file, language, options?.token);
   }
 
-  // Multiple chunks — transcribe sequentially and concatenate
   const texts: string[] = [];
   let detectedLanguage = "unknown";
+  let duration = 0;
 
   for (const chunk of chunks) {
     onProgress?.(`Transcribiendo parte ${chunk.index + 1} de ${chunk.total}...`);
-    const result = await transcribeChunk(chunk.file, language, chunkOptions, options?.token);
+    const result = await transcribeChunk(chunk.file, language, options?.token);
     texts.push(result.text);
-    if (result.language && result.language !== "unknown") {
-      detectedLanguage = result.language;
-    }
+    if (result.language && result.language !== "unknown") detectedLanguage = result.language;
+    duration += result.duration ?? 0;
   }
 
-  return {
-    text: texts.join(" "),
-    language: detectedLanguage,
-    duration: null,
-  };
+  return { text: texts.join(" "), language: detectedLanguage, duration: duration || null };
 }
 
 /**

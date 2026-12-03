@@ -34,7 +34,7 @@ export const privacyEn: LegalDoc = {
       heading: "3. Where data is stored",
       paragraphs: [
         "The application is local-first: study data is stored in the User's browser local storage (localStorage) and is not uploaded to Studere servers, except as needed for AI processing.",
-        "Audio, transcripts and images are sent transiently to Azure OpenAI (Microsoft) for processing and are not persistently stored as part of the Service.",
+        "Audio, transcripts and images are sent transiently to third-party AI providers (a language model and, when audio is uploaded, a transcription service) for processing and are not persistently stored as part of the Service.",
         "Account data is managed by Clerk, which acts as a data processor.",
       ],
     },
@@ -44,7 +44,8 @@ export const privacyEn: LegalDoc = {
       paragraphs: ["We use the following processors:"],
       list: [
         "Clerk (authentication and account data).",
-        "Microsoft Azure OpenAI (transcription and AI content generation).",
+        "OpenAI-compatible AI providers (content generation and, optionally, audio transcription).",
+        "Upstash (daily usage counters per account and per IP address, with no class content).",
         "[Name of the payment processor, to be confirmed] (subscription billing).",
       ],
     },
@@ -75,7 +76,7 @@ export const privacyEn: LegalDoc = {
       id: "transfers",
       heading: "8. International transfers",
       paragraphs: [
-        "Processors may operate outside Uruguay (for example, Clerk and Microsoft Azure). Uruguay holds an adequacy decision from the European Union, and these processors provide equivalent contractual and technical safeguards for data transfers.",
+        "Processors may operate outside Uruguay (for example, Clerk and the AI providers). Uruguay holds an adequacy decision from the European Union, and these processors provide equivalent contractual and technical safeguards for data transfers.",
       ],
     },
     {

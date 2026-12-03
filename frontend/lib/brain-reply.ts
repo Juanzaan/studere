@@ -6,7 +6,7 @@
  * cross-session connections, Socratic deep-dive, concept explanations, quiz/flashcard
  * practice, and transcript segment lookup.
  *
- * Used as fallback when the Azure OpenAI chat endpoint is unreachable.
+ * Used as fallback when the chat endpoint is unreachable or not configured.
  */
 
 import { StudySession } from "@/lib/types";

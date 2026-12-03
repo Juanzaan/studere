@@ -39,6 +39,12 @@ export default clerkMiddleware(async (auth, request) => {
     return;
   }
 
+  // API routes check the session themselves (lib/server/http.ts) so they
+  // can answer 401 JSON instead of an HTML redirect.
+  if (pathname.startsWith("/api/")) {
+    return;
+  }
+
   // Protect all other routes (dashboard, library, analytics, sessions, etc.)
   await auth.protect();
 });

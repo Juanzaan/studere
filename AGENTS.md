@@ -5,7 +5,7 @@
 ## Stack y estructura
 
 - **`frontend/`** — Next.js 14 (App Router), TypeScript strict, Tailwind 3.4, GSAP, Clerk, Vitest + Playwright
-- **`backend/`** — Azure Functions v4 (Node 18), Azure OpenAI (GPT-4o-mini + Whisper), node-cache, Azure Blob Storage
+- **API** — route handlers en `frontend/app/api/*` dentro de la misma app; modelo vía cualquier API compatible con OpenAI (`AI_BASE_URL`/`AI_API_KEY`/`AI_MODEL`), transcripción opcional Whisper-compatible, cuotas diarias por usuario/IP/global (Upstash Redis en prod). Ya no hay `backend/` ni Azure.
 - UI en español (es-AR); código y commits en inglés. No agregar emojis a archivos salvo que el usuario lo pida.
 
 ## Dos clones, un repo (leer antes de tocar nada)
@@ -47,7 +47,6 @@ npm run test:e2e         # Playwright E2E
 npm run build            # build de producción
 ```
 
-- **Backend:** no hay lint funcional; verificar sintaxis con `node --check <archivo>`.
 - En Windows, git requiere `$env:Path += ";C:\Program Files\Git\cmd"` antes de usar.
 - Vitest es pesado en memoria: usar `npm run test` (ya incluye `NODE_OPTIONS=--max-old-space-size=6144`). No correr `npx vitest` directo sin esas flags.
 
@@ -56,7 +55,7 @@ npm run build            # build de producción
 1. **`tsc --noEmit` limpio + suite verde ANTES de dar una tarea por terminada.** Nunca reportar "listo" sin verificar.
 2. **Nunca commitear `node_modules/`, `.env*` reales, artefactos ni capturas.** `git add` con rutas explícitas; revisar `git status` antes de commitear.
 3. **Los agentes no generan ni rotan keys.** `CLERK_SECRET_KEY` la rota el owner desde el dashboard de Clerk. Un agente nunca inventa una key, nunca la commitea y no imprime su valor completo en logs ni en respuestas.
-4. **Commits estilo Conventional Commits** (`fix(frontend): ...`, `feat(backend): ...`). Sin amend, sin force-push.
+4. **Commits estilo Conventional Commits** (`fix(frontend): ...`, `feat(api): ...`). Sin amend, sin force-push.
 5. **Antes de usar una librería nueva, verificar que no exista ya en `package.json`.** Seguir los patrones existentes (contexts, hooks, componentes).
 6. **Landing cerrada:** el swap ya está hecho (commit `88263fe`) — `/` sirve `public/landing-prototype.html` vía middleware rewrite; `app/page.tsx` solo redirige. `components/landing-page.tsx` quedó como código muerto (nadie lo importa): no resucitarlo para nuevos cambios.
 7. **Presupuesto:** las sesiones de desarrollo tienen presupuesto en USD. Parar y reportar al llegar al límite, no seguir silenciosamente.
@@ -74,9 +73,10 @@ npm run build            # build de producción
 ## Arquitectura clave
 
 - **Frontend:** `app/` (páginas), `components/` (UI), `lib/` (lógica: storage, api, generadores, analytics), `src/shared/` (hooks y componentes compartidos)
-- **Backend:** un módulo por función Azure (`TranscribeAudio/`, `GenerateStudySession/`, `ProcessAudio/`, `StudeChat/`, `UploadAudioChunk/`, `EvaluateExercise/`, `HealthCheck/`) + `shared/` (auth, cache, blob-storage, openai-client, audio-pipeline)
-- **Auth:** Clerk en frontend; backend verifica con `Clerk.verifyToken(token, { secretKey })` (nunca el objeto-form `verifySession`).
-- **Flujo de audio:** >2h → rutas server-side; límite de transcripción `MAX_TRANSCRIPT_LENGTH` = 200000 chars en `GenerateStudySession`.
+- **API:** `app/api/{generate-study-session,transcribe-audio,stude-chat,evaluate-exercise,usage}/route.ts`; la lógica vive en `lib/server/` (ai, prompts, study-session-config, generate, rate-limit, cache, http). Los archivos `route.ts` solo exportan handlers: los helpers van en `lib/server/` (Next rechaza exports extra en rutas).
+- **Auth:** Clerk. Las rutas `/api/*` las saltea el middleware y cada handler llama `requireCaller()` (`lib/server/http.ts`) → 401 JSON si no hay sesión.
+- **Cuotas:** toda ruta de IA llama `chargeQuota()` después de validar y de mirar el cache (un cache hit no se cobra). Si el store de cuotas falla, se rechaza (fail closed).
+- **Flujo de audio:** el navegador decodifica y parte en WAV de ~100 s (≤4 MB por request, límite de body serverless); máximo 30 min. `MAX_TRANSCRIPT_LENGTH` = 60000 chars en `lib/server/generate.ts`.
 
 ## Git y ramas
 

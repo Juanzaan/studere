@@ -29,7 +29,7 @@ export const termsEn: LegalDoc = {
       id: "ai-disclosure",
       heading: "3. Use of artificial intelligence",
       paragraphs: [
-        "Studere uses artificial intelligence models (Azure OpenAI) to transcribe audio, generate summaries, flashcards, quizzes, mind maps and exercises, and to respond in the Stude tutoring chat.",
+        "Studere uses third-party artificial intelligence models to transcribe audio, generate summaries, flashcards, quizzes, mind maps and exercises, and to respond in the Stude tutoring chat.",
         "AI-generated content may contain errors, omissions or inaccuracies. The User must verify generated information before relying on it for academic or any other purposes. Studere does not warrant the accuracy, completeness or suitability of generated content.",
         "The User must not present AI-generated material as their own human work in contexts where that is prohibited (for example, in assessments that exclude it).",
       ],
