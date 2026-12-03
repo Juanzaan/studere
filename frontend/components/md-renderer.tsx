@@ -44,36 +44,11 @@ function extractText(node: React.ReactNode): string {
 const CALLOUT_COLORS: Record<string, {
   border: string; bg: string; text: string; icon: string;
 }> = {
-  emerald: {
-    border: "border-emerald-200 dark:border-emerald-800",
-    bg: "bg-emerald-50 dark:bg-emerald-900/30",
-    text: "text-emerald-700 dark:text-emerald-300",
-    icon: "text-emerald-500 dark:text-emerald-400"
-  },
-  amber: {
-    border: "border-amber-200 dark:border-amber-800",
-    bg: "bg-amber-50 dark:bg-amber-900/30",
-    text: "text-amber-700 dark:text-amber-300",
-    icon: "text-amber-500 dark:text-amber-400"
-  },
-  blue: {
-    border: "border-blue-200 dark:border-blue-800",
-    bg: "bg-blue-50 dark:bg-blue-900/30",
-    text: "text-blue-700 dark:text-blue-300",
-    icon: "text-blue-500 dark:text-blue-400"
-  },
-  violet: {
-    border: "border-violet-200 dark:border-violet-800",
-    bg: "bg-violet-50 dark:bg-violet-900/30",
-    text: "text-violet-700 dark:text-violet-300",
-    icon: "text-violet-500 dark:text-violet-400"
-  },
-  red: {
-    border: "border-red-200 dark:border-red-800",
-    bg: "bg-red-50 dark:bg-red-900/30",
-    text: "text-red-700 dark:text-red-300",
-    icon: "text-red-500 dark:text-red-400"
-  },
+  emerald: { border: "border-c-teal-border", bg: "bg-c-teal-soft", text: "text-c-text", icon: "text-c-teal" },
+  amber: { border: "border-c-amber-border", bg: "bg-c-amber-soft", text: "text-c-text", icon: "text-c-amber" },
+  blue: { border: "border-c-blue-border", bg: "bg-c-blue-soft", text: "text-c-text", icon: "text-c-amber" },
+  violet: { border: "border-c-violet-border", bg: "bg-c-violet-soft", text: "text-c-text", icon: "text-c-violet" },
+  red: { border: "border-c-red-border", bg: "bg-c-red-soft", text: "text-c-text", icon: "text-c-red" },
 };
 
 function Callout({
@@ -89,9 +64,9 @@ function Callout({
 }) {
   const c = CALLOUT_COLORS[color] ?? CALLOUT_COLORS.violet;
   return (
-    <div className={`my-4 flex gap-3 rounded-2xl border ${c.border} ${c.bg} p-4`}>
+    <div className={`my-4 flex gap-3 rounded-card border ${c.border} ${c.bg} p-4`}>
       <div className={`mt-0.5 shrink-0 ${c.icon}`}>{icon}</div>
-      <div className={`text-sm leading-7 ${c.text} [&>p]:mb-0 [&>p]:text-inherit`}>
+      <div className={`${c.text} [&_p]:mb-0`}>
         <span className="font-bold">{label}:</span> {children}
       </div>
     </div>
@@ -105,12 +80,16 @@ function Callout({
 export default function Md({
   children,
   className = "",
+  compact = false,
 }: {
   children: string;
   className?: string;
+  /** Inherit size and color from the parent (sidebars, cards) instead of the reading style. */
+  compact?: boolean;
 }) {
+  const base = compact ? "" : "text-[14px] leading-[1.7] text-c-text";
   return (
-    <div className={`stude-markdown ${className}`}>
+    <div className={`stude-markdown ${base} ${className}`}>
     <ReactMarkdown
       remarkPlugins={[remarkMath, remarkGfm]}
       rehypePlugins={[rehypeKatex, rehypeHighlight]}
@@ -150,24 +129,24 @@ export default function Md({
             );
           }
           return (
-            <blockquote className="my-3 border-l-4 border-slate-300 pl-4 italic text-slate-500 dark:border-slate-700 dark:text-slate-400" {...props}>
+            <blockquote className="my-3 border-l-2 border-c-border pl-4 italic text-c-muted" {...props}>
               {inner}
             </blockquote>
           );
         },
         table: ({ children: inner, ...props }: ComponentPropsWithoutRef<"table">) => (
-          <div className="my-4 overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
-            <table className="w-full text-sm" {...props}>{inner}</table>
+          <div className="my-4 overflow-x-auto rounded-card border border-c-border">
+            <table className="w-full text-[0.93em]" {...props}>{inner}</table>
           </div>
         ),
         thead: ({ children: inner, ...props }: ComponentPropsWithoutRef<"thead">) => (
-          <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:bg-slate-800 dark:text-slate-400" {...props}>{inner}</thead>
+          <thead className="bg-c-surface-2 font-mono text-[11px] uppercase tracking-[0.06em] text-c-muted" {...props}>{inner}</thead>
         ),
         th: ({ children: inner, ...props }: ComponentPropsWithoutRef<"th">) => (
           <th className="px-4 py-2.5 text-left" {...props}>{inner}</th>
         ),
         td: ({ children: inner, ...props }: ComponentPropsWithoutRef<"td">) => (
-          <td className="border-t border-slate-100 px-4 py-2.5 text-slate-600 dark:border-slate-800 dark:text-slate-400" {...props}>{inner}</td>
+          <td className="border-t border-c-border px-4 py-2.5" {...props}>{inner}</td>
         ),
         code: ({
           className: cn,
@@ -177,42 +156,42 @@ export default function Md({
           const isBlock = cn?.startsWith("hljs") || cn?.startsWith("language-");
           if (isBlock) {
             return (
-              <code className={`${cn} rounded-xl !bg-slate-900 !text-sm`} {...props}>
+              <code className={`${cn} rounded-card !bg-[#1f1a15] !text-[13px]`} {...props}>
                 {inner}
               </code>
             );
           }
           return (
-            <code className="rounded-md bg-violet-50 px-1.5 py-0.5 text-xs font-semibold text-violet-700 dark:bg-violet-900/30 dark:text-violet-400" {...props}>
+            <code className="rounded-[4px] bg-c-surface-2 px-1.5 py-0.5 font-mono text-[0.86em] text-c-text" {...props}>
               {inner}
             </code>
           );
         },
         pre: ({ children: inner, ...props }: ComponentPropsWithoutRef<"pre">) => (
-          <pre className="my-4 overflow-x-auto rounded-xl bg-slate-900 p-4 text-sm" {...props}>{inner}</pre>
+          <pre className="my-4 overflow-x-auto rounded-card bg-[#1f1a15] p-4 text-[13px]" {...props}>{inner}</pre>
         ),
         h1: ({ children: inner, ...props }: ComponentPropsWithoutRef<"h1">) => (
-          <h1 className="mb-3 mt-6 text-xl font-bold text-slate-900 dark:text-slate-100" {...props}>{inner}</h1>
+          <h1 className="mb-3 mt-6 font-serif text-[1.45em] font-medium leading-tight text-c-text first:mt-0" {...props}>{inner}</h1>
         ),
         h2: ({ children: inner, ...props }: ComponentPropsWithoutRef<"h2">) => (
-          <h2 className="mb-2 mt-5 text-lg font-bold text-slate-900 dark:text-slate-100" {...props}>{inner}</h2>
+          <h2 className="mb-2 mt-6 font-serif text-[1.25em] font-medium leading-snug text-c-text first:mt-0" {...props}>{inner}</h2>
         ),
         h3: ({ children: inner, ...props }: ComponentPropsWithoutRef<"h3">) => (
-          <h3 className="mb-2 mt-4 text-base font-semibold text-slate-900 dark:text-slate-100" {...props}>{inner}</h3>
+          <h3 className="mb-1.5 mt-4 text-[1.05em] font-semibold text-c-text first:mt-0" {...props}>{inner}</h3>
         ),
         p: ({ children: inner, ...props }: ComponentPropsWithoutRef<"p">) => (
-          <p className="mb-3 text-sm leading-8 text-slate-600 dark:text-slate-400" {...props}>{inner}</p>
+          <p className="mb-3 last:mb-0" {...props}>{inner}</p>
         ),
         ul: ({ children: inner, ...props }: ComponentPropsWithoutRef<"ul">) => (
-          <ul className="mb-3 ml-5 list-disc space-y-1 text-sm text-slate-600 dark:text-slate-400" {...props}>{inner}</ul>
+          <ul className="mb-3 ml-5 list-disc space-y-1 marker:text-c-muted last:mb-0" {...props}>{inner}</ul>
         ),
         ol: ({ children: inner, ...props }: ComponentPropsWithoutRef<"ol">) => (
-          <ol className="mb-3 ml-5 list-decimal space-y-1 text-sm text-slate-600 dark:text-slate-400" {...props}>{inner}</ol>
+          <ol className="mb-3 ml-5 list-decimal space-y-1 marker:text-c-muted last:mb-0" {...props}>{inner}</ol>
         ),
         li: ({ children: inner, ...props }: ComponentPropsWithoutRef<"li">) => (
-          <li className="leading-7" {...props}>{inner}</li>
+          <li className="pl-0.5" {...props}>{inner}</li>
         ),
-        hr: () => <hr className="my-5 border-slate-200 dark:border-slate-800" />,
+        hr: () => <hr className="my-5 border-c-border" />,
         a: ({ children: inner, href, ...props }: ComponentPropsWithoutRef<"a">) => {
           // Sanitize href — content is AI/user-generated. Only allow safe
           // schemes (http/https/mailto/#/relative); javascript: etc. drops the link.
@@ -229,7 +208,7 @@ export default function Md({
           }
           return (
             <a
-              className="font-medium text-violet-600 underline decoration-violet-300 hover:text-violet-800 dark:text-violet-400 dark:decoration-violet-600 dark:hover:text-violet-300"
+              className="font-medium text-c-text underline decoration-c-amber decoration-2 underline-offset-2 hover:decoration-c-text"
               {...props}
               href={safeHref}
             >

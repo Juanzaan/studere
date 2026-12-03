@@ -5,8 +5,11 @@ import Link from "next/link";
 import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
 import { useFadeInStagger } from "@/src/shared/hooks/useAnimations";
+import { UsageCard } from "@/components/usage-chip";
+import { seedMockData } from "@/lib/seed-data";
 import {
   ArrowRight,
+  Flame,
   Mic,
   Sparkles,
   Upload,
@@ -17,7 +20,6 @@ import { ANALYTICS_UPDATED_EVENT, getFlashcardAttempts, getQuizAttempts } from "
 import { getSessions, patchSession, SESSIONS_UPDATED_EVENT } from "@/lib/storage";
 import { StudySession } from "@/lib/types";
 import { calculateStreak } from "@/lib/session-utils";
-import { TRIAL_MINUTES } from "@/lib/constants";
 import { AudioRecorderWidget } from "@/components/audio-recorder-widget";
 import { SessionComposerCard } from "@/components/session-composer-card";
 import { SessionRecordsTable } from "@/components/session-records-table";
@@ -64,7 +66,7 @@ function greetingByHour() {
  * - Audio recorder or session composer widget (toggled by quick actions)
  * - Stat cards (sessions, flashcards, quizzes) with stagger animation
  * - Streak indicator, filterable session records table
- * - Right column: Stude AI prompt card and plan usage progress bar
+ * - Right column: Stude AI prompt card and today's demo quota
  *
  * All entry animations use {@link useFadeInStagger} with scale+fade+ease-smooth.
  * Listens to {@link SESSIONS_UPDATED_EVENT} and {@link ANALYTICS_UPDATED_EVENT}.
@@ -119,8 +121,6 @@ export function DashboardHome() {
     return sessions;
   }, [recordFilter, sessions]);
 
-  const totalMinutes = sessions.reduce((sum, session) => sum + (session.stats?.estimatedDurationMinutes ?? 0), 0);
-  const minutesUsed = Math.min(TRIAL_MINUTES, totalMinutes);
   const streak = calculateStreak(sessions);
   const latestSession = sessions[0];
 
@@ -128,6 +128,12 @@ export function DashboardHome() {
   const refreshSessions = useCallback(() => {
     setSessions(getSessions());
   }, []);
+
+  /** Fill this browser with the hand-written demo classes. */
+  const loadExamples = useCallback(() => {
+    seedMockData();
+    refreshSessions();
+  }, [refreshSessions]);
 
   /** Toggle the starred status of a session and refresh the list. */
   const toggleStar = useCallback((sessionId: string) => {
@@ -141,7 +147,7 @@ export function DashboardHome() {
     <div className="space-y-4">
       {/* HERO */}
       <section ref={heroRef} className="rounded-panel border border-c-border bg-c-surface p-5">
-        <p className="anim-item text-[22px] font-semibold text-c-text">{greetingByHour()}</p>
+        <h1 className="anim-item font-serif text-[28px] font-medium leading-tight tracking-[-0.01em] text-c-text">{greetingByHour()}</h1>
         <p className="anim-item mt-1 text-[12px] text-c-muted">Convirtamos la clase de hoy en material de estudio.</p>
         <div ref={quickActionsRef} className="mt-4 grid grid-cols-2 gap-3">
           {QUICK_ACTIONS.map((action) => {
@@ -193,9 +199,9 @@ export function DashboardHome() {
                 <dd className="m-0 text-[20px] font-semibold text-c-violet">{quizAttemptsCount}</dd>
               </div>
             </dl>
-            <div className="mt-3 rounded-card border border-c-amber/20 bg-c-amber-soft p-3">
+            <div className="mt-3 rounded-card border border-c-amber-border bg-c-amber-soft p-3">
               <div className="flex items-center gap-2">
-                <span className="text-[22px] font-bold text-c-amber">🔥 {streak}</span>
+                <span className="inline-flex items-center gap-1 font-serif text-[24px] font-medium text-c-amber"><Flame className="h-5 w-5" aria-hidden="true" />{streak}</span>
                 <div>
                   <p className="text-[12px] font-medium text-c-text">Días seguidos</p>
                   <p className="text-[10px] text-c-muted">Racha de estudio</p>
@@ -227,7 +233,8 @@ export function DashboardHome() {
             <SessionRecordsTable
               sessions={filteredSessions}
               emptyTitle="Sin sesiones aún"
-              emptyDescription="Creá tu primera sesión desde las acciones rápidas de arriba."
+              emptyDescription="Subí una grabación o pegá apuntes arriba, o cargá clases de ejemplo para recorrer la app."
+              emptyAction={{ label: "Cargar clases de ejemplo", onClick: loadExamples }}
               onToggleStar={toggleStar}
             />
           </section>
@@ -246,28 +253,26 @@ export function DashboardHome() {
                 ? `Abrí "${latestSession.title}" y pedí resumen, prep para examen o flashcards.`
                 : "Creá una sesión y Stude va a resumir, organizar y ayudarte a repasar."}
             </p>
-            <Link
-              href={latestSession ? `/sessions/${latestSession.id}` : "/dashboard"}
-              className="mt-4 inline-flex items-center gap-2 rounded-btn bg-c-blue px-3 py-2 text-[12px] font-medium text-white transition-opacity hover:opacity-90 focus-visible:outline-none"
-            >
-              Explorar Stude
-              <ArrowRight className="h-[13px] w-[13px]" />
-            </Link>
+            {latestSession ? (
+              <Link
+                href={`/sessions/${latestSession.id}`}
+                className="mt-4 inline-flex items-center gap-2 rounded-btn bg-c-blue px-3 py-2 text-[12px] font-medium text-c-on-blue transition-opacity hover:opacity-90 focus-visible:outline-none"
+              >
+                Abrir la última clase
+                <ArrowRight className="h-[13px] w-[13px]" />
+              </Link>
+            ) : (
+              <button
+                onClick={loadExamples}
+                className="mt-4 inline-flex items-center gap-2 rounded-btn border border-c-border px-3 py-2 text-[12px] font-medium text-c-text transition-colors hover:bg-c-surface-2 focus-visible:outline-none"
+              >
+                Cargar clases de ejemplo
+                <ArrowRight className="h-[13px] w-[13px]" />
+              </button>
+            )}
           </section>
 
-          <section className="right-card rounded-panel border border-c-border bg-c-surface p-4 card-interactive">
-            <p className="text-[11px] font-medium text-c-text">Trial</p>
-            <div className="mt-2 flex items-baseline gap-1">
-              <span className="text-[20px] font-semibold text-c-text">{minutesUsed}</span>
-              <span className="text-[12px] text-c-muted">/ {TRIAL_MINUTES} min</span>
-            </div>
-            <div className="mt-3 h-[4px] rounded-full bg-c-surface-2" role="progressbar" aria-valuenow={minutesUsed} aria-valuemin={0} aria-valuemax={TRIAL_MINUTES} aria-label="Minutos usados del trial">
-              <div className="h-full rounded-full bg-c-blue" style={{ width: `${Math.min(100, (minutesUsed / TRIAL_MINUTES) * 100)}%` }} />
-            </div>
-            <p className="mt-3 text-[10px] text-c-muted">
-              {quizAttemptsCount} intentos de quiz · {flashcardsReviewed} flashcards repasadas.
-            </p>
-          </section>
+          <UsageCard className="right-card" />
         </div>
       </div>
     </div>

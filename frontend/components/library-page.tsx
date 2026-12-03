@@ -80,7 +80,7 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
   return (
     <div className="space-y-4">
       <div ref={headerRef} className="flex items-center justify-between">
-        <h2 className="lib-header text-[16px] font-semibold text-c-text">Biblioteca</h2>
+        <h1 className="lib-header font-serif text-[28px] font-medium leading-tight tracking-[-0.01em] text-c-text">Biblioteca</h1>
         <Link
           href="/dashboard"
           className="lib-header inline-flex items-center gap-[5px] rounded-btn border border-c-blue-border bg-c-blue-soft px-[10px] py-[5px] text-[11px] font-medium text-c-blue transition-colors hover:opacity-90"

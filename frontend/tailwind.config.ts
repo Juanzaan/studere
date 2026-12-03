@@ -11,7 +11,9 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["var(--font-inter)", "system-ui", "sans-serif"],
+        sans: ["var(--font-public-sans)", "system-ui", "sans-serif"],
+        serif: ["var(--font-fraunces)", "Georgia", "serif"],
+        mono: ["var(--font-space-mono)", "ui-monospace", "monospace"],
       },
       colors: {
         "c-bg": "var(--c-bg)",
@@ -21,6 +23,7 @@ const config: Config = {
         "c-text": "var(--c-text)",
         "c-muted": "var(--c-muted)",
         "c-blue": "var(--c-blue)",
+        "c-on-blue": "var(--c-on-blue)",
         "c-blue-soft": "var(--c-blue-soft)",
         "c-blue-border": "var(--c-blue-border)",
         "c-teal": "var(--c-teal)",
@@ -34,14 +37,18 @@ const config: Config = {
         "c-red": "var(--c-red)",
         "c-red-soft": "var(--c-red-soft)",
         "c-red-border": "var(--c-red-border)",
+        "c-amber-border": "var(--c-amber-border)",
+        "c-green": "var(--c-green)",
+        "c-green-soft": "var(--c-green-soft)",
+        "c-green-border": "var(--c-green-border)",
         "slate-350": "#b0b8c4",
       },
       boxShadow: {
-        card: "0 20px 60px rgba(15, 23, 42, 0.08)",
-        "card-hover": "0 24px 72px rgba(15, 23, 42, 0.12)",
-        "card-lift": "0 28px 80px rgba(15, 23, 42, 0.10), 0 0 0 1px rgba(124, 58, 237, 0.06)",
-        glow: "0 0 0 1px rgba(124, 58, 237, 0.12), 0 8px 32px rgba(124, 58, 237, 0.08)",
-        "btn-focus": "0 0 0 3px rgba(124, 58, 237, 0.15)",
+        card: "0 20px 60px rgba(40, 30, 20, 0.08)",
+        "card-hover": "0 24px 72px rgba(40, 30, 20, 0.12)",
+        "card-lift": "0 28px 80px rgba(40, 30, 20, 0.10), 0 0 0 1px rgba(40, 30, 20, 0.06)",
+        glow: "0 0 0 1px rgba(232, 184, 74, 0.25), 0 8px 32px rgba(40, 30, 20, 0.08)",
+        "btn-focus": "0 0 0 3px rgba(232, 184, 74, 0.3)",
       },
       borderRadius: {
         btn: "6px",

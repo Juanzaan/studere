@@ -42,11 +42,13 @@ type SessionRecordsTableProps = {
   emptyTitle: string;
   /** Description shown when the list is empty */
   emptyDescription: string;
+  /** Optional button shown under the empty state */
+  emptyAction?: { label: string; onClick: () => void };
   /** Called when the star button is clicked for a session */
   onToggleStar?: (sessionId: string) => void;
 };
 
-export const SessionRecordsTable = memo(function SessionRecordsTable({ sessions, emptyTitle, emptyDescription, onToggleStar }: SessionRecordsTableProps) {
+export const SessionRecordsTable = memo(function SessionRecordsTable({ sessions, emptyTitle, emptyDescription, emptyAction, onToggleStar }: SessionRecordsTableProps) {
   const tableRef = useRef<HTMLDivElement>(null);
 
   useFadeInStagger(tableRef, '[data-session-row]', { y: 10, stagger: 0.05, duration: 0.4 });
@@ -65,8 +67,16 @@ export const SessionRecordsTable = memo(function SessionRecordsTable({ sessions,
             }}
           />
         </div>
-        <h3 className="mt-2 text-[13px] font-semibold text-c-text">{emptyTitle}</h3>
+        <h3 className="mt-2 font-serif text-[18px] font-medium text-c-text">{emptyTitle}</h3>
         <p className="mx-auto mt-1 max-w-md text-[12px] leading-relaxed text-c-muted">{emptyDescription}</p>
+        {emptyAction && (
+          <button
+            onClick={emptyAction.onClick}
+            className="mt-4 rounded-btn border border-c-border px-3 py-1.5 text-[12px] font-medium text-c-text transition-colors hover:bg-c-surface-2 focus-visible:outline-none"
+          >
+            {emptyAction.label}
+          </button>
+        )}
       </div>
     );
   }
@@ -114,7 +124,7 @@ export const SessionRecordsTable = memo(function SessionRecordsTable({ sessions,
                       <p className="truncate text-[12px] font-medium text-c-text">{session.title}</p>
                       <p className="truncate text-[10px] text-c-muted">{session.course || "Sin materia"}</p>
                       {/* Mobile-only compact meta: duration · date */}
-                      <p className="mt-0.5 truncate text-[10px] text-c-muted/60 md:hidden">
+                      <p className="mt-0.5 truncate text-[10px] text-c-muted md:hidden">
                         {session.stats.estimatedDurationMinutes} min · {new Date(session.createdAt).toLocaleDateString("es-AR", { day: "numeric", month: "short" })}
                       </p>
                     </div>

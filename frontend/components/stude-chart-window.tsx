@@ -67,14 +67,14 @@ function buildChartData(session: StudySession) {
 function MindMapDiagram({ session, onElementClick }: { session: StudySession; onElementClick?: (label: string) => void }) {
   const root = session.mindMap;
   if (!root) {
-    return <p className="p-4 text-center text-sm text-slate-400">No hay datos de mapa mental.</p>;
+    return <p className="p-4 text-center text-sm text-c-muted">No hay datos de mapa mental.</p>;
   }
 
   const accentMap: Record<string, string> = {
-    green: "bg-emerald-100 text-emerald-700 border-emerald-200",
+    green: "bg-c-teal-soft text-c-teal border-c-teal-border",
     amber: "bg-amber-100 text-amber-700 border-amber-200",
-    blue: "bg-sky-100 text-sky-700 border-sky-200",
-    violet: "bg-violet-100 text-violet-700 border-violet-200",
+    blue: "bg-c-blue-soft text-c-blue border-c-blue-border",
+    violet: "bg-c-violet-soft text-c-violet border-c-violet-border",
   };
 
   return (
@@ -87,7 +87,7 @@ function MindMapDiagram({ session, onElementClick }: { session: StudySession; on
           {root.label}
         </button>
         {root.children && root.children.length > 0 && (
-          <div className="ml-6 mt-3 space-y-2 border-l-2 border-slate-200 pl-4 dark:border-slate-700">
+          <div className="ml-6 mt-3 space-y-2 border-l-2 border-c-border pl-4">
             {root.children.map((child) => (
               <div key={child.id}>
                 <button
@@ -97,7 +97,7 @@ function MindMapDiagram({ session, onElementClick }: { session: StudySession; on
                   {child.label}
                 </button>
                 {child.children && child.children.length > 0 && (
-                  <div className="ml-4 mt-1.5 space-y-1.5 border-l border-slate-100 pl-3 dark:border-slate-800">
+                  <div className="ml-4 mt-1.5 space-y-1.5 border-l border-c-border pl-3">
                     {child.children.map((leaf) => (
                       <button
                         key={leaf.id}
@@ -260,27 +260,27 @@ export function StudeChartWindow({ session, chartData, onClose, onElementClick, 
 
   return (
     <div
-      className="fixed z-40 flex flex-col overflow-hidden rounded-[20px] border border-slate-200 bg-white shadow-[0_24px_80px_rgba(15,23,42,0.15)] dark:border-slate-700 dark:bg-slate-900"
+      className="fixed z-40 flex flex-col overflow-hidden rounded-[20px] border border-c-border bg-c-surface shadow-[0_24px_80px_rgba(40,30,20,0.15)]"
       style={{ ...displayStyle, transition: expanded ? "all 0.25s ease" : undefined }}
     >
       {/* Title bar */}
       <div
         onMouseDown={onDragStart}
-        className="flex h-11 shrink-0 cursor-move items-center gap-2 border-b border-slate-100 bg-slate-50 px-3 dark:border-slate-800 dark:bg-slate-800/60"
+        className="flex h-11 shrink-0 cursor-move items-center gap-2 border-b border-c-border bg-c-surface-2 px-3"
       >
-        <span className="flex-1 truncate text-xs font-semibold text-slate-600 dark:text-slate-300">
+        <span className="flex-1 truncate text-xs font-semibold text-c-muted">
           {chartData.type === "mindmap" ? "Mapa conceptual" : `Gráfico ${chartData.type}`} — Stude
         </span>
         <button
           onClick={() => setExpanded((v) => !v)}
-          className="flex h-6 w-6 items-center justify-center rounded-md text-slate-400 transition hover:bg-white hover:text-slate-700 dark:hover:bg-slate-700 dark:hover:text-slate-200"
+          className="flex h-6 w-6 items-center justify-center rounded-md text-c-muted transition hover:bg-c-surface hover:text-c-text"
           aria-label={expanded ? "Restaurar" : "Maximizar"}
         >
           {expanded ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
         </button>
         <button
           onClick={onClose}
-          className="flex h-6 w-6 items-center justify-center rounded-md text-slate-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/30 dark:hover:text-red-400"
+          className="flex h-6 w-6 items-center justify-center rounded-md text-c-muted transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/30 dark:hover:text-red-400"
           aria-label="Cerrar"
         >
           <X className="h-3.5 w-3.5" />
@@ -293,8 +293,8 @@ export function StudeChartWindow({ session, chartData, onClose, onElementClick, 
       </div>
 
       {/* Hint */}
-      <div className="border-t border-slate-100 px-3 py-1.5 dark:border-slate-800">
-        <p className="text-[11px] text-slate-400 dark:text-slate-500">
+      <div className="border-t border-c-border px-3 py-1.5">
+        <p className="text-[11px] text-c-muted">
           Hacé click en cualquier elemento para pedirle más detalles a Stude.
         </p>
       </div>
@@ -303,7 +303,7 @@ export function StudeChartWindow({ session, chartData, onClose, onElementClick, 
       {!expanded && (
         <div
           onMouseDown={onResizeStart}
-          className="absolute bottom-0 right-0 flex h-5 w-5 cursor-se-resize items-center justify-center text-slate-300"
+          className="absolute bottom-0 right-0 flex h-5 w-5 cursor-se-resize items-center justify-center text-c-muted"
         >
           <GripVertical className="h-3 w-3 rotate-[-45deg]" />
         </div>

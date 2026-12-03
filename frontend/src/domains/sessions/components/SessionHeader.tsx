@@ -1,6 +1,6 @@
 "use client";
 
-import { Star, Sparkles, Download, Trash2 } from "lucide-react";
+import { Star, Timer, Download, Trash2 } from "lucide-react";
 import { StudySession } from "@/lib/types";
 
 interface SessionHeaderProps {
@@ -34,6 +34,7 @@ export function SessionHeader({
       <div className="mb-2 flex items-center gap-2">
         <button
           onClick={onToggleStarred}
+          aria-pressed={starred}
           className={`flex items-center gap-1 rounded-pill px-2 py-0.5 text-[10px] font-medium transition focus-visible:outline-none ${
             starred
               ? "bg-c-amber-soft text-c-amber"
@@ -43,14 +44,10 @@ export function SessionHeader({
           <Star className={`h-3 w-3 ${starred ? "fill-current" : ""}`} />
           {starred ? "Destacada" : "Marcar"}
         </button>
-        <span className="flex items-center gap-1 rounded-pill bg-c-violet-soft px-2 py-0.5 text-[10px] font-medium text-c-violet">
-          <Sparkles className="h-3 w-3" />
-          Stude workspace
-        </span>
       </div>
 
       {/* Title */}
-      <h1 className="text-[15px] font-semibold text-c-text">
+      <h1 className="font-serif text-[24px] font-medium leading-tight text-c-text">
         {session.title}
       </h1>
 
@@ -61,13 +58,14 @@ export function SessionHeader({
       </p>
 
       {/* Action buttons */}
-      <div className="mt-3 flex items-center gap-2">
+      <div className="mt-3 flex flex-wrap items-center gap-2">
         {onFocusMode && (
           <button
             onClick={onFocusMode}
             className="flex items-center gap-1.5 rounded-btn border border-c-blue-border bg-c-blue-soft px-3 py-1.5 text-[11px] text-c-blue transition hover:opacity-80 focus-visible:outline-none"
           >
-            ⏱ Modo Foco
+            <Timer className="h-3 w-3" aria-hidden="true" />
+            Modo foco
           </button>
         )}
         <button

@@ -107,7 +107,7 @@ export function QuizViewer({ quiz, sessionId, onQuizComplete }: QuizViewerProps)
 
       {/* ── Score summary when done ── */}
       {allDone && (
-        <div className={`flex items-center gap-3 rounded-panel border p-4 ${pct >= 70 ? "border-c-teal-border bg-c-teal-soft" : pct >= 40 ? "border-c-amber/20 bg-c-amber-soft" : "border-c-red-border bg-c-red-soft"}`}>
+        <div className={`flex items-center gap-3 rounded-panel border p-4 ${pct >= 70 ? "border-c-teal-border bg-c-teal-soft" : pct >= 40 ? "border-c-amber-border bg-c-amber-soft" : "border-c-red-border bg-c-red-soft"}`}>
           <Trophy className={`h-5 w-5 ${pct >= 70 ? "text-c-teal" : pct >= 40 ? "text-c-amber" : "text-c-red"}`} />
           <div>
             <p className="text-[13px] font-semibold text-c-text"><span className="text-c-blue">{pct}%</span> — {correctCount} de {quiz.length} correctas</p>
@@ -175,7 +175,7 @@ export function QuizViewer({ quiz, sessionId, onQuizComplete }: QuizViewerProps)
             ) : (
               /* ── Legacy fallback (no options) — show explanation as text ── */
               <div className="mt-3 text-[12px] text-c-muted">
-                <Md>{item.explanation || ""}</Md>
+                <Md compact>{item.explanation || ""}</Md>
               </div>
             )}
 
@@ -183,7 +183,7 @@ export function QuizViewer({ quiz, sessionId, onQuizComplete }: QuizViewerProps)
             {answered && item.explanation && (
               <div className="mt-3 rounded-card border border-c-border bg-c-surface-2 p-3">
                 <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-c-muted">Explicación</p>
-                <Md>{item.explanation}</Md>
+                <Md compact className="text-[13px] leading-relaxed text-c-text">{item.explanation}</Md>
               </div>
             )}
           </div>

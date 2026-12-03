@@ -1,16 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Fraunces, Public_Sans, Space_Mono } from "next/font/google";
+import { Fraunces, Public_Sans, Space_Mono } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import type { ReactNode } from "react";
 import "./globals.css";
-
-const inter = Inter({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-inter",
-  preload: true,
-  adjustFontFallback: true,
-});
 
 const fraunces = Fraunces({
   subsets: ["latin"],
@@ -71,7 +63,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className={`${inter.variable} ${fraunces.variable} ${publicSans.variable} ${spaceMono.variable} font-sans antialiased`}>
+      <body className={`${fraunces.variable} ${publicSans.variable} ${spaceMono.variable} font-sans antialiased`}>
         <ClerkProvider>{children}</ClerkProvider>
       </body>
     </html>

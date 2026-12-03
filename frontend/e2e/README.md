@@ -39,7 +39,7 @@ CI corre `--project=setup --project=chromium` con las claves como secrets del re
 - ✅ Mobile sidebar (hamburguesa en viewport 375px)
 - ✅ Search (input aria-label, filtrado textual, empty state)
 - ✅ Integraciones (6 providers, estados reales Conectada/Desconectada, persistencia)
-- ✅ Upcoming (eventos, calendario links Google/Outlook)
+- ✅ Próximos (tareas pendientes por sesión, links de calendario a Integraciones)
 - ✅ Dark mode persistencia entre páginas
 - ✅ Legal pages (Términos/Privacidad en ES+EN, rutas públicas)
 

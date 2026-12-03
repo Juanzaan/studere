@@ -431,13 +431,13 @@ test.describe('Páginas estáticas', () => {
     );
   });
 
-  test('Próximos lists its events and links both calendars to Integraciones', async ({ page }) => {
+  test('Próximos lists pending tasks per session and links both calendars to Integraciones', async ({ page }) => {
     await seedAndGoto(page, SESSIONS, '/upcoming');
 
-    await expect(page.getByRole('heading', { name: 'Próximos eventos' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Repaso de Parcial I' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Próximos', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: SESSIONS[0].title })).toBeVisible();
     await expect(
-      page.getByRole('heading', { name: 'Clase online de Historia Económica' }),
+      page.getByText('Explicar con tus propias palabras qué es la neuroplasticidad').first(),
     ).toBeVisible();
 
     for (const name of ['Conectar Google Calendar', 'Conectar Microsoft Outlook']) {

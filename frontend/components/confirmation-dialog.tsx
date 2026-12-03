@@ -115,7 +115,7 @@ export function ConfirmationDialog({
   const variants = {
     danger: {
       icon: "bg-c-red-soft text-c-red",
-      button: "bg-c-red-soft border border-c-red-border text-c-red hover:bg-c-red/20",
+      button: "bg-c-red-soft border border-c-red-border text-c-red hover:bg-c-red-soft",
     },
     warning: {
       icon: "bg-c-amber-soft text-c-amber",

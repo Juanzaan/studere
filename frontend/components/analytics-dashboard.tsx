@@ -134,9 +134,9 @@ export function AnalyticsDashboard() {
     <div className="space-y-4">
       <div ref={headerRef} className="rounded-panel border border-c-border bg-c-surface p-5">
         <div className="space-y-1">
-          <h2 className="analytics-header text-[14px] font-semibold text-c-text">Estadísticas</h2>
+          <h1 className="analytics-header font-serif text-[28px] font-medium leading-tight tracking-[-0.01em] text-c-text">Estadísticas</h1>
           <p className="analytics-header text-[12px] text-c-muted">
-            Visualiza tu progreso, rendimiento y patrones de estudio con un dashboard alineado al nuevo workspace.
+            Cuánto estudiaste, cómo te va en los quiz y qué temas se repiten entre tus clases.
           </p>
         </div>
       </div>

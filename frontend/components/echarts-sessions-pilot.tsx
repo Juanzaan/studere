@@ -149,9 +149,11 @@ export function EChartsSessionsPilot({ data }: EChartsSessionsPilotProps) {
           name: "Sesiones",
           type: "line",
           data: data.map((d) => d.sesiones),
-          smooth: true,
+          smooth: 0.35,
+          smoothMonotone: "x",
           symbol: "none",
           lineStyle: { width: 2.5, color: colors.blue },
+          itemStyle: { color: colors.blue },
           areaStyle: {
             color: {
               type: "linear",
@@ -170,9 +172,11 @@ export function EChartsSessionsPilot({ data }: EChartsSessionsPilotProps) {
           name: "Repasos",
           type: "line",
           data: data.map((d) => d.repasos),
-          smooth: true,
+          smooth: 0.35,
+          smoothMonotone: "x",
           symbol: "none",
           lineStyle: { width: 2.5, color: colors.teal },
+          itemStyle: { color: colors.teal },
           areaStyle: {
             color: {
               type: "linear",

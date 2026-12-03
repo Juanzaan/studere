@@ -1,69 +1,117 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Clock3 } from "lucide-react";
+import { ArrowRight, CircleDashed } from "lucide-react";
 import { useFadeInStagger } from "@/src/shared/hooks/useAnimations";
+import { getSessions, SESSIONS_UPDATED_EVENT } from "@/lib/storage";
+import type { StudySession } from "@/lib/types";
 
 /**
- * Upcoming events page — agenda of classes, reviews, and online sessions.
+ * Upcoming page: what is still pending, pulled from the action items each
+ * session already carries (the generator writes them; the user ticks them
+ * off in the Tareas panel). Grouped by session, newest class first.
  *
- * Currently displays static mock items with calendar connection links
- * (Google Calendar and Outlook) pointing to the Integrations page.
- * Stagger animations for header, event items, and calendar section.
+ * Calendar sync is not built yet (issue #6), so the calendar card only
+ * points to Integraciones.
  */
-
-const UPCOMING_ITEMS = [
-  {
-    title: "Repaso de Parcial I",
-    time: "Hoy · 18:00",
-    description: "Usa Stude para resumir tu última clase y repasar conceptos antes del examen.",
-  },
-  {
-    title: "Clase online de Historia Económica",
-    time: "Mañana · 09:30",
-    description: "Prepará una sesión con Record online class y captura la transcripción en cuanto termine.",
-  },
-];
-
 export function UpcomingPage() {
   const headerRef = useRef<HTMLDivElement>(null);
   const itemsRef = useRef<HTMLDivElement>(null);
-  const calendarRef = useRef<HTMLDivElement>(null);
+  const [sessions, setSessions] = useState<StudySession[]>([]);
 
   useFadeInStagger(headerRef, ".upcoming-header", { y: 16, stagger: 0.06, duration: 0.5 });
-  useFadeInStagger(itemsRef, ".upcoming-item", { y: 12, stagger: 0.1, duration: 0.4, delay: 0.2 });
-  useFadeInStagger(calendarRef, ".upcoming-cal", { y: 12, duration: 0.4, delay: 0.35 });
+  useFadeInStagger(itemsRef, ".upcoming-item", { y: 12, stagger: 0.08, duration: 0.4, delay: 0.15 });
+
+  useEffect(() => {
+    const sync = () => setSessions(getSessions());
+    sync();
+    window.addEventListener(SESSIONS_UPDATED_EVENT, sync);
+    return () => window.removeEventListener(SESSIONS_UPDATED_EVENT, sync);
+  }, []);
+
+  const groups = useMemo(
+    () =>
+      sessions
+        .map((session) => ({
+          session,
+          pending: (session.actionItems ?? []).filter((item) => item.status !== "completed"),
+        }))
+        .filter((group) => group.pending.length > 0),
+    [sessions],
+  );
+  const pendingCount = groups.reduce((sum, group) => sum + group.pending.length, 0);
 
   return (
     <div className="space-y-4">
       <div ref={headerRef}>
-        <h2 className="upcoming-header text-[16px] font-semibold text-c-text">Próximos eventos</h2>
-        <p className="upcoming-header mt-1 text-[12px] text-c-muted">Agenda de clases, repasos y sesiones online orientada a tu flujo post-clase.</p>
+        <h1 className="upcoming-header font-serif text-[28px] font-medium leading-tight tracking-[-0.01em] text-c-text">
+          Próximos
+        </h1>
+        <p className="upcoming-header mt-1 text-[12px] text-c-muted">
+          {pendingCount > 0
+            ? `${pendingCount} ${pendingCount === 1 ? "tarea pendiente" : "tareas pendientes"} de tus clases.`
+            : "Las tareas que salen de cada clase aparecen acá hasta que las marques como hechas."}
+        </p>
       </div>
 
       <div ref={itemsRef} className="space-y-3">
-        {UPCOMING_ITEMS.map((item) => (
-          <div key={item.title} className="upcoming-item rounded-panel border border-c-border bg-c-surface p-4 card-interactive">
-            <div className="flex flex-wrap items-center gap-2">
-              <Clock3 className="h-[12px] w-[12px] text-c-muted" />
-              <span className="text-[10px] font-medium uppercase tracking-wide text-c-muted">{item.time}</span>
-            </div>
-            <h3 className="mt-2 text-[13px] font-medium text-c-text">{item.title}</h3>
-            <p className="mt-1 text-[12px] leading-relaxed text-c-muted">{item.description}</p>
+        {groups.length === 0 ? (
+          <div className="upcoming-item rounded-panel border border-dashed border-c-border bg-c-surface p-6 text-center">
+            <p className="font-serif text-[18px] font-medium text-c-text">Nada pendiente</p>
+            <p className="mt-1 text-[12px] text-c-muted">Cuando generes una sesión, sus tareas de repaso aparecen acá.</p>
           </div>
-        ))}
+        ) : (
+          groups.map(({ session, pending }) => (
+            <section key={session.id} className="upcoming-item rounded-panel border border-c-border bg-c-surface p-4">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-c-muted">{session.course || "Sin materia"}</p>
+                  <h2 className="mt-1 truncate text-[14px] font-semibold text-c-text">{session.title}</h2>
+                </div>
+                <Link
+                  href={`/sessions/${session.id}`}
+                  className="inline-flex shrink-0 items-center gap-1 text-[11px] text-c-muted transition-colors hover:text-c-text"
+                >
+                  Abrir clase
+                  <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                </Link>
+              </div>
+              <ul className="mt-3 space-y-2">
+                {pending.map((item) => (
+                  <li key={item.id} className="flex items-start gap-2.5 text-[12.5px] text-c-text">
+                    <CircleDashed className="mt-[2px] h-3.5 w-3.5 shrink-0 text-c-muted" aria-hidden="true" />
+                    <span className="min-w-0 flex-1">{item.title}</span>
+                    {item.dueLabel && (
+                      <span className="shrink-0 rounded-pill bg-c-surface-2 px-2 py-0.5 text-[10px] text-c-muted">{item.dueLabel}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))
+        )}
       </div>
 
-      <div ref={calendarRef} className="upcoming-cal rounded-panel border border-c-border bg-c-surface p-4 card-interactive">
-        <h3 className="text-[13px] font-medium text-c-text">Conectá tu calendario</h3>
-        <p className="mt-1 text-[12px] leading-relaxed text-c-muted">Sincronizá Google Calendar u Outlook para detectar clases futuras.</p>
-        <div className="mt-3 space-y-2">
-          <Link href="/integrations" aria-label="Conectar Google Calendar" className="block rounded-card border border-c-border bg-c-surface-2 px-4 py-3.5 sm:py-2.5 text-center text-[13px] sm:text-[12px] text-c-muted transition-colors hover:bg-c-surface focus-visible:outline-none">
-            Conectar Google Calendar
+      <div className="rounded-panel border border-c-border bg-c-surface p-4">
+        <h2 className="text-[13px] font-medium text-c-text">Calendario</h2>
+        <p className="mt-1 text-[12px] leading-relaxed text-c-muted">
+          Todavía no se sincroniza con Google Calendar ni Outlook. Podés ver el estado en Integraciones.
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Link
+            href="/integrations"
+            aria-label="Conectar Google Calendar"
+            className="rounded-btn border border-c-border px-3 py-1.5 text-[12px] text-c-text transition-colors hover:bg-c-surface-2 focus-visible:outline-none"
+          >
+            Google Calendar
           </Link>
-          <Link href="/integrations" aria-label="Conectar Microsoft Outlook" className="block rounded-card border border-c-border bg-c-surface-2 px-4 py-3.5 sm:py-2.5 text-center text-[13px] sm:text-[12px] text-c-muted transition-colors hover:bg-c-surface focus-visible:outline-none">
-            Conectar Microsoft Outlook
+          <Link
+            href="/integrations"
+            aria-label="Conectar Microsoft Outlook"
+            className="rounded-btn border border-c-border px-3 py-1.5 text-[12px] text-c-text transition-colors hover:bg-c-surface-2 focus-visible:outline-none"
+          >
+            Outlook
           </Link>
         </div>
       </div>

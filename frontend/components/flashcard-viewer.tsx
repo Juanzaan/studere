@@ -30,7 +30,7 @@ type FlashcardViewerProps = {
 
 const CONFIDENCE_BUTTONS: Array<{ value: NonNullable<Flashcard["confidence"]>; label: string; color: string }> = [
   { value: "again", label: "De nuevo", color: "border-c-red-border bg-c-red-soft text-c-red" },
-  { value: "hard", label: "Difícil", color: "border-c-amber/20 bg-c-amber-soft text-c-amber" },
+  { value: "hard", label: "Difícil", color: "border-c-amber-border bg-c-amber-soft text-c-amber" },
   { value: "good", label: "Bien", color: "border-c-blue-border bg-c-blue-soft text-c-blue" },
   { value: "easy", label: "Fácil", color: "border-c-teal-border bg-c-teal-soft text-c-teal" },
 ];
@@ -178,7 +178,7 @@ export function FlashcardViewer({ flashcards, sessionId, onReviewComplete, onGen
           >
             <p className="mb-4 text-[9px] font-semibold uppercase tracking-widest text-c-muted">{flipped ? "RESPUESTA" : "PREGUNTA"}</p>
             <div className="text-[15px] font-medium text-c-text text-center leading-relaxed">
-              <Md>{flipped ? card.answer : card.question}</Md>
+              <Md compact>{flipped ? card.answer : card.question}</Md>
             </div>
             {!flipped && <p className="mt-6 text-[10px] text-c-muted">Click para voltear</p>}
           </div>

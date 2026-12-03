@@ -3,7 +3,8 @@
 import { memo, FormEvent, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { SignedIn, UserButton } from "@clerk/nextjs";
-import { Bell, Crown, Moon, Search, Sparkles, Sun } from "lucide-react";
+import { Moon, Search, Sun } from "lucide-react";
+import { UsageChip } from "@/components/usage-chip";
 import { getStoredTheme, setTheme, type Theme } from "@/lib/theme";
 import { getSessions, SESSIONS_UPDATED_EVENT } from "@/lib/storage";
 import { StudySession } from "@/lib/types";
@@ -85,7 +86,8 @@ export const AppTopbar = memo(function AppTopbar() {
 
   return (
     <header className="sticky top-0 z-20 border-b border-c-border bg-c-surface">
-      <div className="flex h-[52px] items-center gap-3 px-4 sm:px-5">
+      <div className="flex h-[52px] items-center gap-3 pl-[60px] pr-4 sm:pr-5 lg:pl-5">
+        {/* pl-[60px] below lg leaves room for the sidebar toggle, which is fixed in this bar */}
         <form onSubmit={handleSubmit} className="flex min-w-0 flex-1 items-center gap-3">
           <label className="relative flex min-w-0 flex-1 items-center">
             <Search className="pointer-events-none absolute left-[9px] h-[13px] w-[13px] text-c-muted" aria-hidden="true" />
@@ -102,15 +104,8 @@ export const AppTopbar = memo(function AppTopbar() {
           </label>
         </form>
 
-        <div className="hidden items-center gap-2 lg:flex">
-          <div className="inline-flex items-center gap-[5px] rounded-btn border border-c-blue-border bg-c-blue-soft px-[10px] py-[5px] text-[11px] font-medium text-c-blue">
-            <Sparkles className="h-[12px] w-[12px]" />
-            Stude
-          </div>
-          <button className="inline-flex h-[28px] items-center gap-[5px] rounded-btn border border-c-border px-[10px] text-[11px] font-medium text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-none" aria-label="Iniciar prueba gratuita">
-            <Crown className="h-[12px] w-[12px]" aria-hidden="true" />
-            Iniciar prueba
-          </button>
+        <div className="hidden lg:flex">
+          <UsageChip />
         </div>
 
         <button
@@ -119,12 +114,6 @@ export const AppTopbar = memo(function AppTopbar() {
           aria-label="Cambiar tema"
         >
           {dark === "dark" ? <Sun className="h-[16px] w-[16px] sm:h-[14px] sm:w-[14px]" /> : <Moon className="h-[16px] w-[16px] sm:h-[14px] sm:w-[14px]" />}
-        </button>
-        <button
-          className="flex h-10 w-10 items-center justify-center rounded-btn border border-c-border text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-none sm:h-8 sm:w-8"
-          aria-label="Notificaciones"
-        >
-          <Bell className="h-[16px] w-[16px] sm:h-[14px] sm:w-[14px]" />
         </button>
         <SignedIn>
           <UserButton

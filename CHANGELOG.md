@@ -10,6 +10,12 @@ All notable changes to the Studere project will be documented in this file.
 - **Audio is chunked in the browser.** Files over 3.5 MB are decoded, resampled to 16 kHz mono and sent as ~100 s WAV chunks (multipart, ~3 MB each) to fit the ~4.5 MB serverless body cap. The server-side Blob Storage + FFmpeg pipeline is removed. Recordings are capped at 30 minutes. Transcription uses its own optional Whisper-compatible provider (`TRANSCRIBE_*`); without it the endpoint answers 503 and the UI asks for text.
 - **Auth is the Clerk session on every API route** (`auth()` server-side); there is no longer a mode that serves unauthenticated requests when a key is missing.
 - **Legal pages** name third-party AI providers and Upstash instead of Azure OpenAI.
+- **The app now looks like the landing.** New tokens in `globals.css`: warm paper and ink in light mode, the landing's dark brown in dark mode, highlighter yellow as the accent, moss for success. Public Sans for UI, Fraunces for page titles and generated-content headings, Space Mono for labels (Inter dropped). Every text/background pair checked at ≥4.5:1.
+- **Markdown renderer** (`md-renderer.tsx`) uses the tokens instead of hard-coded slate/violet, and drops the forced `text-sm leading-8` on paragraphs that made every summary double-spaced; a `compact` mode inherits size and color for sidebars, cards and chat.
+- **Seed data is real class content** (`lib/seed-content.ts`): seven classes across four subjects with correct summaries, concepts, flashcards, quizzes, tasks and mind maps instead of "Propiedad 1" placeholders. The dashboard offers "Cargar clases de ejemplo" when there are no sessions.
+- **Próximos** lists the pending tasks of each session instead of two hard-coded events.
+- **Top bar:** the decorative "Stude" pill and the dead "Iniciar prueba" and notifications buttons are replaced by a chip with today's remaining generations (`GET /api/usage`); the dashboard "Trial" card became "Cupo de hoy" with the per-feature quota.
+- Emojis removed from UI text (streak, pomodoro, seed page, offline tutor replies); gradient blobs and the looping pulse removed from empty states.
 
 ### Added
 - **Daily AI quotas** (`frontend/lib/server/rate-limit.ts`): every AI call is charged against the Clerk user, the client IP and a global total, refused with 429 + `Retry-After` when any is spent. Counters live in Upstash Redis when configured (in-memory otherwise) and fail closed if the store is unreachable. Cache hits are not charged. Limits are overridable through `RATE_LIMIT_*`.
@@ -23,6 +29,11 @@ All notable changes to the Studere project will be documented in this file.
 - **`parseModelJson` on arrays:** a reply that is a JSON array of objects was parsed as its first object; the outermost bracket that opens first now wins.
 - **Landing: hero highlight.** The marker band behind "los apuntes" (and the highlighted terms in the demo summary) covered only the lower half of the glyphs, so the dark text was half invisible on the dark background; it now spans the full x-height.
 - **Landing: nav CTA contrast.** `#nav .navlinks > a` overrode the primary button's text color, leaving pale text on yellow.
+- **Client-side "trial" removed.** AI was blocked once the saved sessions added up to 120 minutes of audio, counted in the browser; loading the sample classes locked it. The server quotas replace it (`TRIAL_MINUTES`, `isTrialExhausted`, `calculateTrialMinutesUsed` and their tests are gone).
+- **Analytics charts:** monotone smoothing so curves no longer dip below 0 or above 100%, and legend colors now match their series.
+- **Session page:** the concepts sidebar honors its drag-to-resize width (it was fixed at 192 px); below `md` it is hidden so the panel gets the full width; the header actions wrap; the active panel no longer shows a focus ring on first load.
+- **Mobile:** the sidebar toggle sits in the top bar instead of floating over page titles.
+- **Tailwind opacity modifiers on CSS-var colors** (`border-c-amber/20`, `bg-c-violet/90`…) generated no CSS; replaced with the `-soft`/`-border` tokens.
 - **Landing: demo tabs** expose `role="tab"` / `aria-selected` and keep it in sync on click.
 
 ### Earlier unreleased

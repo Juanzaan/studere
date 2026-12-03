@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { POMODORO } from "@/lib/constants";
+import { Pause, Play, SkipForward, X } from "lucide-react";
 
 /**
  * Pomodoro timer bar — shown during focus mode in session detail.
@@ -68,7 +69,7 @@ function modeColor(mode: TimerMode): { bg: string; text: string; bar: string; bo
         bg: "bg-c-amber-soft",
         text: "text-c-amber",
         bar: "bg-c-amber",
-        border: "border-c-amber/20",
+        border: "border-c-amber-border",
         track: "bg-c-amber-soft",
       };
   }
@@ -327,26 +328,29 @@ export function PomodoroTimer({ onExit }: PomodoroTimerProps) {
         <div className="flex items-center gap-2">
           <button
             onClick={handlePlayPause}
-            className={`rounded-btn border px-3 py-1.5 text-[11px] transition hover:opacity-80 focus-visible:outline-none ${
+            className={`inline-flex items-center gap-1.5 rounded-btn border px-3 py-1.5 text-[11px] transition hover:opacity-80 focus-visible:outline-none ${
               isRunning
                 ? "border-c-border text-c-muted"
                 : `border-c-blue-border ${colors.text}`
             }`}
           >
-            {isRunning ? "⏸ Pausar" : secondsLeft < totalSeconds ? "▶ Reanudar" : "▶ Iniciar"}
+            {isRunning ? <Pause className="h-3 w-3" aria-hidden="true" /> : <Play className="h-3 w-3" aria-hidden="true" />}
+            {isRunning ? "Pausar" : secondsLeft < totalSeconds ? "Reanudar" : "Iniciar"}
           </button>
           <button
             onClick={handleSkip}
-            className="rounded-btn border border-c-border px-3 py-1.5 text-[11px] text-c-muted transition hover:bg-c-surface-2 focus-visible:outline-none"
+            className="inline-flex items-center gap-1.5 rounded-btn border border-c-border px-3 py-1.5 text-[11px] text-c-muted transition hover:bg-c-surface-2 focus-visible:outline-none"
           >
-            ↩ Saltar
+            <SkipForward className="h-3 w-3" aria-hidden="true" />
+            Saltar
           </button>
           {isFocus && (
             <button
               onClick={onExit}
-              className="rounded-btn border border-c-border px-3 py-1.5 text-[11px] text-c-muted transition hover:bg-c-surface-2 focus-visible:outline-none"
+              className="inline-flex items-center gap-1.5 rounded-btn border border-c-border px-3 py-1.5 text-[11px] text-c-muted transition hover:bg-c-surface-2 focus-visible:outline-none"
             >
-              ✕ Salir del modo foco
+              <X className="h-3 w-3" aria-hidden="true" />
+              Salir del modo foco
             </button>
           )}
         </div>

@@ -63,12 +63,12 @@ export function IntegrationsPage() {
   return (
     <div className="rounded-panel border border-c-border bg-c-surface p-5">
       <div ref={headerRef} className="space-y-3">
-        <h1 className="int-header text-[16px] font-semibold text-c-text">Integraciones</h1>
+        <h1 className="int-header font-serif text-[28px] font-medium leading-tight tracking-[-0.01em] text-c-text">Integraciones</h1>
         <p className="int-header max-w-3xl text-[12px] leading-relaxed text-c-muted">
           Tu estudio no es un silo: conecta Studere con calendario, archivos, automatizaciones y canales compartidos.
         </p>
         {!anyConnected && (
-          <div className="int-header rounded-card border border-c-amber/20 bg-c-amber-soft px-4 py-3 text-[12px] text-c-amber">
+          <div className="int-header rounded-card border border-c-amber-border bg-c-amber-soft px-4 py-3 text-[12px] text-c-amber">
             Las integraciones reales están en desarrollo. Podés conectar las integraciones locales y el resto
             estará disponible próximamente.
           </div>
@@ -99,7 +99,7 @@ export function IntegrationsPage() {
               <h2 className="mt-3 text-[13px] font-semibold text-c-text">{integration.name}</h2>
               <p className="mt-1 text-[12px] leading-relaxed text-c-muted">{integration.description}</p>
               {integration.auth === "oauth" && (
-                <p className="mt-1 text-[10px] leading-relaxed text-c-muted/70">
+                <p className="mt-1 text-[10px] leading-relaxed text-c-muted">
                   Requiere credenciales del proveedor (disponible próximamente).
                 </p>
               )}

@@ -19,7 +19,8 @@ describe('FocusPanelSwitcher', () => {
     render(<FocusPanelSwitcher activePanel="quiz" onPanelChange={vi.fn()} />);
     
     const quizButton = screen.getByText('Quiz').closest('button');
-    expect(quizButton).toHaveClass('bg-violet-50', 'text-violet-700');
+    expect(quizButton).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('Mis Notas').closest('button')).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('should call onPanelChange when clicking panel', () => {

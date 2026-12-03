@@ -7,48 +7,73 @@
   outline: none;
 }
 .echarts-for-react:focus-visible {
-  outline: 2px solid rgba(124, 58, 237, 0.5);
+  outline: 2px solid var(--c-ring);
   outline-offset: 2px;
 }
 
-/* ── Base tokens (app-wide, outside landing) ── */
+/* ── Base tokens (app-wide, outside landing) ──
+   Same identity as the landing (public/landing-prototype.html): warm paper
+   and ink, a highlighter-yellow accent, moss for success. The token names
+   are historical (`blue` is the primary accent), kept so components need
+   no rename. */
 :root {
-  --c-bg: #f8fafc;
-  --c-surface: #ffffff;
-  --c-surface-2: #f1f5f9;
-  --c-text: #0f172a;
-  --c-muted: #64748b;
-  --c-border: #e2e8f0;
-  --c-ring: #3b5fc0;
+  --c-bg: #f4efe6;
+  --c-surface: #fbf8f2;
+  --c-surface-2: #efe8dc;
+  --c-text: #1f1a15;
+  --c-muted: #6e6357;
+  --c-border: #e1d7c7;
+  --c-ring: #b5821c;
 
-  --c-blue: #3b5fc0;
-  --c-blue-soft: #eef2ff;
-  --c-blue-border: #c7d2fe;
-  --c-teal: #0c857a;
-  --c-teal-soft: #eefcf9;
-  --c-teal-border: #a7f3d0;
-  --c-violet: #7c3aed;
-  --c-violet-soft: #f3f0ff;
-  --c-violet-border: #ddd6fe;
-  --c-amber: #b36205;
-  --c-amber-soft: #fffbeb;
-  --c-amber-border: #fde68a;
-  --c-red: #dc2626;
-  --c-red-soft: #fef2f2;
-  --c-red-border: #fecaca;
-  --c-green: #16a34a;
-  --c-green-soft: #f0fdf4;
-  --c-green-border: #bbf7d0;
+  --c-blue: #2c261f;
+  --c-on-blue: #fbf8f2;
+  --c-blue-soft: #f6e9c4;
+  --c-blue-border: #e6cf8f;
+  --c-teal: #3f6b4a;
+  --c-teal-soft: #e8f0e6;
+  --c-teal-border: #bcd3bd;
+  --c-violet: #6f4a78;
+  --c-violet-soft: #efe6ef;
+  --c-violet-border: #d6c3d8;
+  --c-amber: #8a590b;
+  --c-amber-soft: #fbf0d6;
+  --c-amber-border: #ecd08f;
+  --c-red: #b23a3a;
+  --c-red-soft: #f9e6e3;
+  --c-red-border: #ecc0ba;
+  --c-green: #3f6b4a;
+  --c-green-soft: #e8f0e6;
+  --c-green-border: #bcd3bd;
 }
 
 .dark {
-  --c-bg: #0b0e14;
-  --c-surface: #131a26;
-  --c-surface-2: #1b2536;
-  --c-text: #f1f5f9;
-  --c-muted: #8896a6;
-  --c-border: #263044;
-  --c-ring: #5b7dd4;
+  --c-bg: #1a1714;
+  --c-surface: #221d18;
+  --c-surface-2: #2c261f;
+  --c-text: #f2e6d4;
+  --c-muted: #a89b8c;
+  --c-border: #3a3229;
+  --c-ring: #e8b84a;
+
+  --c-blue: #e8b84a;
+  --c-on-blue: #1a1714;
+  --c-blue-soft: #3a3020;
+  --c-blue-border: #5c4a26;
+  --c-teal: #8fbf91;
+  --c-teal-soft: #232d22;
+  --c-teal-border: #3d5240;
+  --c-violet: #c49ac6;
+  --c-violet-soft: #2e2430;
+  --c-violet-border: #4e3c52;
+  --c-amber: #d98b3d;
+  --c-amber-soft: #36261a;
+  --c-amber-border: #5e3f24;
+  --c-red: #e08585;
+  --c-red-soft: #3a2220;
+  --c-red-border: #5e3330;
+  --c-green: #8fbf91;
+  --c-green-soft: #232d22;
+  --c-green-border: #3d5240;
 }
 
 /* ── Paper theme (landing page only) ── */
@@ -81,20 +106,20 @@ html {
   scroll-behavior: smooth;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
-  scrollbar-color: rgba(193, 119, 133, 0.5) rgba(0, 0, 0, 0);
+  scrollbar-color: rgba(110, 99, 87, 0.45) rgba(0, 0, 0, 0);
 }
 
 /* ── WebKit scrollbar ── */
 html::-webkit-scrollbar { width: 10px; height: 10px; }
 html::-webkit-scrollbar-track { background: transparent; }
 html::-webkit-scrollbar-thumb {
-  background: rgba(193, 119, 133, 0.28);
+  background: rgba(110, 99, 87, 0.3);
   border-radius: 999px;
   border: 3px solid rgba(0, 0, 0, 0);
   background-clip: padding-box;
 }
 html::-webkit-scrollbar-thumb:hover {
-  background: rgba(193, 119, 133, 0.5);
+  background: rgba(110, 99, 87, 0.5);
   border: 3px solid rgba(0, 0, 0, 0);
   background-clip: padding-box;
 }
@@ -116,7 +141,7 @@ html::-webkit-scrollbar-thumb:hover {
 .paper-theme #scrollProgress { background: #2C1810; }
 
 /* ── Selection ── */
-::selection { background-color: var(--c-blue-soft); color: var(--c-blue); }
+::selection { background-color: #e8b84a; color: #1a1714; }
 
 /* ── Focus ring ── */
 *:focus-visible { outline: 2px solid var(--c-ring); outline-offset: 2px; }

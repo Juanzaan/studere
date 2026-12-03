@@ -37,7 +37,7 @@ export function StarredPage() {
   return (
     <div className="space-y-4">
       <div ref={headerRef}>
-        <h2 className="starred-header text-[16px] font-semibold text-c-text">Sesiones destacadas</h2>
+        <h1 className="starred-header font-serif text-[28px] font-medium leading-tight tracking-[-0.01em] text-c-text">Sesiones destacadas</h1>
         <p className="starred-header mt-1 text-[12px] text-c-muted">Acceso rápido a las sesiones que marcaste como importantes.</p>
       </div>
       <SessionRecordsTable

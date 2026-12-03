@@ -18,7 +18,7 @@ import { QUIZ_ACCURACY_THRESHOLDS } from "@/lib/constants";
 function ComponentLoader({ message }: { message: string }) {
   return (
     <div className="flex min-h-[200px] items-center justify-center">
-      <div className="flex items-center gap-2 text-slate-400">
+      <div className="flex items-center gap-2 text-c-muted">
         <Loader2 className="h-4 w-4 animate-spin" />
         <span className="text-sm">{message}</span>
       </div>

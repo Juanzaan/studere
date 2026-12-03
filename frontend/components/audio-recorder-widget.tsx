@@ -7,9 +7,8 @@ import { Mic, MicOff, Square, Loader2 } from "lucide-react";
 import { startAudioCapture, stopAudioCapture, cancelAudioCapture, isRecording } from "@/lib/audio-capture";
 import { createStudySession } from "@/lib/study-generator";
 import { transcribeAudio, generateStudySession } from "@/lib/api";
-import { getSessions, upsertSession } from "@/lib/storage";
-import { createWelcomeChat, createMindMap, isTrialExhausted } from "@/lib/session-utils";
-import { TRIAL_MINUTES } from "@/lib/constants";
+import { upsertSession } from "@/lib/storage";
+import { createWelcomeChat, createMindMap } from "@/lib/session-utils";
 import { useToastContext } from "@/components/toast-provider";
 import { SessionSkeleton } from "@/components/session-skeleton";
 
@@ -64,15 +63,6 @@ export function AudioRecorderWidget() {
     if (busyRef.current) return;
     busyRef.current = true;
     try {
-      if (isTrialExhausted(getSessions())) {
-        toast.warning(
-          "Trial finalizado",
-          `Alcanzaste los ${TRIAL_MINUTES} minutos del trial. Suscribite para seguir usando la IA.`
-        );
-        busyRef.current = false;
-        return;
-      }
-
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
         intervalRef.current = null;
@@ -224,7 +214,7 @@ export function AudioRecorderWidget() {
           <>
             <button
               onClick={stopRecording}
-              className="inline-flex h-9 items-center gap-2 rounded-full bg-c-blue px-4 text-[12px] font-medium text-white transition hover:opacity-90 focus-visible:outline-none"
+              className="inline-flex h-9 items-center gap-2 rounded-full bg-c-blue px-4 text-[12px] font-medium text-c-on-blue transition hover:opacity-90 focus-visible:outline-none"
             >
               <Square className="h-4 w-4" />
               Detener y crear sesión

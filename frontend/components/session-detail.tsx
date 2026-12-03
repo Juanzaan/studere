@@ -124,6 +124,7 @@ export function SessionDetail({ session }: { session: StudySession }) {
   }, { scope: panelContainerRef, dependencies: [focusPanel] });
 
   // ── Focus management + scroll reset + a11y announcement ───────────────
+  const isFirstPanelRef = useRef(true);
   useEffect(() => {
     // Reset scroll al tope — instant si el usuario prefiere animaciones reducidas
     const reducedMotion = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -134,7 +135,12 @@ export function SessionDetail({ session }: { session: StudySession }) {
       liveRegionRef.current.textContent = `Panel activo: ${PANEL_LABELS[focusPanel]}`;
     }
 
-    // Mover foco al contenedor del panel
+    // Mover foco al contenedor del panel, pero no al abrir la sesión: ahí el
+    // foco queda donde el navegador lo pone y no se pinta un anillo sin motivo.
+    if (isFirstPanelRef.current) {
+      isFirstPanelRef.current = false;
+      return;
+    }
     const timer = setTimeout(() => {
       panelContainerRef.current?.focus({ preventScroll: true });
     }, 50);
@@ -463,11 +469,15 @@ export function SessionDetail({ session }: { session: StudySession }) {
       )}
 
       {/* Two-column layout */}
+      {/* Below md the concepts column is hidden: the panel needs the full width. */}
       <div className="flex flex-1 min-h-0 overflow-hidden">
 
         {/* LEFT: Concepts sidebar */}
         {!isFocused && (
-          <div className={`flex-shrink-0 overflow-y-auto transition-all duration-200 ${conceptsOpen ? 'w-[192px]' : 'w-[40px]'}`}>
+          <div
+            className="hidden flex-shrink-0 overflow-y-auto md:block"
+            style={{ width: conceptsOpen ? conceptsWidth : 44 }}
+          >
             <ConceptsSidebar
               concepts={filteredConcepts}
               isOpen={conceptsOpen}
@@ -481,7 +491,7 @@ export function SessionDetail({ session }: { session: StudySession }) {
         {!isFocused && conceptsOpen && (
           <div
             onMouseDown={handleMouseDown}
-            className="flex w-4 cursor-col-resize items-center justify-center transition-colors hover:bg-c-blue/20 active:bg-c-blue/30"
+            className="hidden w-4 cursor-col-resize items-center justify-center transition-colors hover:bg-c-blue-soft active:bg-c-blue-soft md:flex"
             title="Arrastra para redimensionar"
           >
             <div className="h-8 w-0.5 rounded-full bg-c-border" />
@@ -489,7 +499,7 @@ export function SessionDetail({ session }: { session: StudySession }) {
         )}
 
         {/* RIGHT: Tab bar + Content panels */}
-        <div className="flex-1 min-h-0 overflow-y-auto rounded-panel border border-c-border bg-c-surface ml-3">
+        <div className="flex-1 min-h-0 overflow-y-auto rounded-panel border border-c-border bg-c-surface md:ml-3">
 
           {/* Tab bar — sticky inside this scroll container */}
           <div className="sticky top-0 z-20 border-b border-c-border px-4 pb-2 pt-3 bg-c-surface">
@@ -506,7 +516,7 @@ export function SessionDetail({ session }: { session: StudySession }) {
             role="region"
             aria-label={PANEL_LABELS[focusPanel]}
             tabIndex={-1}
-            className="p-4 outline-none focus-visible:ring-2 focus-visible:ring-violet-500/30 focus-visible:ring-inset"
+            className="p-4 outline-none"
           >
             {focusPanel === "summary" && (
               <PanelErrorBoundary panelName="Resumen">

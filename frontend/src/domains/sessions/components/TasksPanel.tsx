@@ -48,7 +48,7 @@ export function TasksPanel({
             <div
               className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
                 item.status === "completed"
-                  ? "border-c-blue bg-c-blue text-white"
+                  ? "border-c-blue bg-c-blue text-c-on-blue"
                   : "border-c-border"
               }`}
             >
@@ -75,7 +75,7 @@ export function TasksPanel({
             <div className="ml-8 mt-3 rounded-card border border-c-violet-border bg-c-violet-soft p-3">
               <p className="text-[9px] font-semibold uppercase tracking-wide text-c-violet">Ejercicio</p>
               <div className="mt-1">
-                <Md>{item.exercisePrompt}</Md>
+                <Md compact className="text-[13px] leading-relaxed text-c-text">{item.exercisePrompt}</Md>
               </div>
             </div>
           )}
@@ -88,7 +88,7 @@ export function TasksPanel({
                   ? "border-c-teal-border bg-c-teal-soft"
                   : item.feedback.grade === "incorrect"
                   ? "border-c-red-border bg-c-red-soft"
-                  : "border-c-amber/20 bg-c-amber-soft"
+                  : "border-c-amber-border bg-c-amber-soft"
               }`}
             >
               <p
@@ -107,7 +107,7 @@ export function TasksPanel({
                   : "~ Parcialmente correcto"}
               </p>
               <div className="mt-1 text-[12px] leading-relaxed text-c-muted">
-                <Md>{item.feedback.explanation}</Md>
+                <Md compact>{item.feedback.explanation}</Md>
               </div>
             </div>
           )}

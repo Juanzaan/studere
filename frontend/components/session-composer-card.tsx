@@ -9,10 +9,9 @@ import { useScaleBounce } from "@/src/shared/hooks/useAnimations";
 import { CheckCircle2, FileUp, Link2, Loader2, Mic, Plus, ScreenShare, Sparkles, Upload, Video, X } from "lucide-react";
 import { createStudySession } from "@/lib/study-generator";
 import { generateStudySession, transcribeAudio } from "@/lib/api";
-import { getSessions, upsertSession } from "@/lib/storage";
+import { upsertSession } from "@/lib/storage";
 import { StudySession } from "@/lib/types";
-import { createWelcomeChat, createMindMap, isTrialExhausted } from "@/lib/session-utils";
-import { TRIAL_MINUTES } from "@/lib/constants";
+import { createWelcomeChat, createMindMap } from "@/lib/session-utils";
 import { validateAudioFile, getProcessingDescription, getAudioSizeLabel } from "@/lib/audio-validation";
 import { useToastContext } from "@/components/toast-provider";
 import { SessionSkeleton } from "@/components/session-skeleton";
@@ -132,14 +131,6 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!title.trim()) return;
-
-    if (useAI && isTrialExhausted(getSessions())) {
-      toast.warning(
-        "Trial finalizado",
-        `Alcanzaste los ${TRIAL_MINUTES} minutos del trial. Suscribite para seguir usando la IA.`
-      );
-      return;
-    }
 
     setIsCreating(true);
     setAiStatus("idle");
@@ -297,7 +288,7 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
       ) : (
       <>
       {isCreating && (
-        <div className="absolute inset-0 rounded-panel bg-c-bg/50 backdrop-blur-[1px] z-10 flex items-center justify-center cursor-not-allowed" />
+        <div className="absolute inset-0 rounded-panel bg-c-bg backdrop-blur-[1px] z-10 flex items-center justify-center cursor-not-allowed" />
       )}
       <div className={`flex items-start gap-3 ${isCreating ? "opacity-50" : ""}`}>
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-btn border border-c-blue-border bg-c-blue-soft text-c-blue">
@@ -307,7 +298,7 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
           <div className="inline-flex items-center rounded-btn border border-c-blue-border bg-c-blue-soft px-3 py-1 text-[11px] font-medium text-c-blue">
             {modeConfig.label}
           </div>
-          <h2 className="mt-2 text-[15px] font-semibold text-c-text">Crear nueva sesión de estudio</h2>
+          <h2 className="mt-2 font-serif text-[20px] font-medium text-c-text">Crear nueva sesión de estudio</h2>
           <p className="mt-1 max-w-2xl text-[12px] text-c-muted">{modeConfig.hint}</p>
         </div>
       </div>
@@ -408,7 +399,7 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
                     ? "border-c-teal-border bg-c-teal-soft"
                     : audioValidation.category === "medium"
                     ? "border-c-blue-border bg-c-blue-soft"
-                    : "border-c-amber/20 bg-c-amber-soft"
+                    : "border-c-amber-border bg-c-amber-soft"
                 }`}>
                   <p className={`font-semibold ${
                     audioValidation.category === "small" ? "text-c-teal"
@@ -446,7 +437,7 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
             placeholder="Pegá apuntes, un transcript o contexto para que Studere genere resumen, conceptos, flashcards, quiz y plan de repaso."
             disabled={isCreating}
             className={`w-full rounded-input border bg-c-surface-2 px-4 py-3 text-[12px] leading-relaxed text-c-text outline-none placeholder:text-c-muted focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed ${
-              useAI && !notes.trim() && !file ? "border-c-amber/20" : "border-c-border"
+              useAI && !notes.trim() && !file ? "border-c-amber-border" : "border-c-border"
             }`}
           />
           {useAI && !notes.trim() && !file && (
@@ -458,7 +449,7 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
           <button
             type="submit"
             disabled={isCreating || !title.trim()}
-            className="inline-flex h-9 items-center gap-2 rounded-btn bg-c-blue px-4 text-[12px] font-medium text-white transition hover:opacity-90 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex h-9 items-center gap-2 rounded-btn bg-c-blue px-4 text-[12px] font-medium text-c-on-blue transition hover:opacity-90 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isCreating ? <Loader2 className="h-4 w-4 animate-spin" /> : useAI && (notes.trim() || canFileFeedAI(file)) ? (
               <Sparkles className="h-4 w-4" />

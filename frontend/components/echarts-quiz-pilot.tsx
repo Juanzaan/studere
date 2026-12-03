@@ -131,9 +131,11 @@ export function EChartsQuizPilot({ data }: EChartsQuizPilotProps) {
         {
           type: "line",
           data: data.map((d) => d.porcentaje),
-          smooth: true,
+          smooth: 0.35,
+          smoothMonotone: "x",
           symbol: "none",
           lineStyle: { width: 2.5, color: colors.violet },
+          itemStyle: { color: colors.violet },
           areaStyle: {
             color: {
               type: "linear",

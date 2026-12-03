@@ -138,7 +138,7 @@ export function SummaryPanel({
                       onClick={() => onToggleBookmark(segment.id, segment.text.slice(0, 42))}
                       className={`flex h-6 w-6 items-center justify-center rounded-btn border ${
                         bookmarked
-                          ? "border-c-amber/20 bg-c-amber-soft text-c-amber"
+                          ? "border-c-amber-border bg-c-amber-soft text-c-amber"
                           : "border-c-border text-c-muted hover:text-c-blue"
                       }`}
                       aria-label={bookmarked ? "Quitar marcador" : "Agregar marcador"}

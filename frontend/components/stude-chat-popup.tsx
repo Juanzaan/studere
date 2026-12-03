@@ -340,7 +340,7 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
               >
                 {msg.role === "assistant" ? (
                   <div className="prose-sm max-w-none">
-                    <Md>{msg.content}</Md>
+                    <Md compact>{msg.content}</Md>
                   </div>
                 ) : (
                   <p className="text-[12px] text-c-text">{msg.content}</p>
@@ -398,7 +398,7 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
               type="submit"
               disabled={thinking || !input.trim()}
               aria-label="Enviar mensaje"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-btn bg-c-blue text-white transition hover:opacity-90 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-btn bg-c-blue text-c-on-blue transition hover:opacity-90 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Brain className="h-4 w-4" />
             </button>

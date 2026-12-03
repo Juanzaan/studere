@@ -70,7 +70,7 @@ export class ErrorBoundary extends Component<Props, State> {
                   this.setState({ hasError: false, error: null });
                   window.location.reload();
                 }}
-                className="flex items-center justify-center gap-2 rounded-btn bg-c-blue px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:opacity-90 focus-visible:outline-none"
+                className="flex items-center justify-center gap-2 rounded-btn bg-c-blue px-6 py-3 text-sm font-semibold text-c-on-blue shadow-sm transition hover:opacity-90 focus-visible:outline-none"
               >
                 <RefreshCcw className="h-4 w-4" />
                 Reintentar

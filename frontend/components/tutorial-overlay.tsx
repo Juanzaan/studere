@@ -510,7 +510,7 @@ export function TutorialOverlay({
         aria-label={`Tutorial: paso ${stepIndex + 1} de ${steps.length}`}
         aria-modal={isBlocking ? "true" : "false"}
         tabIndex={-1}
-        className="fixed z-[70] w-[300px] rounded-[16px] border border-c-border bg-c-surface shadow-2xl outline-none focus-visible:ring-2 focus-visible:ring-c-violet/40"
+        className="fixed z-[70] w-[300px] rounded-[16px] border border-c-border bg-c-surface shadow-2xl outline-none focus-visible:ring-2 focus-visible:ring-c-violet-border"
         style={{
           top: tooltipPos.top,
           left: tooltipPos.left,
@@ -587,7 +587,7 @@ export function TutorialOverlay({
                 <button
                   onClick={handlePrev}
                   aria-label="Paso anterior"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-c-border text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-violet/40"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-c-border text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-violet-border"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -598,14 +598,14 @@ export function TutorialOverlay({
               <button
                 onClick={handleSkip}
                 aria-label="Saltar tutorial"
-                className="rounded-[8px] px-3 py-1.5 text-[11px] font-medium text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-violet/40"
+                className="rounded-[8px] px-3 py-1.5 text-[11px] font-medium text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-violet-border"
               >
                 {isLast ? "Cerrar" : "Saltar"}
               </button>
               <button
                 onClick={handleNext}
                 aria-label={isLast ? "Finalizar tutorial" : "Siguiente paso"}
-                className="inline-flex items-center gap-1.5 rounded-[8px] bg-c-violet px-3.5 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-c-violet/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-violet/40"
+                className="inline-flex items-center gap-1.5 rounded-[8px] bg-c-violet px-3.5 py-1.5 text-[11px] font-semibold text-white transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-violet-border"
               >
                 {isLast ? (
                   <>

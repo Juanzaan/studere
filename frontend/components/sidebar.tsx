@@ -117,7 +117,7 @@ export function Sidebar() {
       {/* Mobile hamburger */}
       <button
         onClick={() => setOpen((v) => !v)}
-        className="fixed left-4 top-[76px] z-50 flex h-11 w-11 items-center justify-center rounded-input border border-c-border bg-c-surface text-c-muted shadow-sm transition-colors hover:bg-c-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-blue lg:hidden"
+        className={`fixed top-[6px] z-50 flex h-10 w-10 items-center justify-center rounded-input border border-c-border bg-c-surface text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-blue lg:hidden ${open ? "left-[292px]" : "left-3"}`}
         aria-label={open ? "Cerrar menú de navegación" : "Abrir menú de navegación"}
         aria-expanded={open}
       >
@@ -143,18 +143,19 @@ export function Sidebar() {
         <div className={`flex h-[52px] shrink-0 items-center border-b border-c-border ${collapsed ? "justify-center px-[9px]" : "gap-[9px] px-[10px]"}`}>
           <Link
             href="/dashboard"
-            aria-label="Inicio"
-            className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-btn bg-c-blue"
+            aria-label="Studere, inicio"
+            className={`flex shrink-0 items-center gap-[6px] font-serif text-[18px] font-semibold italic leading-none text-c-text ${collapsed ? "" : "min-w-0 flex-1"}`}
           >
-            <span className="h-[7px] w-[7px] rounded-full bg-white" />
+            {collapsed ? "S" : "Studere"}
+            {!collapsed && (
+              <svg width="46" height="7" viewBox="0 0 70 10" aria-hidden="true" className="text-c-muted">
+                <path d="M2 7 Q 18 1, 35 6 T 68 4" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+              </svg>
+            )}
           </Link>
 
           {!collapsed && (
             <>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[12px] font-semibold leading-tight text-c-text">Studere</p>
-                <p className="truncate text-[10px] leading-tight text-c-muted">Brain workspace</p>
-              </div>
               <button
                 onClick={toggleCollapsed}
                 aria-label="Colapsar menú"
@@ -184,12 +185,9 @@ export function Sidebar() {
                 id="sidebar-search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Buscar..."
-                className="h-[30px] w-full rounded-input bg-c-surface-2 pl-[28px] pr-[36px] text-[12px] text-c-text outline-none placeholder:text-c-muted focus:ring-1 focus:ring-c-blue-border"
+                placeholder="Filtrar recientes"
+                className="h-[30px] w-full rounded-input bg-c-surface-2 pl-[28px] pr-[10px] text-[12px] text-c-text outline-none placeholder:text-c-muted focus:ring-1 focus:ring-c-blue-border"
               />
-              <kbd className="pointer-events-none absolute right-[7px] top-1/2 -translate-y-1/2 rounded-[4px] border border-c-border bg-c-surface px-[4px] py-[1px] text-[9px] font-medium text-c-muted">
-                ⌘K
-              </kbd>
             </div>
           )}
         </div>

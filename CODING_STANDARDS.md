@@ -145,12 +145,16 @@ frontend/app/api/
 ## 6. DESIGN SYSTEM
 
 ### Colors
-Use CSS variables (defined in `globals.css`):
+Use CSS variables (defined in `globals.css`). The app shares the landing's identity: warm paper and ink in light mode, the landing's dark brown in dark mode, a highlighter-yellow accent.
 - `--c-bg`, `--c-surface`, `--c-surface-2`, `--c-text`, `--c-muted`
-- `--c-blue` (primary), `--c-teal` (success), `--c-violet` (secondary), `--c-amber` (warnings)
+- `--c-blue` (primary accent: ink in light, marker yellow in dark; the name is historical), `--c-on-blue` (text on it), `--c-teal` (success), `--c-violet` (secondary), `--c-amber` (warnings)
 - `--c-red`, `--c-green`, `--c-border`, `--c-ring`
+- Every color has `-soft` / `-border` variants for tinted backgrounds.
 
-All combinations pass WCAG AA (≥4.5:1) in both light and dark modes.
+Text on the primary accent uses `text-c-on-blue`, never `text-white` (white on yellow fails in dark mode). Tailwind opacity modifiers (`bg-c-blue/20`) do **not** work on these vars; use the `-soft` variants. Each text/background pair passes WCAG AA (≥4.5:1) in both modes.
+
+### Fonts
+`font-sans` = Public Sans (UI), `font-serif` = Fraunces (page titles, headings in generated content), `font-mono` = Space Mono (small uppercase labels). Same three as the landing.
 
 ### Typography Scale
 - **10px** — labels, badges, timestamps

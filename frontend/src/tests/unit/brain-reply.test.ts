@@ -179,8 +179,8 @@ describe('buildBrainReply - Brain chat responses', () => {
 
     it('should show completed and pending tasks', () => {
       const reply = buildBrainReply(mockSession, '¿Qué tareas debo hacer siguiente?');
-      expect(reply).toContain('✅');
-      expect(reply).toContain('⬜');
+      expect(reply).toContain('- [x]');
+      expect(reply).toContain('- [ ]');
     });
 
     it('should suggest additional tasks', () => {
