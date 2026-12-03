@@ -139,7 +139,7 @@ export function Sidebar() {
             aria-label="Studere, inicio"
             className={`flex shrink-0 items-center gap-[6px] font-serif text-[18px] font-semibold italic leading-none text-c-text ${collapsed ? "" : "min-w-0 flex-1"}`}
           >
-            {collapsed ? "S" : "Studere"}
+            {collapsed ? "S" : <span className="inline-block w-[66px]">Studere</span>}
             {!collapsed && (
               <svg width="46" height="7" viewBox="0 0 70 10" aria-hidden="true" className="text-c-muted">
                 <path d="M2 7 Q 18 1, 35 6 T 68 4" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" />
