@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 
-import { useFadeInStagger } from "@/src/shared/hooks/useAnimations";
+import { usePageEntrance } from "@/src/shared/hooks/useAnimations";
 import { getSessions, SESSIONS_UPDATED_EVENT } from "@/lib/storage";
 import { ANALYTICS_UPDATED_EVENT, getQuizAttempts, getFlashcardAttempts } from "@/lib/analytics-storage";
 import type { StudySession, QuizAttempt, FlashcardAttempt } from "@/lib/types";
@@ -34,21 +34,19 @@ const AnalyticsCharts = dynamic(
  * Shows stat cards (sessions, time, quiz score, flashcards reviewed) and
  * up to 5 Recharts charts via the lazily-loaded {@link AnalyticsCharts}.
  *
- * Entry animations use {@link useFadeInStagger} (capped at 250ms, fade + 8px rise).
+ * Entry animation: {@link usePageEntrance} (title, description, then the stats as one block).
  *
  * Adapted for mobile: charts stack vertically, grid collapses to single column.
  */
 export function AnalyticsDashboard() {
-  const headerRef = useRef<HTMLDivElement>(null);
-  const statCardsRef = useRef<HTMLDListElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   const [sessions, setSessions] = useState<StudySession[]>([]);
   const [quizAttempts, setQuizAttempts] = useState<QuizAttempt[]>([]);
   const [flashcardAttempts, setFlashcardAttempts] = useState<FlashcardAttempt[]>([]);
   const [mounted, setMounted] = useState(false);
 
-  useFadeInStagger(headerRef, ".analytics-header", { y: 16, stagger: 0.06, duration: 0.5, scale: 0.96, ease: "smooth" });
-  useFadeInStagger(statCardsRef, ".analytics-stat", { y: 12, stagger: 0.05, duration: 0.4, delay: 0.2, scale: 0.96, ease: "smooth" });
+  usePageEntrance(rootRef);
 
   useEffect(() => {
     function syncAnalytics() {
@@ -132,28 +130,26 @@ export function AnalyticsDashboard() {
   ].filter((item) => item.value > 0);
 
   return (
-    <div className="space-y-4">
+    <div ref={rootRef} className="space-y-4">
       <PageHeader
-        ref={headerRef}
-        itemClassName="analytics-header"
         title="Estadísticas"
         description="Cuánto estudiaste, cómo te va en los quiz y qué temas se repiten entre tus clases."
       />
 
-      <dl ref={statCardsRef} className="grid gap-4 grid-cols-2 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="analytics-stat rounded-panel border border-c-border bg-c-surface p-4 card-interactive flex flex-col gap-1">
+      <dl data-enter="content" className="grid gap-4 grid-cols-2 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="rounded-panel border border-c-border bg-c-surface p-4 card-interactive flex flex-col gap-1">
           <dt className="text-[11px] text-c-muted">Sesiones</dt>
           <dd className="m-0 text-[20px] font-semibold tabular-nums text-c-text">{totalSessions}</dd>
         </div>
-        <div className="analytics-stat rounded-panel border border-c-border bg-c-surface p-4 card-interactive flex flex-col gap-1">
+        <div className="rounded-panel border border-c-border bg-c-surface p-4 card-interactive flex flex-col gap-1">
           <dt className="text-[11px] text-c-muted">Tiempo</dt>
           <dd className="m-0 text-[20px] font-semibold tabular-nums text-c-text">{totalMinutes} min</dd>
         </div>
-        <div className="analytics-stat rounded-panel border border-c-border bg-c-surface p-4 card-interactive flex flex-col gap-1">
+        <div className="rounded-panel border border-c-border bg-c-surface p-4 card-interactive flex flex-col gap-1">
           <dt className="text-[11px] text-c-muted">Quiz</dt>
           <dd className="m-0 text-[20px] font-semibold tabular-nums text-c-text">{quizAttempts.length > 0 ? `${avgQuizScore}%` : "—"}</dd>
         </div>
-        <div className="analytics-stat rounded-panel border border-c-border bg-c-surface p-4 card-interactive flex flex-col gap-1">
+        <div className="rounded-panel border border-c-border bg-c-surface p-4 card-interactive flex flex-col gap-1">
           <dt className="text-[11px] text-c-muted">Cards</dt>
           <dd className="m-0 text-[20px] font-semibold tabular-nums text-c-text">{totalReviews}</dd>
           <p className="text-[9px] text-c-muted leading-tight">{totalWords.toLocaleString("es-AR")} palabras</p>

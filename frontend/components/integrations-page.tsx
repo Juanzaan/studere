@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Calendar, Chrome, Cloud, MessageSquareShare, Workflow, type LucideIcon } from "lucide-react";
-import { useFadeInStagger } from "@/src/shared/hooks/useAnimations";
+import { usePageEntrance } from "@/src/shared/hooks/useAnimations";
 import {
   INTEGRATION_DEFINITIONS,
   INTEGRATIONS_UPDATED_EVENT,
@@ -33,13 +33,11 @@ const CATEGORY_ICONS: Record<IntegrationCategory, LucideIcon> = {
 };
 
 export function IntegrationsPage() {
-  const headerRef = useRef<HTMLDivElement>(null);
-  const gridRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const [connected, setConnected] = useState<string[]>(() => getConnectedIntegrations());
   const [connecting, setConnecting] = useState<string | null>(null);
 
-  useFadeInStagger(headerRef, ".int-header", { y: 16, stagger: 0.06, duration: 0.5 });
-  useFadeInStagger(gridRef, ".int-card", { y: 12, stagger: 0.05, duration: 0.4, delay: 0.2, scale: 0.96, ease: "smooth" });
+  usePageEntrance(rootRef);
 
   useEffect(() => {
     const refresh = () => setConnected(getConnectedIntegrations());
@@ -62,29 +60,26 @@ export function IntegrationsPage() {
   const anyConnected = connected.length > 0;
 
   return (
-    <div className="space-y-4">
-      <div ref={headerRef} className="space-y-4">
+    <div ref={rootRef} className="space-y-4">
         <PageHeader
-          itemClassName="int-header"
           title="Integraciones"
           description="Tu estudio no es un silo: conecta Studere con calendario, archivos, automatizaciones y canales compartidos."
         />
         {!anyConnected && (
-          <div className="int-header rounded-card border border-c-amber-border bg-c-amber-soft px-4 py-3 text-[12px] text-c-amber">
+          <div data-enter="content" className="rounded-card border border-c-amber-border bg-c-amber-soft px-4 py-3 text-[12px] text-c-amber">
             Las integraciones reales están en desarrollo. Podés conectar las integraciones locales y el resto
             estará disponible próximamente.
           </div>
         )}
-      </div>
 
-      <div ref={gridRef} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div data-enter="content" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {INTEGRATION_DEFINITIONS.map((integration) => {
           const Icon = CATEGORY_ICONS[integration.category];
           const isConnected = connected.includes(integration.id);
           const isConnecting = connecting === integration.id;
 
           return (
-            <div key={integration.id} className="int-card flex flex-col rounded-panel border border-c-border bg-c-surface p-4 card-interactive [&>p:last-of-type]:mb-4">
+            <div key={integration.id} className="flex flex-col rounded-panel border border-c-border bg-c-surface p-4 card-interactive [&>p:last-of-type]:mb-4">
               <div className="flex items-center justify-between">
                 <div className="flex h-10 w-10 items-center justify-center rounded-btn border border-c-blue-border bg-c-blue-soft text-c-blue">
                   <Icon className="h-[18px] w-[18px]" />

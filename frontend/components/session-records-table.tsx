@@ -6,7 +6,6 @@ import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
 import { Star } from "lucide-react";
 import { StudySession } from "@/lib/types";
-import { useFadeInStagger } from "@/src/shared/hooks/useAnimations";
 import { IllustrationScene } from "@/components/illustration-scene";
 
 gsap.registerPlugin(useGSAP);
@@ -49,9 +48,7 @@ type SessionRecordsTableProps = {
 };
 
 export const SessionRecordsTable = memo(function SessionRecordsTable({ sessions, emptyTitle, emptyDescription, emptyAction, onToggleStar }: SessionRecordsTableProps) {
-  const tableRef = useRef<HTMLDivElement>(null);
 
-  useFadeInStagger(tableRef, '[data-session-row]', { y: 10, stagger: 0.05, duration: 0.4 });
 
   if (sessions && sessions.length === 0) {
     return (
@@ -82,7 +79,7 @@ export const SessionRecordsTable = memo(function SessionRecordsTable({ sessions,
   }
 
   return (
-    <div ref={tableRef} className="overflow-hidden rounded-panel border border-c-border bg-c-surface">
+    <div className="overflow-hidden rounded-panel border border-c-border bg-c-surface">
       <table className="w-full table-fixed border-collapse">
         <thead>
           <tr className="border-b border-c-border bg-c-surface-2">

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Plus, Search } from "lucide-react";
-import { useFadeInStagger } from "@/src/shared/hooks/useAnimations";
+import { usePageEntrance } from "@/src/shared/hooks/useAnimations";
 import { patchSession } from "@/lib/storage";
 import { useStoredSessions } from "@/src/shared/hooks/useStoredSessions";
 import { SessionRecordsTable } from "@/components/session-records-table";
@@ -34,9 +34,7 @@ const LIB_FILTERS: { key: LibraryFilter; label: string }[] = [
  * @param {string} [props.initialQuery=""] - Initial search query from URL parameter
  */
 export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
-  const headerRef = useRef<HTMLDivElement>(null);
-  const filtersRef = useRef<HTMLDivElement>(null);
-  const searchRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   const router = useRouter();
   const [stored, reloadSessions] = useStoredSessions();
@@ -44,9 +42,7 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
   const [localQuery, setLocalQuery] = useState(initialQuery);
   const [libFilter, setLibFilter] = useState<LibraryFilter>("all");
 
-  useFadeInStagger(headerRef, ".lib-header", { y: 16, stagger: 0.06, duration: 0.5, scale: 0.96, ease: "smooth" });
-  useFadeInStagger(filtersRef, ".lib-filter", { y: 8, stagger: 0.04, duration: 0.35, delay: 0.15, ease: "smooth" });
-  useFadeInStagger(searchRef, ".lib-search", { y: 8, duration: 0.4, delay: 0.3, ease: "smooth" });
+  usePageEntrance(rootRef);
   const query = localQuery.trim().toLowerCase();
 
   // Sync when the URL search param changes while already on this page
@@ -75,10 +71,8 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
   }
 
   return (
-    <div className="space-y-4">
+    <div ref={rootRef} className="space-y-4">
       <PageHeader
-        ref={headerRef}
-        itemClassName="lib-header"
         title="Biblioteca"
         actions={
         <Link
@@ -91,12 +85,13 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
         }
       />
 
-      <div ref={filtersRef} className="flex flex-wrap items-center gap-2">
+      <div data-enter="content" className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
         {LIB_FILTERS.map((f) => (
           <button
             key={f.key}
             onClick={() => setLibFilter(f.key)}
-            className={`lib-filter rounded-pill px-3 py-1 text-[11px] transition-colors ${
+            className={`rounded-pill px-3 py-1 text-[11px] transition-colors ${
               libFilter === f.key
                 ? "border border-c-blue-border bg-c-blue-soft text-c-blue"
                 : "border border-c-border text-c-muted hover:bg-c-surface-2"
@@ -108,8 +103,8 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
         ))}
       </div>
 
-      <div ref={searchRef}>
-        <div className="lib-search relative">
+      <div>
+        <div className="relative">
         <Search className="pointer-events-none absolute left-[10px] top-1/2 z-10 h-[13px] w-[13px] -translate-y-1/2 text-c-muted" />
         <input
           value={localQuery}
@@ -132,6 +127,7 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
         emptyAction={sessions.length === 0 ? { label: "Crear una sesión", onClick: () => router.push("/dashboard") } : undefined}
         onToggleStar={toggleStar}
       />
+      </div>
     </div>
   );
 }

@@ -16,7 +16,6 @@ import {
   Star,
   X,
 } from "lucide-react";
-import { useFadeInStagger } from "@/src/shared/hooks/useAnimations";
 import { useStoredSessions } from "@/src/shared/hooks/useStoredSessions";
 import { useTutorialContext } from "@/lib/tutorial-context";
 import { TutorialTrigger } from "@/components/tutorial-overlay";
@@ -32,8 +31,6 @@ import { TutorialTrigger } from "@/components/tutorial-overlay";
  *
  * Nav items: Inicio, Biblioteca, Próximos, Destacados, Estadísticas.
  * Footer: TutorialTrigger and Integrations link.
- *
- * Uses {@link useFadeInStagger} for nav items and recent list animations.
  */
 
 const NAV_ITEMS = [
@@ -59,13 +56,10 @@ function getInitials(title: string): string {
  * Features nav items, recent sessions with search, collapsible toggle,
  * tutorial trigger, and integrations link.
  *
- * Uses {@link useFadeInStagger} for staggered entry animations.
  * Syncs reactively with session storage events.
  */
 export function Sidebar() {
   const pathname = usePathname();
-  const navRef = useRef<HTMLElement>(null);
-  const recentRef = useRef<HTMLDivElement>(null);
   const [stored] = useStoredSessions();
   const sessions = useMemo(() => stored ?? [], [stored]);
   const [query, setQuery] = useState("");
@@ -74,8 +68,6 @@ export function Sidebar() {
 
   const { restartTutorial } = useTutorialContext();
 
-  useFadeInStagger(navRef, ".sidebar-nav-item", { y: 8, stagger: 0.04, duration: 0.35, delay: 0.1 });
-  useFadeInStagger(recentRef, ".sidebar-recent-item", { y: 6, stagger: 0.03, duration: 0.3, delay: 0.25 });
 
   useEffect(() => {
     try {
@@ -186,7 +178,7 @@ export function Sidebar() {
         </div>
 
         {/* ── NAV ITEMS ── */}
-        <nav ref={navRef} id="navigation" className="flex shrink-0 flex-col gap-[1px] p-[6px_8px]">
+        <nav id="navigation" className="flex shrink-0 flex-col gap-[1px] p-[6px_8px]">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -219,7 +211,7 @@ export function Sidebar() {
         )}
 
         {/* ── RECIENTES list ── */}
-        <div ref={recentRef} className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto">
           <div className={`flex flex-col gap-[1px] ${collapsed ? "p-[4px]" : "p-[2px_8px_8px]"}`}>
             {collapsed ? (
               recentSessions.slice(0, 4).map((session) => {

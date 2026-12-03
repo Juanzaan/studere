@@ -5,8 +5,6 @@ type PageHeaderProps = {
   description?: ReactNode;
   /** Right-aligned actions (buttons, links). */
   actions?: ReactNode;
-  /** Class added to each animated child, for the page's entrance hook. */
-  itemClassName?: string;
 };
 
 /**
@@ -15,20 +13,20 @@ type PageHeaderProps = {
  * edges of the panels below on every page.
  */
 export const PageHeader = forwardRef<HTMLDivElement, PageHeaderProps>(function PageHeader(
-  { title, description, actions, itemClassName = "" },
+  { title, description, actions },
   ref,
 ) {
   return (
     <div ref={ref} className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3 pt-1">
       <div className="min-w-0">
-        <h1 className={`font-serif text-[28px] font-medium leading-tight tracking-[-0.01em] text-c-text ${itemClassName}`}>
+        <h1 data-enter="lead" className="font-serif text-[28px] font-medium leading-tight tracking-[-0.01em] text-c-text">
           {title}
         </h1>
         {description && (
-          <p className={`mt-1 max-w-[70ch] text-[12px] leading-relaxed text-c-muted ${itemClassName}`}>{description}</p>
+          <p data-enter="support" className="mt-1 max-w-[70ch] text-[12px] leading-relaxed text-c-muted">{description}</p>
         )}
       </div>
-      {actions && <div className={`flex shrink-0 items-center gap-2 ${itemClassName}`}>{actions}</div>}
+      {actions && <div data-enter="support" className="flex shrink-0 items-center gap-2">{actions}</div>}
     </div>
   );
 });

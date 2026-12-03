@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
-import { useFadeInStagger } from "@/src/shared/hooks/useAnimations";
+import { usePageEntrance } from "@/src/shared/hooks/useAnimations";
 import { UsageCard } from "@/components/usage-chip";
 import { seedMockData } from "@/lib/seed-data";
 import {
@@ -68,15 +68,12 @@ function greetingByHour() {
  * - Streak indicator, filterable session records table
  * - Right column: Stude AI prompt card and today's demo quota
  *
- * Only the greeting has an entrance (see useFadeInStagger); the rest renders in place.
+ * Entrance: the shared page choreography (usePageEntrance): greeting, then
+ * the quick actions, then the rest as one block.
  * Listens to {@link SESSIONS_UPDATED_EVENT} and {@link ANALYTICS_UPDATED_EVENT}.
  */
 export function DashboardHome() {
-  const heroRef = useRef<HTMLDivElement>(null);
-  const quickActionsRef = useRef<HTMLDivElement>(null);
-  const statCardsRef = useRef<HTMLDListElement>(null);
-  const filtersRef = useRef<HTMLDivElement>(null);
-  const rightColumnRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   const [sessions, setSessions] = useState<StudySession[]>([]);
   const [quizAttemptsCount, setQuizAttemptsCount] = useState(0);
@@ -87,9 +84,9 @@ export function DashboardHome() {
   const [composerMode, setComposerMode] = useState<ComposerMode | null>(null);
   const [recordFilter, setRecordFilter] = useState<RecordFilter>("recent");
 
-  // Home is opened many times a day: one short entrance for the greeting, the
-  // rest of the page is simply there.
-  useFadeInStagger(heroRef, ".anim-item", { y: 6, stagger: 0.04, duration: 0.25 });
+  // Same entrance as every page: greeting leads, the quick actions follow,
+  // the rest fades in as one block (see usePageEntrance).
+  usePageEntrance(rootRef);
 
   useEffect(() => {
     function syncDashboard() {
@@ -145,14 +142,14 @@ export function DashboardHome() {
   }, [sessions, refreshSessions]);
 
   return (
-    <div className="space-y-4">
+    <div ref={rootRef} className="space-y-4">
       {/* HERO */}
-      <section ref={heroRef} className="space-y-4 pt-1">
+      <section className="space-y-4 pt-1">
         <div>
-          <h1 className="anim-item font-serif text-[28px] font-medium leading-tight tracking-[-0.01em] text-c-text">{greetingByHour()}</h1>
-          <p className="anim-item mt-1 text-[12px] text-c-muted">Convirtamos la clase de hoy en material de estudio.</p>
+          <h1 data-enter="lead" className="font-serif text-[28px] font-medium leading-tight tracking-[-0.01em] text-c-text">{greetingByHour()}</h1>
+          <p data-enter="support" className="mt-1 text-[12px] text-c-muted">Convirtamos la clase de hoy en material de estudio.</p>
         </div>
-        <div ref={quickActionsRef} className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
+        <div data-enter="support" className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
           {QUICK_ACTIONS.map((action) => {
             const Icon = action.icon;
             return (
@@ -183,7 +180,7 @@ export function DashboardHome() {
       {composerMode === "upload" && <SessionComposerCard mode={composerMode} onCreated={refreshSessions} />}
 
       {/* 2-COLUMN GRID */}
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_280px]">
+      <div data-enter="content" className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_280px]">
         {/* LEFT */}
         <div className="space-y-4">
           <section className="rounded-panel border border-c-border bg-c-surface p-4">
@@ -191,16 +188,16 @@ export function DashboardHome() {
               <h2 className="text-[13px] font-semibold text-c-text">Resumen de actividad</h2>
               <Link href="/analytics" className="text-[11px] text-c-muted transition-colors hover:text-c-text">Ver todo</Link>
             </div>
-            <dl ref={statCardsRef} className="mt-3 grid grid-cols-3 gap-2 sm:gap-3">
-              <div className="stat-card min-w-0 rounded-card bg-c-surface-2 p-2.5 card-interactive sm:p-3">
+            <dl className="mt-3 grid grid-cols-3 gap-2 sm:gap-3">
+              <div className="min-w-0 rounded-card bg-c-surface-2 p-2.5 card-interactive sm:p-3">
                 <dt className="truncate text-[10px] text-c-muted">Sesiones</dt>
                 <dd className="m-0 text-[20px] font-semibold tabular-nums text-c-blue">{sessions.length}</dd>
               </div>
-              <div className="stat-card min-w-0 rounded-card bg-c-surface-2 p-2.5 card-interactive sm:p-3">
+              <div className="min-w-0 rounded-card bg-c-surface-2 p-2.5 card-interactive sm:p-3">
                 <dt className="truncate text-[10px] text-c-muted">Flashcards</dt>
                 <dd className="m-0 text-[20px] font-semibold tabular-nums text-c-teal">{flashcardsReviewed}</dd>
               </div>
-              <div className="stat-card min-w-0 rounded-card bg-c-surface-2 p-2.5 card-interactive sm:p-3">
+              <div className="min-w-0 rounded-card bg-c-surface-2 p-2.5 card-interactive sm:p-3">
                 <dt className="truncate text-[10px] text-c-muted">Quizzes</dt>
                 <dd className="m-0 text-[20px] font-semibold tabular-nums text-c-violet">{quizAttemptsCount}</dd>
               </div>
@@ -219,12 +216,12 @@ export function DashboardHome() {
           <section className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-[13px] font-semibold text-c-text">Mis sesiones</h2>
-              <div ref={filtersRef} className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2">
                 {RECORD_FILTERS.map((f) => (
                   <button
                     key={f.key}
                     onClick={() => setRecordFilter(f.key)}
-                    className={`filter-btn rounded-pill px-3 py-1 text-[11px] transition-colors ${
+                    className={`rounded-pill px-3 py-1 text-[11px] transition-colors ${
                       recordFilter === f.key
                         ? "border border-c-blue-border bg-c-blue-soft text-c-blue"
                         : "border border-c-border bg-c-surface text-c-muted hover:bg-c-surface-2"
@@ -247,8 +244,8 @@ export function DashboardHome() {
         </div>
 
         {/* RIGHT */}
-        <div ref={rightColumnRef} className="space-y-4">
-          <section className="right-card rounded-panel border border-c-border bg-c-surface p-4 card-interactive">
+        <div className="space-y-4">
+          <section className="rounded-panel border border-c-border bg-c-surface p-4 card-interactive">
             <div className="inline-flex items-center gap-[5px] rounded-pill border border-c-blue-border bg-c-blue-soft px-2 py-1 text-[10px] text-c-blue">
               <Sparkles className="h-3 w-3" />
               Stude IA
@@ -278,7 +275,7 @@ export function DashboardHome() {
             )}
           </section>
 
-          <UsageCard className="right-card" />
+          <UsageCard />
         </div>
       </div>
     </div>

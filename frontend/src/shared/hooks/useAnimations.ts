@@ -52,6 +52,41 @@ export function prefersReducedMotion(): boolean {
 // ─── Hooks ─────────────────────────────────────────────────────────────────
 
 /**
+ * The one page entrance of the app shell. Children of `rootRef` mark their
+ * role with `data-enter`:
+ *
+ * - `lead`    the page title: 0ms, 220ms, fade + 8px rise
+ * - `support` description and header actions: 40ms, 200ms, fade + 4px rise
+ * - `content` the page body as one block: 60ms, 200ms, fade only
+ *
+ * Rows, cards and filters inside a block never get their own entrance: the
+ * block carries them (one entrance per container, no stagger on lists the
+ * user opens many times a day). The group settles by ~260ms. With reduced
+ * motion everything fades in together, without movement.
+ */
+export function usePageEntrance(rootRef: React.RefObject<Element>) {
+  useGSAP(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const pick = (role: string) => root.querySelectorAll(`[data-enter="${role}"]`);
+    const ease = ANIMATION_CONFIG.ease.out;
+
+    if (prefersReducedMotion()) {
+      const all = root.querySelectorAll("[data-enter]");
+      if (all.length) gsap.fromTo(all, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.15, ease: "none" });
+      return;
+    }
+
+    const lead = pick("lead");
+    const support = pick("support");
+    const content = pick("content");
+    if (lead.length) gsap.fromTo(lead, { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: 0.22, ease });
+    if (support.length) gsap.fromTo(support, { autoAlpha: 0, y: 4 }, { autoAlpha: 1, y: 0, duration: 0.2, delay: 0.04, ease });
+    if (content.length) gsap.fromTo(content, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.2, delay: 0.06, ease });
+  }, { scope: rootRef });
+}
+
+/**
  * Staggered fade-in + slide-up for child elements selected by `selector`.
  * Respects prefers-reduced-motion (no animation) and mobile breakpoints.
  */

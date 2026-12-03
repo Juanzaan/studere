@@ -3,7 +3,7 @@
 import { useMemo, useRef } from "react";
 import Link from "next/link";
 import { ArrowRight, CircleDashed } from "lucide-react";
-import { useFadeInStagger } from "@/src/shared/hooks/useAnimations";
+import { usePageEntrance } from "@/src/shared/hooks/useAnimations";
 import { useStoredSessions } from "@/src/shared/hooks/useStoredSessions";
 import { PageHeader } from "@/src/shared/components/PageHeader";
 
@@ -16,13 +16,11 @@ import { PageHeader } from "@/src/shared/components/PageHeader";
  * points to Integraciones.
  */
 export function UpcomingPage() {
-  const headerRef = useRef<HTMLDivElement>(null);
-  const itemsRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const [stored] = useStoredSessions();
   const sessions = useMemo(() => stored ?? [], [stored]);
 
-  useFadeInStagger(headerRef, ".upcoming-header", { y: 16, stagger: 0.06, duration: 0.5 });
-  useFadeInStagger(itemsRef, ".upcoming-item", { y: 12, stagger: 0.08, duration: 0.4, delay: 0.15 });
+  usePageEntrance(rootRef);
 
 
   const groups = useMemo(
@@ -38,10 +36,8 @@ export function UpcomingPage() {
   const pendingCount = groups.reduce((sum, group) => sum + group.pending.length, 0);
 
   return (
-    <div className="space-y-4">
+    <div ref={rootRef} className="space-y-4">
       <PageHeader
-        ref={headerRef}
-        itemClassName="upcoming-header"
         title="Próximos"
         description={
           pendingCount > 0
@@ -50,18 +46,18 @@ export function UpcomingPage() {
         }
       />
 
-      <div ref={itemsRef} className="space-y-3">
+      <div data-enter="content" className="space-y-3">
         {stored === null ? (
           // Before storage is read: a card the size of one group, not "Nada pendiente".
           <div aria-hidden="true" className="h-[150px] rounded-panel border border-c-border bg-c-surface" />
         ) : groups.length === 0 ? (
-          <div className="upcoming-item rounded-panel border border-dashed border-c-border bg-c-surface p-6 text-center">
+          <div className="rounded-panel border border-dashed border-c-border bg-c-surface p-6 text-center">
             <p className="font-serif text-[18px] font-medium text-c-text">Nada pendiente</p>
             <p className="mt-1 text-[12px] text-c-muted">Cuando generes una sesión, sus tareas de repaso aparecen acá.</p>
           </div>
         ) : (
           groups.map(({ session, pending }) => (
-            <section key={session.id} className="upcoming-item rounded-panel border border-c-border bg-c-surface p-4">
+            <section key={session.id} className="rounded-panel border border-c-border bg-c-surface p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-mono text-[10px] uppercase tracking-[0.08em] text-c-muted">{session.course || "Sin materia"}</p>
@@ -94,7 +90,7 @@ export function UpcomingPage() {
       {/* After the list is known, so it never sits where the list is about to grow. */}
       {stored !== null && (
       <div className="rounded-panel border border-c-border bg-c-surface p-4">
-        <h2 className="text-[13px] font-medium text-c-text">Calendario</h2>
+        <h2 className="text-[13px] font-semibold text-c-text">Calendario</h2>
         <p className="mt-1 text-[12px] leading-relaxed text-c-muted">
           Todavía no se sincroniza con Google Calendar ni Outlook. Podés ver el estado en Integraciones.
         </p>

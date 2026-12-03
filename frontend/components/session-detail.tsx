@@ -112,19 +112,24 @@ export function SessionDetail({ session }: { session: StudySession }) {
     const children = panelContainerRef.current.children;
     if (!children.length) return;
 
-    // Switching panels happens often: keep it short. The one exception is the
-    // first look at a pack that was just generated, which gets a slower reveal
-    // once, section by section.
+    // Switching panels happens many times per session: the new panel fades in
+    // as one block, no movement, no stagger. The one exception is the first
+    // look at a pack that was just generated, revealed once, section by
+    // section, with gaps that shrink so it reads as one wave.
     const fresh = !revealedFresh.current && Date.now() - new Date(session.createdAt).getTime() < 2 * 60_000;
     revealedFresh.current = true;
+    if (!fresh) {
+      gsap.fromTo(children, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.15, ease: ANIMATION_CONFIG.ease.out });
+      return;
+    }
     gsap.fromTo(
       children,
-      { autoAlpha: 0, y: fresh ? 12 : 6 },
+      { autoAlpha: 0, y: 12 },
       {
         autoAlpha: 1,
         y: 0,
-        duration: fresh ? 0.3 : 0.2,
-        stagger: fresh ? 0.07 : 0.02,
+        duration: 0.3,
+        stagger: { each: 0.08, ease: "power2.out" },
         ease: ANIMATION_CONFIG.ease.out,
       },
     );
@@ -133,9 +138,8 @@ export function SessionDetail({ session }: { session: StudySession }) {
   // ── Focus management + scroll reset + a11y announcement ───────────────
   const isFirstPanelRef = useRef(true);
   useEffect(() => {
-    // Reset scroll al tope — instant si el usuario prefiere animaciones reducidas
-    const reducedMotion = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    panelContainerRef.current?.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
+    // Reset scroll to the top. Instant: a smooth scroll would be a second movement on top of the fade.
+    panelContainerRef.current?.scrollTo({ top: 0 });
 
     // Anunciar panel activo via aria-live
     if (liveRegionRef.current) {
