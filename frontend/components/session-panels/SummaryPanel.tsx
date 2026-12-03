@@ -1,6 +1,5 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useState, useMemo } from "react";
 import {
   ChevronDown,
@@ -18,10 +17,7 @@ import {
 import { StudySession } from "@/lib/types";
 import { Highlight } from "@/src/shared/components/Highlight";
 
-const Md = dynamic(() => import("@/components/md-renderer"), {
-  ssr: false,
-  loading: () => <span className="text-[11px] text-c-muted">Cargando…</span>,
-});
+import Md from "@/components/lazy-md";
 
 /**
  * Summary panel — displays the AI-generated Markdown summary and the full

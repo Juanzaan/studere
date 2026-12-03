@@ -131,9 +131,11 @@ export function EChartsQuizPilot({ data }: EChartsQuizPilotProps) {
         {
           type: "line",
           data: data.map((d) => d.porcentaje),
-          smooth: 0.35,
-          smoothMonotone: "x",
-          symbol: "none",
+          // Straight segments with a dot per attempt: a smoothed curve over a few
+          // attempts invents dips and peaks that never happened.
+          smooth: false,
+          symbol: "circle",
+          symbolSize: 6,
           lineStyle: { width: 2.5, color: colors.violet },
           itemStyle: { color: colors.violet },
           areaStyle: {

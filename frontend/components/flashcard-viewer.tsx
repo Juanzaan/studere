@@ -1,16 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import dynamic from "next/dynamic";
 import gsap from "gsap";
 import { ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
 import { Flashcard } from "@/lib/types";
 import { saveFlashcardAttempt } from "@/lib/analytics-storage";
 
-const Md = dynamic(() => import("@/components/md-renderer"), {
-  ssr: false,
-  loading: () => <span className="text-[11px] text-c-muted">…</span>,
-});
+import Md from "@/components/lazy-md";
 
 /**
  * Props for the FlashcardViewer component.

@@ -1,13 +1,9 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { CheckCircle2, Camera, Loader2 } from "lucide-react";
 import { ActionItem, ExerciseFeedback } from "@/lib/types";
 
-const Md = dynamic(() => import("@/components/md-renderer"), {
-  ssr: false,
-  loading: () => <span className="text-[11px] text-c-muted">Cargando…</span>,
-});
+import Md from "@/components/lazy-md";
 
 interface TasksPanelProps {
   tasks: ActionItem[];

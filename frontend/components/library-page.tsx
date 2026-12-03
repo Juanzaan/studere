@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Plus, Search } from "lucide-react";
 import { useFadeInStagger } from "@/src/shared/hooks/useAnimations";
-import { getSessions, patchSession, SESSIONS_UPDATED_EVENT } from "@/lib/storage";
+import { patchSession } from "@/lib/storage";
+import { useStoredSessions } from "@/src/shared/hooks/useStoredSessions";
 import { SessionRecordsTable } from "@/components/session-records-table";
 
 /**
@@ -35,7 +36,8 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
   const filtersRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLDivElement>(null);
 
-  const [sessions, setSessions] = useState<Awaited<ReturnType<typeof getSessions>>>([]);
+  const [stored, reloadSessions] = useStoredSessions();
+  const sessions = stored ?? [];
   const [localQuery, setLocalQuery] = useState(initialQuery);
   const [libFilter, setLibFilter] = useState<LibraryFilter>("all");
 
@@ -43,14 +45,6 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
   useFadeInStagger(filtersRef, ".lib-filter", { y: 8, stagger: 0.04, duration: 0.35, delay: 0.15, ease: "smooth" });
   useFadeInStagger(searchRef, ".lib-search", { y: 8, duration: 0.4, delay: 0.3, ease: "smooth" });
   const query = localQuery.trim().toLowerCase();
-
-  useEffect(() => {
-    // Load on mount (client-only) and keep in sync afterwards
-    function sync() { setSessions(getSessions()); }
-    sync();
-    window.addEventListener(SESSIONS_UPDATED_EVENT, sync);
-    return () => window.removeEventListener(SESSIONS_UPDATED_EVENT, sync);
-  }, []);
 
   // Sync when the URL search param changes while already on this page
   // (App Router does not remount the component on same-route navigation).
@@ -74,7 +68,7 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
     const current = sessions.find((session) => session.id === sessionId);
     if (!current) return;
     patchSession(sessionId, { starred: !current.starred });
-    setSessions(getSessions());
+    reloadSessions();
   }
 
   return (
@@ -119,7 +113,7 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
       </div>
 
       <SessionRecordsTable
-        sessions={filtered}
+        sessions={stored === null ? null : filtered}
         emptyTitle={sessions.length === 0 ? "Sin sesiones todavía" : query ? "Sin resultados" : "Nada por aquí"}
         emptyDescription={
           sessions.length === 0

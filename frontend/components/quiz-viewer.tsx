@@ -1,15 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import dynamic from "next/dynamic";
 import { CheckCircle2, RotateCcw, Trophy, XCircle } from "lucide-react";
 import { QuizItem } from "@/lib/types";
 import { saveQuizAttempt } from "@/lib/analytics-storage";
 
-const Md = dynamic(() => import("@/components/md-renderer"), {
-  ssr: false,
-  loading: () => <span className="text-[11px] text-c-muted">…</span>,
-});
+import Md from "@/components/lazy-md";
 
 const OPTION_LETTERS = ["A", "B", "C", "D"] as const;
 

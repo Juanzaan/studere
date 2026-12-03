@@ -36,8 +36,8 @@ function getInitials(title: string): string {
 
 /** Props for the SessionRecordsTable component. */
 type SessionRecordsTableProps = {
-  /** Sessions to display in the table */
-  sessions: StudySession[];
+  /** Sessions to display; `null` while storage has not been read yet (renders placeholder rows). */
+  sessions: StudySession[] | null;
   /** Title shown when the list is empty */
   emptyTitle: string;
   /** Description shown when the list is empty */
@@ -53,7 +53,7 @@ export const SessionRecordsTable = memo(function SessionRecordsTable({ sessions,
 
   useFadeInStagger(tableRef, '[data-session-row]', { y: 10, stagger: 0.05, duration: 0.4 });
 
-  if (sessions.length === 0) {
+  if (sessions && sessions.length === 0) {
     return (
       <div className="rounded-panel border border-dashed border-c-border bg-c-surface px-8 py-10 text-center">
         {/* TODO: Replace placeholder-empty with Blush SVG when available.
@@ -104,7 +104,8 @@ export const SessionRecordsTable = memo(function SessionRecordsTable({ sessions,
           </tr>
         </thead>
         <tbody>
-          {sessions.map((session, index) => {
+          {sessions === null && <PlaceholderRows />}
+          {(sessions ?? []).map((session, index) => {
             const avatarColor = AVATAR_COLORS[index % 3];
             return (
               <tr
@@ -162,3 +163,33 @@ export const SessionRecordsTable = memo(function SessionRecordsTable({ sessions,
     </div>
   );
 });
+
+/**
+ * Rows shown before storage is read. Same cells, padding and line heights as a
+ * real row, with the text replaced by bars, so the list does not change height
+ * when the sessions arrive.
+ */
+function PlaceholderRows() {
+  return (
+    <>
+      {[0, 1, 2].map((i) => (
+        <tr key={i} aria-hidden="true" className="border-b border-c-border last:border-b-0">
+          <td className="px-4 py-3.5 md:py-3">
+            <div className="flex items-center gap-3">
+              <div className="h-8 w-8 shrink-0 rounded-btn bg-c-surface-2" />
+              <div className="min-w-0 flex-1">
+                <p className="text-[12px]"><span className="inline-block h-[0.8em] w-2/3 rounded bg-c-surface-2 align-middle" /></p>
+                <p className="text-[10px]"><span className="inline-block h-[0.8em] w-1/3 rounded bg-c-surface-2 align-middle" /></p>
+                <p className="mt-0.5 text-[10px] md:hidden"><span className="inline-block h-[0.8em] w-1/4 rounded bg-c-surface-2 align-middle" /></p>
+              </div>
+            </div>
+          </td>
+          <td className="hidden px-4 py-3.5 md:table-cell md:py-3" />
+          <td className="hidden px-4 py-3.5 md:table-cell md:py-3" />
+          <td className="hidden px-4 py-3.5 md:table-cell md:py-3" />
+          <td className="px-4 py-3.5 md:py-3"><div className="ml-auto h-10 w-10 md:h-8 md:w-8" /></td>
+        </tr>
+      ))}
+    </>
+  );
+}

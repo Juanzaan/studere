@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef } from "react";
 import Link from "next/link";
 import { ArrowRight, CircleDashed } from "lucide-react";
 import { useFadeInStagger } from "@/src/shared/hooks/useAnimations";
-import { getSessions, SESSIONS_UPDATED_EVENT } from "@/lib/storage";
-import type { StudySession } from "@/lib/types";
+import { useStoredSessions } from "@/src/shared/hooks/useStoredSessions";
 
 /**
  * Upcoming page: what is still pending, pulled from the action items each
@@ -18,17 +17,12 @@ import type { StudySession } from "@/lib/types";
 export function UpcomingPage() {
   const headerRef = useRef<HTMLDivElement>(null);
   const itemsRef = useRef<HTMLDivElement>(null);
-  const [sessions, setSessions] = useState<StudySession[]>([]);
+  const [stored] = useStoredSessions();
+  const sessions = useMemo(() => stored ?? [], [stored]);
 
   useFadeInStagger(headerRef, ".upcoming-header", { y: 16, stagger: 0.06, duration: 0.5 });
   useFadeInStagger(itemsRef, ".upcoming-item", { y: 12, stagger: 0.08, duration: 0.4, delay: 0.15 });
 
-  useEffect(() => {
-    const sync = () => setSessions(getSessions());
-    sync();
-    window.addEventListener(SESSIONS_UPDATED_EVENT, sync);
-    return () => window.removeEventListener(SESSIONS_UPDATED_EVENT, sync);
-  }, []);
 
   const groups = useMemo(
     () =>
@@ -56,7 +50,10 @@ export function UpcomingPage() {
       </div>
 
       <div ref={itemsRef} className="space-y-3">
-        {groups.length === 0 ? (
+        {stored === null ? (
+          // Before storage is read: a card the size of one group, not "Nada pendiente".
+          <div aria-hidden="true" className="h-[150px] rounded-panel border border-c-border bg-c-surface" />
+        ) : groups.length === 0 ? (
           <div className="upcoming-item rounded-panel border border-dashed border-c-border bg-c-surface p-6 text-center">
             <p className="font-serif text-[18px] font-medium text-c-text">Nada pendiente</p>
             <p className="mt-1 text-[12px] text-c-muted">Cuando generes una sesión, sus tareas de repaso aparecen acá.</p>
@@ -93,6 +90,8 @@ export function UpcomingPage() {
         )}
       </div>
 
+      {/* After the list is known, so it never sits where the list is about to grow. */}
+      {stored !== null && (
       <div className="rounded-panel border border-c-border bg-c-surface p-4">
         <h2 className="text-[13px] font-medium text-c-text">Calendario</h2>
         <p className="mt-1 text-[12px] leading-relaxed text-c-muted">
@@ -115,6 +114,7 @@ export function UpcomingPage() {
           </Link>
         </div>
       </div>
+      )}
     </div>
   );
 }

@@ -1,14 +1,10 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { Brain, ChevronLeft, ChevronRight } from "lucide-react";
 import { Concept } from "@/lib/types";
 import { Highlight } from "@/src/shared/components/Highlight";
 
-const Md = dynamic(() => import("@/components/md-renderer"), {
-  ssr: false,
-  loading: () => <span className="text-[10px] text-c-muted">Cargando…</span>,
-});
+import Md from "@/components/lazy-md";
 
 interface ConceptsSidebarProps {
   concepts: Concept[];

@@ -82,7 +82,9 @@ export function DashboardHome() {
   const [quizAttemptsCount, setQuizAttemptsCount] = useState(0);
   const [flashcardAttemptsCount, setFlashcardAttemptsCount] = useState(0);
   const [flashcardsReviewed, setFlashcardsReviewed] = useState(0);
-  const [composerMode, setComposerMode] = useState<ComposerMode>("upload");
+  // Closed by default so returning students see their classes first; it opens
+  // by itself only when there is nothing yet.
+  const [composerMode, setComposerMode] = useState<ComposerMode | null>(null);
   const [recordFilter, setRecordFilter] = useState<RecordFilter>("recent");
 
   // Home is opened many times a day: one short entrance for the greeting, the
@@ -96,6 +98,7 @@ export function DashboardHome() {
       const flashcardAttempts = getFlashcardAttempts();
 
       setSessions(sessions);
+      if (sessions.length === 0) setComposerMode((mode) => mode ?? "upload");
       setQuizAttemptsCount(quizAttempts.length);
       setFlashcardAttemptsCount(flashcardAttempts.length);
       setFlashcardsReviewed(flashcardAttempts.reduce((sum, attempt) => sum + (attempt.reviewed ?? 0), 0));
@@ -153,9 +156,12 @@ export function DashboardHome() {
             return (
               <button
                 key={action.mode}
-                onClick={() => setComposerMode(action.mode)}
+                onClick={() => setComposerMode((mode) => (mode === action.mode ? null : action.mode))}
+                aria-expanded={composerMode === action.mode}
                 className={`flex cursor-pointer items-center gap-3 rounded-card border p-3 text-left transition-colors hover:border-c-blue-border ${
-                  action.primary ? "border-c-blue-border bg-c-blue-soft" : "border-c-border bg-c-surface-2"
+                  composerMode === action.mode || (composerMode === null && action.primary)
+                    ? "border-c-blue-border bg-c-blue-soft"
+                    : "border-c-border bg-c-surface-2"
                 }`}
               >
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-btn bg-c-surface-2">

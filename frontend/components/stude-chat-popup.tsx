@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import dynamic from "next/dynamic";
 import { useUser, useAuth } from "@clerk/nextjs";
 import { Brain, Copy, GripVertical, Loader2, Minus, X } from "lucide-react";
 import { BRAIN_PROMPT_TEMPLATES, buildBrainReply, createChatMessage } from "@/lib/session-utils";
@@ -10,10 +9,7 @@ import { getSessions } from "@/lib/storage";
 import { ChatMessage, StudySession } from "@/lib/types";
 import { useToastContext } from "@/components/toast-provider";
 
-const Md = dynamic(() => import("@/components/md-renderer"), {
-  ssr: false,
-  loading: () => <span className="text-[11px] text-c-muted">…</span>,
-});
+import Md from "@/components/lazy-md";
 
 /**
  * Props for the StudeChatPopup component.

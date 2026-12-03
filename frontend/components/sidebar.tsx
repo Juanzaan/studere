@@ -17,8 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { useFadeInStagger } from "@/src/shared/hooks/useAnimations";
-import { getSessions, SESSIONS_UPDATED_EVENT } from "@/lib/storage";
-import { StudySession } from "@/lib/types";
+import { useStoredSessions } from "@/src/shared/hooks/useStoredSessions";
 import { useTutorialContext } from "@/lib/tutorial-context";
 import { TutorialTrigger } from "@/components/tutorial-overlay";
 
@@ -67,7 +66,8 @@ export function Sidebar() {
   const pathname = usePathname();
   const navRef = useRef<HTMLElement>(null);
   const recentRef = useRef<HTMLDivElement>(null);
-  const [sessions, setSessions] = useState<StudySession[]>([]);
+  const [stored] = useStoredSessions();
+  const sessions = useMemo(() => stored ?? [], [stored]);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -88,13 +88,6 @@ export function Sidebar() {
     setCollapsed(next);
     try { localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next)); } catch {}
   }
-
-  useEffect(() => {
-    function syncSessions() { setSessions(getSessions()); }
-    syncSessions();
-    window.addEventListener(SESSIONS_UPDATED_EVENT, syncSessions);
-    return () => window.removeEventListener(SESSIONS_UPDATED_EVENT, syncSessions);
-  }, [pathname]);
 
   useEffect(() => {
     function handleEscape(e: KeyboardEvent) {
@@ -219,7 +212,7 @@ export function Sidebar() {
         </nav>
 
         {/* ── RECIENTES label ── */}
-        {!collapsed && recentSessions.length > 0 && (
+        {!collapsed && (
           <p className="shrink-0 px-[10px] pb-[3px] pt-[8px] text-[9px] font-semibold uppercase tracking-widest text-c-muted">
             Recientes
           </p>
@@ -247,7 +240,7 @@ export function Sidebar() {
                   </Link>
                 );
               })
-            ) : recentSessions.length === 0 ? (
+            ) : stored !== null && recentSessions.length === 0 ? (
               <div className="sidebar-recent-item rounded-input border border-dashed border-c-border px-3 py-5 text-center text-[11px] text-c-muted">
                 Sin sesiones todavía
               </div>

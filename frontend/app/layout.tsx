@@ -6,6 +6,9 @@ import "./globals.css";
 
 const fraunces = Fraunces({
   subsets: ["latin"],
+  // The wordmark is italic: without the real italic face the browser draws a
+  // synthetic one and the logo shifts when Fraunces arrives.
+  style: ["normal", "italic"],
   display: "swap",
   variable: "--font-fraunces",
   preload: true,

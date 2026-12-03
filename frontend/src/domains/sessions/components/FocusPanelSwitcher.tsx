@@ -48,9 +48,9 @@ export function FocusPanelSwitcher({ activePanel, onPanelChange }: FocusPanelSwi
             key={panel}
             onClick={() => onPanelChange(panel)}
             aria-pressed={activePanel === panel}
-            className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-blue-border focus-visible:ring-offset-1 ${
+            className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-ring focus-visible:ring-offset-1 ${
               activePanel === panel
-                ? "bg-c-violet-soft text-c-violet"
+                ? "bg-c-blue-soft text-c-blue"
                 : "bg-c-surface-2 text-c-muted hover:bg-c-border"
             }`}
           >
