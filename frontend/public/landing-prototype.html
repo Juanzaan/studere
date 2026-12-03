@@ -73,6 +73,7 @@
     color:var(--ink-soft); text-decoration:none; font-size:14px; white-space:nowrap;
   }
   #nav .navlinks > a:not(.btn):hover{ color:var(--ink); }
+  #nav .navlinks > a.btn-primary{ color:var(--bg); }
   #nav .nav-toggle{
     display:none;
     background:none; border:1px solid var(--border-strong);
@@ -102,7 +103,7 @@
   @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
   h1{font-family:'Fraunces', serif; font-weight:500; font-size:clamp(34px,4.2vw,50px); line-height:1.08; margin:0 0 20px; letter-spacing:-.01em;}
   .mark{position:relative; font-style:italic; font-weight:600; white-space:nowrap; color:var(--bg);}
-  .mark::before{content:""; position:absolute; left:-5px; right:-5px; bottom:.05em; height:.5em; background:var(--marker); transform:skew(-8deg) rotate(-1deg); z-index:-1;}
+  .mark::before{content:""; position:absolute; left:-5px; right:-5px; top:.14em; bottom:.02em; background:var(--marker); transform:skew(-8deg) rotate(-1deg); z-index:-1;}
   .sub{font-size:17px; line-height:1.6; color:var(--ink-soft); max-width:440px; margin:0 0 30px;}
   .cta-row{display:flex; gap:14px; flex-wrap:wrap; margin-bottom:24px;}
   .proof{font-family:'Space Mono', monospace; font-size:11.5px; color:var(--ink-soft); letter-spacing:.02em;}
@@ -1053,11 +1054,11 @@
   <section id="demo" class="preview">
     <div class="section-head"><div class="section-eyebrow">EN VIVO</div><h2>Una grabación, cinco materiales</h2></div>
     <div class="tabbar" role="tablist">
-      <button class="tab active" data-tab="resumen">Resumen</button>
-      <button class="tab" data-tab="flash">Flashcards</button>
-      <button class="tab" data-tab="mapa">Mapa mental</button>
-      <button class="tab" data-tab="quiz">Quiz</button>
-      <button class="tab" data-tab="chat">Tutor</button>
+      <button class="tab active" role="tab" aria-selected="true" data-tab="resumen">Resumen</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="flash">Flashcards</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="mapa">Mapa mental</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="quiz">Quiz</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="chat">Tutor</button>
     </div>
     <div class="panel-frame" id="panelFrame">
 
@@ -2556,8 +2557,9 @@ var fillers = Array.prototype.slice.call(txStream.querySelectorAll('.f'));
 
   tabs.forEach(function(tab){
     tab.addEventListener('click', function(){
-      tabs.forEach(function(t){ t.classList.remove('active'); });
+      tabs.forEach(function(t){ t.classList.remove('active'); t.setAttribute('aria-selected','false'); });
       tab.classList.add('active');
+      tab.setAttribute('aria-selected','true');
       panels.forEach(function(p){ p.classList.remove('show'); p.style.display = 'none'; });
       var target = document.querySelector('.panel[data-panel="' + tab.dataset.tab + '"]');
       if(!target) return;

@@ -21,6 +21,9 @@ All notable changes to the Studere project will be documented in this file.
 
 ### Fixed
 - **`parseModelJson` on arrays:** a reply that is a JSON array of objects was parsed as its first object; the outermost bracket that opens first now wins.
+- **Landing: hero highlight.** The marker band behind "los apuntes" (and the highlighted terms in the demo summary) covered only the lower half of the glyphs, so the dark text was half invisible on the dark background; it now spans the full x-height.
+- **Landing: nav CTA contrast.** `#nav .navlinks > a` overrode the primary button's text color, leaving pale text on yellow.
+- **Landing: demo tabs** expose `role="tab"` / `aria-selected` and keep it in sync on click.
 
 ### Earlier unreleased
 
