@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Plus, Search } from "lucide-react";
 import { useFadeInStagger } from "@/src/shared/hooks/useAnimations";
 import { patchSession } from "@/lib/storage";
@@ -37,6 +38,7 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
   const filtersRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLDivElement>(null);
 
+  const router = useRouter();
   const [stored, reloadSessions] = useStoredSessions();
   const sessions = stored ?? [];
   const [localQuery, setLocalQuery] = useState(initialQuery);
@@ -127,6 +129,7 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
             ? "Todas tus sesiones de estudio aparecen acá. Creá una desde Inicio para empezar."
             : "Probá con otra búsqueda o filtro."
         }
+        emptyAction={sessions.length === 0 ? { label: "Crear una sesión", onClick: () => router.push("/dashboard") } : undefined}
         onToggleStar={toggleStar}
       />
     </div>

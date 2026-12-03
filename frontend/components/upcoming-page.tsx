@@ -62,9 +62,9 @@ export function UpcomingPage() {
         ) : (
           groups.map(({ session, pending }) => (
             <section key={session.id} className="upcoming-item rounded-panel border border-c-border bg-c-surface p-4">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-c-muted">{session.course || "Sin materia"}</p>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-mono text-[10px] uppercase tracking-[0.08em] text-c-muted">{session.course || "Sin materia"}</p>
                   <h2 className="mt-1 truncate text-[14px] font-semibold text-c-text">{session.title}</h2>
                 </div>
                 <Link

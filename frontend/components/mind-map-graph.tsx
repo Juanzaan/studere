@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { Maximize2, Minimize2, X } from "lucide-react";
 import type { EChartsOption } from "echarts";
@@ -207,7 +207,8 @@ export interface MindMapGraphProps {
  * Theme-aware: colour variables are re-read when `dark`/`light` class toggles.
  */
 export function MindMapGraph({ mindMap, keyConcepts = [] }: MindMapGraphProps) {
-  const chartRef = useRef<any>(null);
+  // next/dynamic does not forward refs, so the instance comes from onChartReady.
+  const [chart, setChart] = useState<{ resize: () => void } | null>(null);
   const [colors, setColors] = useState<ChartColors>(readColors);
   const [fullscreen, setFullscreen] = useState(false);
   const [clickedNodeName, setClickedNodeName] = useState<string | null>(null);
@@ -248,13 +249,12 @@ export function MindMapGraph({ mindMap, keyConcepts = [] }: MindMapGraphProps) {
 
   // ResizeObserver to keep chart size in sync with container
   useEffect(() => {
-    const el = chartRef.current?.getEchartsInstance();
-    if (!el) return;
-    const ro = new ResizeObserver(() => el.resize());
+    if (!chart) return;
+    const ro = new ResizeObserver(() => chart.resize());
     const target = document.getElementById("mindmap-container");
     if (target) ro.observe(target);
     return () => ro.disconnect();
-  }, []);
+  }, [chart]);
 
   // ── ECharts options (memoized) ─────────────────────────────────
   const option: EChartsOption = useMemo(
@@ -288,11 +288,13 @@ export function MindMapGraph({ mindMap, keyConcepts = [] }: MindMapGraphProps) {
           layout: "force",
           center: ["50%", "50%"],
           force: {
-            repulsion: 600,
-            edgeLength: [80, 200],
+            // Tighter than the default spread, so every node and its label
+            // stays inside the frame at the first paint.
+            repulsion: 320,
+            edgeLength: [60, 140],
             layoutAnimation: false,
             friction: 0.65,
-            gravity: 0.1,
+            gravity: 0.22,
           },
           roam: true,
           draggable: false,
@@ -354,7 +356,7 @@ export function MindMapGraph({ mindMap, keyConcepts = [] }: MindMapGraphProps) {
       className={
         fullscreen
           ? "fixed inset-0 z-50 flex flex-col bg-c-bg"
-          : "relative flex flex-col h-[450px] w-full overflow-hidden rounded-panel border border-c-border bg-c-surface"
+          : "relative flex h-[max(420px,calc(100dvh-340px))] w-full flex-col overflow-hidden rounded-panel border border-c-border bg-c-surface"
       }
     >
       {/* Click info bar */}
@@ -382,7 +384,7 @@ export function MindMapGraph({ mindMap, keyConcepts = [] }: MindMapGraphProps) {
       {/* ECharts graph */}
       <div className="flex-1 min-h-0">
         <ReactECharts
-          ref={chartRef}
+          onChartReady={setChart}
           option={option}
           style={{ height: "100%", width: "100%" }}
           onEvents={onEvents}

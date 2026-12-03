@@ -81,7 +81,7 @@ export function QuizViewer({ quiz, sessionId, onQuizComplete }: QuizViewerProps)
   return (
     <div className="space-y-4">
       {/* ── Progress bar ── */}
-      <div className="rounded-panel border border-c-border bg-c-surface px-4 py-3">
+      <div>
         <div className="flex items-center justify-between">
           <p className="text-[11px] font-medium text-c-muted">
             {totalAnswered} / {quiz.length} respondidas

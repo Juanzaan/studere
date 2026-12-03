@@ -141,22 +141,22 @@ export function AnalyticsDashboard() {
       />
 
       <dl ref={statCardsRef} className="grid gap-4 grid-cols-2 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="analytics-stat rounded-panel border border-c-border bg-c-surface p-4 card-interactive flex flex-col justify-between">
+        <div className="analytics-stat rounded-panel border border-c-border bg-c-surface p-4 card-interactive flex flex-col gap-1">
           <dt className="text-[11px] text-c-muted">Sesiones</dt>
-          <dd className="m-0 text-[20px] font-semibold text-c-text">{totalSessions}</dd>
+          <dd className="m-0 text-[20px] font-semibold tabular-nums text-c-text">{totalSessions}</dd>
         </div>
-        <div className="analytics-stat rounded-panel border border-c-border bg-c-surface p-4 card-interactive flex flex-col justify-between">
+        <div className="analytics-stat rounded-panel border border-c-border bg-c-surface p-4 card-interactive flex flex-col gap-1">
           <dt className="text-[11px] text-c-muted">Tiempo</dt>
-          <dd className="m-0 text-[20px] font-semibold text-c-text">{totalMinutes} min</dd>
+          <dd className="m-0 text-[20px] font-semibold tabular-nums text-c-text">{totalMinutes} min</dd>
         </div>
-        <div className="analytics-stat rounded-panel border border-c-border bg-c-surface p-4 card-interactive flex flex-col justify-between">
+        <div className="analytics-stat rounded-panel border border-c-border bg-c-surface p-4 card-interactive flex flex-col gap-1">
           <dt className="text-[11px] text-c-muted">Quiz</dt>
-          <dd className="m-0 text-[20px] font-semibold text-c-text">{avgQuizScore}%</dd>
+          <dd className="m-0 text-[20px] font-semibold tabular-nums text-c-text">{quizAttempts.length > 0 ? `${avgQuizScore}%` : "—"}</dd>
         </div>
-        <div className="analytics-stat rounded-panel border border-c-border bg-c-surface p-4 card-interactive flex flex-col justify-between">
+        <div className="analytics-stat rounded-panel border border-c-border bg-c-surface p-4 card-interactive flex flex-col gap-1">
           <dt className="text-[11px] text-c-muted">Cards</dt>
-          <dd className="m-0 text-[20px] font-semibold text-c-text">{totalReviews}</dd>
-          <p className="text-[9px] text-c-muted leading-tight">{totalWords.toLocaleString()} palabras</p>
+          <dd className="m-0 text-[20px] font-semibold tabular-nums text-c-text">{totalReviews}</dd>
+          <p className="text-[9px] text-c-muted leading-tight">{totalWords.toLocaleString("es-AR")} palabras</p>
         </div>
       </dl>
 
