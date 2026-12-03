@@ -94,7 +94,7 @@ export function SessionHeader({
           <div className="flex items-center gap-2">
             <button
               onClick={onDeleteConfirm}
-              className="flex items-center gap-1.5 rounded-btn bg-red-600 px-3 py-1.5 text-[11px] font-medium text-white transition hover:bg-red-700 focus-visible:outline-none"
+              className="flex items-center gap-1.5 rounded-btn bg-c-red px-3 py-1.5 text-[11px] font-medium text-c-surface transition hover:opacity-90"
             >
               Confirmar
             </button>

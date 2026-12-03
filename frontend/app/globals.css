@@ -23,7 +23,7 @@
   --c-text: #1f1a15;
   --c-muted: #6e6357;
   --c-border: #e1d7c7;
-  --c-ring: #b5821c;
+  --c-ring: #9a6b10; /* 3.8:1 or better on every light surface (focus needs 3:1) */
 
   --c-blue: #2c261f;
   --c-on-blue: #fbf8f2;

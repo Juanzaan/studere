@@ -84,25 +84,25 @@ export function Toast({ id, type, title, message, duration = 5000, onClose }: To
     success: {
       icon: CheckCircle2,
       iconColor: "text-c-teal",
-      leftBorder: "border-l-2 border-c-teal",
+      leftBorder: "border-c-teal-border",
       progress: "bg-c-teal",
     },
     error: {
       icon: AlertCircle,
       iconColor: "text-c-red",
-      leftBorder: "border-l-2 border-c-red",
+      leftBorder: "border-c-red-border",
       progress: "bg-c-red",
     },
     warning: {
       icon: AlertTriangle,
       iconColor: "text-c-amber",
-      leftBorder: "border-l-2 border-c-amber",
+      leftBorder: "border-c-amber-border",
       progress: "bg-c-amber",
     },
     info: {
       icon: Info,
       iconColor: "text-c-blue",
-      leftBorder: "border-l-2 border-c-blue",
+      leftBorder: "border-c-blue-border",
       progress: "bg-c-blue",
     },
   };
@@ -112,7 +112,7 @@ export function Toast({ id, type, title, message, duration = 5000, onClose }: To
   return (
     <div
       ref={toastRef}
-      className={`pointer-events-auto relative w-full max-w-sm overflow-hidden rounded-panel border border-c-border bg-c-surface shadow-card ${leftBorder}`}
+      className={`pointer-events-auto relative w-full max-w-sm overflow-hidden rounded-panel border bg-c-surface shadow-card ${leftBorder}`}
     >
       <div className="p-[12px]">
         <div className="flex items-start gap-[10px]">

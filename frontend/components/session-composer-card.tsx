@@ -288,17 +288,14 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
       ) : (
       <>
       {isCreating && (
-        <div className="absolute inset-0 rounded-panel bg-c-bg backdrop-blur-[1px] z-10 flex items-center justify-center cursor-not-allowed" />
+        <div className="absolute inset-0 z-10 cursor-not-allowed rounded-panel" aria-hidden="true" />
       )}
       <div className={`flex items-start gap-3 ${isCreating ? "opacity-50" : ""}`}>
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-btn border border-c-blue-border bg-c-blue-soft text-c-blue">
           <ModeIcon className="h-4 w-4" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="inline-flex items-center rounded-btn border border-c-blue-border bg-c-blue-soft px-3 py-1 text-[11px] font-medium text-c-blue">
-            {modeConfig.label}
-          </div>
-          <h2 className="mt-2 font-serif text-[20px] font-medium text-c-text">Crear nueva sesión de estudio</h2>
+          <h2 className="font-serif text-[20px] font-medium text-c-text">Crear nueva sesión de estudio</h2>
           <p className="mt-1 max-w-2xl text-[12px] text-c-muted">{modeConfig.hint}</p>
         </div>
       </div>
@@ -306,7 +303,7 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
       <form onSubmit={handleSubmit} className="mt-6 space-y-4">
         <div className="grid gap-4 lg:grid-cols-2">
           <label className="space-y-1.5">
-            <span className="text-[10px] font-medium uppercase tracking-wide text-c-muted">Título de la sesión</span>
+            <span className="block text-[10px] font-medium uppercase tracking-wide text-c-muted">Título de la sesión</span>
             <input
               value={title}
               onChange={(event) => setTitle(event.target.value)}
@@ -316,7 +313,7 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
             />
           </label>
           <label className="space-y-1.5">
-            <span className="text-[10px] font-medium uppercase tracking-wide text-c-muted">Materia / curso</span>
+            <span className="block text-[10px] font-medium uppercase tracking-wide text-c-muted">Materia / curso</span>
             <input
               value={course}
               onChange={(event) => setCourse(event.target.value)}
@@ -329,7 +326,7 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
 
         {(mode === "url" || mode === "online") && (
           <label className="space-y-1.5">
-            <span className="text-[10px] font-medium uppercase tracking-wide text-c-muted">URL de origen</span>
+            <span className="block text-[10px] font-medium uppercase tracking-wide text-c-muted">URL de origen</span>
             <input
               value={sourceUrl}
               onChange={(event) => setSourceUrl(event.target.value)}
@@ -341,7 +338,7 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
         )}
 
         <div className={`space-y-2 ${isCreating ? "pointer-events-none opacity-50" : ""}`}>
-          <span className="text-[10px] font-medium uppercase tracking-wide text-c-muted">Archivo base</span>
+          <span className="block text-[10px] font-medium uppercase tracking-wide text-c-muted">Archivo base</span>
           <label
             className={`block cursor-pointer overflow-hidden rounded-input border border-dashed p-5 transition ${
               file ? "border-c-blue-border bg-c-blue-soft" : "border-c-border bg-c-surface-2 hover:border-c-blue-border"
@@ -428,8 +425,8 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
           )}
         </div>
 
-        <label className="space-y-2">
-          <span className="text-[10px] font-medium uppercase tracking-wide text-c-muted">Notas o transcripción</span>
+        <label className="block space-y-2">
+          <span className="block text-[10px] font-medium uppercase tracking-wide text-c-muted">Notas o transcripción</span>
           <textarea
             value={notes}
             onChange={(event) => setNotes(event.target.value)}

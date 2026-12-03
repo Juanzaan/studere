@@ -163,7 +163,7 @@ export function AudioRecorderWidget() {
       <div className="flex items-center gap-3">
         <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${
           state === "recording"
-            ? "animate-pulse bg-c-red text-white"
+            ? "animate-pulse bg-c-red text-c-surface"
             : "border border-c-blue-border bg-c-blue-soft text-c-blue"
         }`}>
           {state === "recording" ? <Mic className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
@@ -188,7 +188,7 @@ export function AudioRecorderWidget() {
       {state === "idle" && (
         <div className="mt-4">
           <label className="block max-w-sm space-y-1">
-            <span className="text-[10px] font-medium uppercase tracking-wide text-c-muted">Materia / curso (opcional)</span>
+            <span className="block text-[10px] font-medium uppercase tracking-wide text-c-muted">Materia / curso (opcional)</span>
             <input
               value={course}
               onChange={(e) => setCourse(e.target.value)}
@@ -203,7 +203,7 @@ export function AudioRecorderWidget() {
         {state === "idle" && (
           <button
             onClick={startRecording}
-            className="inline-flex h-9 items-center gap-2 rounded-full bg-c-red px-4 text-[12px] font-medium text-white transition hover:opacity-90"
+            className="inline-flex h-9 items-center gap-2 rounded-full bg-c-red px-4 text-[12px] font-medium text-c-surface transition hover:opacity-90"
           >
             <Mic className="h-4 w-4" />
             Iniciar grabación

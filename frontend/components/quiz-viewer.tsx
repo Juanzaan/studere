@@ -160,9 +160,9 @@ export function QuizViewer({ quiz, sessionId, onQuizComplete }: QuizViewerProps)
                     >
                       <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-btn text-[11px] font-bold transition-colors duration-200 ease-out-strong ${
                         answered && isCorrectOption
-                          ? "bg-c-teal text-white"
+                          ? "bg-c-teal text-c-surface"
                           : answered && isChosen && !isCorrectOption
-                          ? "bg-c-red text-white"
+                          ? "bg-c-red text-c-surface"
                           : "border border-c-border bg-c-surface text-c-muted"
                       }`}>
                         {answered && isCorrectOption ? <CheckCircle2 className="h-3.5 w-3.5" /> : answered && isChosen ? <XCircle className="h-3.5 w-3.5" /> : OPTION_LETTERS[oi]}
