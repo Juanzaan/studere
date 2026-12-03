@@ -13,7 +13,7 @@ gsap.registerPlugin(useGSAP);
  *
  * Features:
  * - Overlay backdrop with blur and click-to-dismiss
- * - Scale-bounce entrance animation (0.8→1) via {@link useScaleBounce}
+ * - Scale entrance (0.96→1, 200ms ease-out) via {@link useScaleBounce}
  * - Shrink-out exit animation on confirm or cancel
  * - 3 variants: danger (red), warning (blue), info (blue)
  *
@@ -62,7 +62,7 @@ export function ConfirmationDialog({
   const overlayRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
-  useScaleBounce(dialogRef, { fromScale: 0.8, duration: 0.3 });
+  useScaleBounce(dialogRef, { fromScale: 0.96, duration: 0.2 });
 
   useGSAP(() => {
     if (!isOpen) return;
@@ -75,40 +75,13 @@ export function ConfirmationDialog({
 
   }, { dependencies: [isOpen], scope: overlayRef });
 
-  const handleClose = () => {
-    const tl = gsap.timeline();
-    
-    tl.to(dialogRef.current, {
-      scale: 0.8,
-      opacity: 0,
-      y: 20,
-      duration: 0.2,
-      ease: "power2.in"
-    })
-    .to(overlayRef.current, {
-      opacity: 0,
-      duration: 0.2,
-      ease: "power2.in",
-      onComplete: onCancel
-    }, "-=0.1");
+  // The action runs first; the exit is only a quick fade so nothing waits on it.
+  const exit = (then: () => void) => {
+    then();
+    gsap.to([dialogRef.current, overlayRef.current], { opacity: 0, duration: 0.15, ease: "cubic-bezier(0.23, 1, 0.32, 1)" });
   };
-
-  const handleConfirm = () => {
-    const tl = gsap.timeline();
-    
-    tl.to(dialogRef.current, {
-      scale: 0.8,
-      opacity: 0,
-      duration: 0.2,
-      ease: "power2.in"
-    })
-    .to(overlayRef.current, {
-      opacity: 0,
-      duration: 0.2,
-      ease: "power2.in",
-      onComplete: onConfirm
-    }, "-=0.1");
-  };
+  const handleClose = () => exit(onCancel);
+  const handleConfirm = () => exit(onConfirm);
 
   if (!isOpen) return null;
 

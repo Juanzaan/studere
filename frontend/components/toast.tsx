@@ -43,7 +43,7 @@ export function Toast({ id, type, title, message, duration = 5000, onClose }: To
   const toastRef = useRef<HTMLDivElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
 
-  useSlideIn(toastRef, 'right', { distance: 400, duration: 0.5 });
+  useSlideIn(toastRef, 'right', { distance: 400, duration: 0.4 });
 
   // Progress bar and auto-close
   useGSAP(() => {

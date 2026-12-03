@@ -8,7 +8,7 @@ const NotFoundScene = dynamic(
     ssr: false,
     loading: () => (
       <div className="flex min-h-screen items-center justify-center bg-black">
-        <div className="text-white text-6xl font-bold animate-pulse">404</div>
+        <div className="text-white text-6xl font-bold">404</div>
       </div>
     ),
   }

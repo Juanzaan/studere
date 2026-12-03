@@ -359,8 +359,8 @@ export function PomodoroTimer({ onExit }: PomodoroTimerProps) {
       {/* Progress bar */}
       <div className={`h-0.5 w-full ${colors.track}`}>
         <div
-          className={`h-0.5 transition-all duration-1000 ease-linear ${colors.bar}`}
-          style={{ width: `${progress}%` }}
+          className={`h-0.5 w-full origin-left transition-transform duration-1000 ease-linear ${colors.bar}`}
+          style={{ transform: `scaleX(${progress / 100})` }}
         />
       </div>
     </div>

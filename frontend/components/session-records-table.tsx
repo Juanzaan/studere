@@ -144,11 +144,11 @@ export const SessionRecordsTable = memo(function SessionRecordsTable({ sessions,
                     onClick={(e) => {
                       const btn = e.currentTarget.querySelector(".star-icon");
                       if (btn && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-                        gsap.fromTo(btn, { scale: 1 }, { scale: 1.35, duration: 0.15, ease: "back.out(2)", yoyo: true, repeat: 1 });
+                        gsap.fromTo(btn, { scale: 1 }, { scale: 1.15, duration: 0.1, ease: "power1.out", yoyo: true, repeat: 1 });
                       }
                       onToggleStar?.(session.id);
                     }}
-                    className="ml-auto flex h-10 w-10 items-center justify-center rounded-btn transition-colors hover:scale-110 focus-visible:outline-none active:scale-95 md:h-8 md:w-8"
+                    className="ml-auto flex h-10 w-10 items-center justify-center rounded-btn transition-transform duration-150 ease-out-strong focus-visible:outline-none active:scale-[0.97] md:h-8 md:w-8"
                     aria-label={session.starred ? "Quitar de destacados" : "Destacar sesión"}
                   >
                     <Star className={`star-icon h-[14px] w-[14px] transition-colors ${session.starred ? "fill-current text-c-amber" : "text-c-muted opacity-30 group-hover:opacity-60"}`} />

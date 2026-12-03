@@ -33,7 +33,7 @@ const AnalyticsCharts = dynamic(
  * Shows stat cards (sessions, time, quiz score, flashcards reviewed) and
  * up to 5 Recharts charts via the lazily-loaded {@link AnalyticsCharts}.
  *
- * All entry animations use {@link useFadeInStagger} with scale+fade+ease-smooth.
+ * Entry animations use {@link useFadeInStagger} (capped at 250ms, fade + 8px rise).
  *
  * Adapted for mobile: charts stack vertically, grid collapses to single column.
  */

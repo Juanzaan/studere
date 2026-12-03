@@ -61,7 +61,7 @@ const config: Config = {
       },
       transitionTimingFunction: {
         "studere": "cubic-bezier(0.22, 1, 0.36, 1)",
-        "studere-bounce": "cubic-bezier(0.34, 1.56, 0.64, 1)",
+        "out-strong": "cubic-bezier(0.23, 1, 0.32, 1)",
       },
       keyframes: {
         "fade-in": {

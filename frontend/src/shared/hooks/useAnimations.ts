@@ -11,10 +11,12 @@ gsap.registerPlugin(useGSAP);
 export const ANIMATION_CONFIG = {
   duration: { fast: 0.2, normal: 0.35, slow: 0.5, stagger: 0.06 },
   ease: {
-    out: "power2.out",
+    out: "cubic-bezier(0.23, 1, 0.32, 1)",
     inOut: "power2.inOut",
-    bounce: "back.out(1.7)",
-    smooth: "cubic-bezier(0.22, 1, 0.36, 1)",
+    /** Kept as a name for existing callers; the app is crisp, so it no longer overshoots. */
+    bounce: "cubic-bezier(0.23, 1, 0.32, 1)",
+    smooth: "cubic-bezier(0.23, 1, 0.32, 1)",
+    inOutStrong: "cubic-bezier(0.77, 0, 0.175, 1)",
   },
   distance: { y: 16, x: 12, slide: 400 },
   /** On narrow viewports (<768px) distances and durations are reduced */
@@ -74,17 +76,20 @@ export function useFadeInStagger(
     const elements = containerRef.current?.querySelectorAll(selector);
     if (!elements?.length) return;
 
-    const y = options.y ?? cfg(isMobile, ANIMATION_CONFIG.distance.y, ANIMATION_CONFIG.mobile.distance.y);
+    // Page entrances run on every navigation, so callers' values are capped:
+    // short travel, no scale, at most 250ms each and the whole group settled
+    // within ~400ms. Larger numbers made every page feel slow to load.
+    const y = Math.min(options.y ?? cfg(isMobile, ANIMATION_CONFIG.distance.y, ANIMATION_CONFIG.mobile.distance.y), 8);
+    const stagger = Math.min(options.stagger ?? ANIMATION_CONFIG.duration.stagger, 0.04, 0.15 / Math.max(elements.length - 1, 1));
     gsap.fromTo(
       elements,
-      { autoAlpha: 0, y, scale: options.scale ?? 1 },
+      { autoAlpha: 0, y },
       {
         autoAlpha: 1,
         y: 0,
-        scale: 1,
-        duration: options.duration ?? cfg(isMobile, ANIMATION_CONFIG.duration.normal, ANIMATION_CONFIG.mobile.duration.normal),
-        stagger: options.stagger ?? cfg(isMobile, ANIMATION_CONFIG.duration.stagger, ANIMATION_CONFIG.mobile.duration.stagger),
-        delay: options.delay ?? 0,
+        duration: Math.min(options.duration ?? 0.25, 0.25),
+        stagger,
+        delay: Math.min(options.delay ?? 0, 0.1),
         ease: ANIMATION_CONFIG.ease[options.ease as keyof typeof ANIMATION_CONFIG.ease] ?? options.ease ?? ANIMATION_CONFIG.ease.out,
       },
     );
@@ -104,13 +109,13 @@ export function useScaleBounce(
     if (prefersReducedMotion() || !ref.current) return;
     gsap.fromTo(
       ref.current,
-      { scale: options.fromScale ?? 0.8, autoAlpha: 0 },
+      { scale: Math.max(options.fromScale ?? 0.96, 0.9), autoAlpha: 0 },
       {
         scale: 1,
         autoAlpha: 1,
-        duration: options.duration ?? cfg(isMobile, ANIMATION_CONFIG.duration.normal, ANIMATION_CONFIG.mobile.duration.normal),
+        duration: Math.min(options.duration ?? 0.2, 0.3),
         delay: options.delay ?? 0,
-        ease: ANIMATION_CONFIG.ease.bounce,
+        ease: ANIMATION_CONFIG.ease.out,
       },
     );
   }, { scope: ref });

@@ -31,8 +31,8 @@ export function EmptyState({
   const containerRef = useRef<HTMLDivElement>(null);
   const iconRef = useRef<HTMLDivElement>(null);
 
-  useFadeInStagger(containerRef, '.anim-text', { y: 10, stagger: 0.1, duration: 0.5 });
-  useScaleBounce(iconRef, { fromScale: 0, duration: 0.8 });
+  useFadeInStagger(containerRef, '.anim-text', { y: 8, stagger: 0.05, duration: 0.25 });
+  useScaleBounce(iconRef, { fromScale: 0.95, duration: 0.25 });
 
   return (
     <div

@@ -105,41 +105,37 @@ export function FlashcardViewer({ flashcards, sessionId, onReviewComplete, onGen
 
   const progress = Math.round(((maxReached + 1) / total) * 100);
 
+  const flipTl = useRef<gsap.core.Timeline | null>(null);
   const handleFlip = () => {
     if (!cardRef.current) { setFlipped((f) => !f); return; }
-    gsap.to(cardRef.current, {
-      rotateY: 90, scale: 0.95, opacity: 0.5, duration: 0.2, ease: "power2.in",
-      onComplete: () => {
-        setFlipped((f) => !f);
-        gsap.fromTo(cardRef.current,
-          { rotateY: -90, scale: 0.95, opacity: 0.5 },
-          { rotateY: 0, scale: 1, opacity: 1, duration: 0.2, ease: "power2.out" }
-        );
-      },
-    });
+    // A second click before the card is edge-on reverses the first flip
+    // (two clicks = back where you started); after it, a new flip starts.
+    const running = flipTl.current;
+    if (running?.isActive() && running.progress() < 0.4) { running.reverse(); flipTl.current = null; return; }
+    running?.progress(1);
+    flipTl.current = gsap.timeline()
+      .to(cardRef.current, { rotateY: 90, duration: 0.12, ease: "power1.out" })
+      .call(() => setFlipped((f) => !f))
+      .fromTo(cardRef.current, { rotateY: -90 }, { rotateY: 0, duration: 0.18, ease: "cubic-bezier(0.23, 1, 0.32, 1)", immediateRender: false });
   };
 
   const handleNext = () => {
     if (!cardRef.current) { next(); return; }
-    gsap.to(cardRef.current, {
-      x: -30, opacity: 0, duration: 0.15, ease: "power2.in",
-      onComplete: () => { next(); gsap.fromTo(cardRef.current, { x: 30, opacity: 0 }, { x: 0, opacity: 1, duration: 0.15, ease: "power2.out" }); }
-    });
+    next();
+    gsap.fromTo(cardRef.current, { x: 12, opacity: 0, rotateY: 0 }, { x: 0, opacity: 1, duration: 0.15, ease: "cubic-bezier(0.23, 1, 0.32, 1)", overwrite: true });
   };
 
   const handlePrev = () => {
     if (!cardRef.current) { prev(); return; }
-    gsap.to(cardRef.current, {
-      x: 30, opacity: 0, duration: 0.15, ease: "power2.in",
-      onComplete: () => { prev(); gsap.fromTo(cardRef.current, { x: -30, opacity: 0 }, { x: 0, opacity: 1, duration: 0.15, ease: "power2.out" }); }
-    });
+    prev();
+    gsap.fromTo(cardRef.current, { x: -12, opacity: 0, rotateY: 0 }, { x: 0, opacity: 1, duration: 0.15, ease: "cubic-bezier(0.23, 1, 0.32, 1)", overwrite: true });
   };
 
   useEffect(() => {
     if (cardRef.current) {
       gsap.fromTo(cardRef.current,
-        { y: 20, opacity: 0, scale: 0.97 },
-        { y: 0, opacity: 1, scale: 1, duration: 0.4, ease: "power2.out" }
+        { y: 8, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.25, ease: "cubic-bezier(0.23, 1, 0.32, 1)" }
       );
     }
   }, []);
@@ -153,7 +149,7 @@ export function FlashcardViewer({ flashcards, sessionId, onReviewComplete, onGen
           <span>{progress}%</span>
         </div>
         <div className="mt-1.5 h-[3px] w-full overflow-hidden rounded-full bg-c-surface-2" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="Progreso de flashcards">
-          <div className="h-full rounded-full bg-c-blue transition-all duration-300" style={{ width: `${progress}%` }} />
+          <div className="h-full origin-left rounded-full bg-c-blue transition-transform duration-200 ease-out-strong" style={{ transform: `scaleX(${progress / 100})` }} />
         </div>
       </div>
 
@@ -173,7 +169,7 @@ export function FlashcardViewer({ flashcards, sessionId, onReviewComplete, onGen
         >
           <div
             ref={cardRef}
-            className="relative min-h-[280px] w-full rounded-panel border border-c-border bg-c-surface-2 p-8 flex flex-col items-center justify-center transition-all hover:border-c-blue-border hover:shadow-sm"
+            className="relative min-h-[280px] w-full rounded-panel border border-c-border bg-c-surface-2 p-8 flex flex-col items-center justify-center transition-[border-color,box-shadow] duration-150 hover:border-c-blue-border hover:shadow-sm"
             style={{ transformStyle: "preserve-3d" }}
           >
             <p className="mb-4 text-[9px] font-semibold uppercase tracking-widest text-c-muted">{flipped ? "RESPUESTA" : "PREGUNTA"}</p>
