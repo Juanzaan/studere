@@ -4,9 +4,16 @@ All notable changes to the Studere project will be documented in this file.
 
 ## [Unreleased]
 
-- Landing: copy without em dashes in prose and tooltips (labels and attributions keep them).
-
 ### Changed
+- **Interface polish pass** (break-ui, motion review, taste-skill, impeccable and design-engineering audits):
+  - Library table keeps the star column on screen with long titles (fixed layout, truncation with the full title on hover); dashboard stats and quick actions fit at 320px. `/dev/seed?data=worst|empty|one|huge` loads stress fixtures (dev only).
+  - Motion: one strong ease-out curve app-wide, no bounce or `scale(0)`; page entrances capped at 250ms and only the dashboard greeting animates; the confirm dialog runs its action before its exit; the flashcard flip is one interruptible timeline; progress bars animate `scaleX` instead of `width`; reduced motion keeps short fades instead of removing everything.
+  - New motion where it explains something: a freshly generated pack reveals its sections once, the concepts column slides, quiz feedback colours fade in, the Stude chat opens from its button.
+  - Every button gives press feedback (`scale: 0.97`, 150ms); hover-only actions (copy, bookmark) are visible on touch screens and on keyboard focus.
+  - Keyboard focus is visible everywhere (41 controls removed the outline with no replacement); `c-ring` is a Tailwind colour and passes 3:1 in light mode.
+  - Dark mode: badge text on green/red uses `c-surface` (was white at ~2:1); the mind map and chart fallbacks use theme tokens instead of a leftover slate palette.
+  - Tutorial, toasts and the delete confirm use the shared button, border and colour tokens (no violet button, no one-sided bars, no hard-coded red); the composer no longer blanks out while creating.
+- Landing: copy without em dashes in prose and tooltips (labels and attributions keep them).
 - **The API moved into the Next.js app; Azure is gone.** The seven Azure Functions are replaced by route handlers under `frontend/app/api/` (`generate-study-session`, `transcribe-audio`, `stude-chat`, `evaluate-exercise`, plus a new `usage`), with the logic in `frontend/lib/server/`. App and API now deploy as one project from `frontend/`. Prompts, the output normalizer and the quality gate with its enrichment pass are carried over unchanged; the three enrichment calls now run in parallel.
 - **Any OpenAI-compatible model.** `AI_BASE_URL` / `AI_API_KEY` / `AI_MODEL` select the provider (AgentRouter, DeepSeek, OpenRouter, OpenAI...) through plain `fetch`; `@azure/openai` is no longer used. If the provider rejects `response_format`, the call is retried once without it, and replies are parsed tolerantly (fences, surrounding prose, arrays).
 - **Audio is chunked in the browser.** Files over 3.5 MB are decoded, resampled to 16 kHz mono and sent as ~100 s WAV chunks (multipart, ~3 MB each) to fit the ~4.5 MB serverless body cap. The server-side Blob Storage + FFmpeg pipeline is removed. Recordings are capped at 30 minutes. Transcription uses its own optional Whisper-compatible provider (`TRANSCRIBE_*`); without it the endpoint answers 503 and the UI asks for text.

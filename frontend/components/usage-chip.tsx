@@ -99,7 +99,7 @@ export function UsageCard({ className = "" }: { className?: string }) {
                 <li key={kind}>
                   <div className="flex items-baseline justify-between text-[11px]">
                     <span className="text-c-muted">{USAGE_LABELS[kind]}</span>
-                    <span className="font-mono text-c-text">
+                    <span className="font-mono tabular-nums text-c-text">
                       {remaining}/{limit}
                     </span>
                   </div>

@@ -164,6 +164,7 @@ export function FlashcardViewer({ flashcards, sessionId, onReviewComplete, onGen
       <div className="flex flex-1 items-center justify-center py-8" style={{ perspective: "1000px" }}>
         <button
           onClick={handleFlip}
+          data-no-press
           className="group relative w-full max-w-xl cursor-pointer"
           aria-label={flipped ? "Ver pregunta" : "Ver respuesta"}
         >

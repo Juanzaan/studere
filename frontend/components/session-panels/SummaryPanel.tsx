@@ -126,7 +126,7 @@ export function SummaryPanel({
                   <p className="mt-1 text-[12px] leading-relaxed text-c-muted">
                     <Highlight text={segment.text} query={q} />
                   </p>
-                  <div className="mt-1.5 flex items-center gap-1 opacity-0 transition group-hover:opacity-100">
+                  <div className="mt-1.5 flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100">
                     <button
                       onClick={() => navigator.clipboard?.writeText(segment.text)}
                       className="flex h-6 w-6 items-center justify-center rounded-btn border border-c-border text-c-muted hover:text-c-blue"

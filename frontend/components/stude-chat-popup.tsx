@@ -291,13 +291,13 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
       aria-modal="true"
       aria-label="Chat con Stude IA"
       tabIndex={-1}
-      className="fixed z-50 flex flex-col overflow-hidden rounded-panel border border-c-border bg-c-surface shadow-card"
+      className="animate-popup-in fixed z-50 flex flex-col overflow-hidden rounded-panel border border-c-border bg-c-surface shadow-card"
       style={{
         left: pos.x,
         top: pos.y,
         width: size.w,
         height: minimized ? 52 : size.h,
-        transition: minimized ? "height 0.2s ease" : undefined,
+        transition: minimized ? "height 200ms cubic-bezier(0.23, 1, 0.32, 1)" : undefined,
       }}
     >
       {/* Title bar — draggable */}
@@ -348,7 +348,7 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
                 {msg.role === "assistant" && (
                   <button
                     onClick={() => navigator.clipboard?.writeText(msg.content)}
-                    className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-btn border border-c-border bg-c-surface text-c-muted opacity-0 transition hover:text-c-text focus-visible:opacity-100 group-hover/msg:opacity-100"
+                    className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-btn border border-c-border bg-c-surface text-c-muted opacity-0 transition hover:text-c-text focus-visible:opacity-100 group-hover/msg:opacity-100 [@media(hover:none)]:opacity-100"
                     aria-label="Copiar"
                   >
                     <Copy className="h-3 w-3" />
