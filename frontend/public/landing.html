@@ -92,8 +92,8 @@ p{margin:0}
 /* Product frame: built like the app, not a picture of it. */
 .hero-frame{margin:0}
 
-/* Living board: the hero is a dark board with a dot grid; pixel "ideas" swim across it and the cursor is a highlighter. */
-.hero{position:relative;overflow:hidden;background-color:#1A1714;background-image:radial-gradient(rgba(242,230,212,.14) 1px,transparent 1.2px);background-size:9px 9px;background-position:4.5px 4.5px;color:#F2E6D4;min-height:min(860px,calc(100svh - 68px));display:flex;align-items:center}
+/* Living board: the hero is a dark board covered by the class transcript, drifting line by line. The cursor is a highlighter; key terms become flashcards. */
+.hero{position:relative;overflow:hidden;background-color:#1A1714;background-image:radial-gradient(rgba(242,230,212,.07) 1px,transparent 1.2px);background-size:24px 24px;color:#F2E6D4;min-height:min(860px,calc(100svh - 68px));display:flex;align-items:center}
 .hero > .wrap{position:relative;z-index:1;width:100%}
 .field{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0}
 .hero h1{color:#F7EEDF}
@@ -107,9 +107,33 @@ p{margin:0}
 @media (hover:hover) and (pointer:fine){.hero .btn-ghost:hover{background:rgba(242,230,212,.08)}}
 .hero .fine{color:#A89B8C}
 .hero .frame{color:var(--ink);box-shadow:0 1px 0 rgba(0,0,0,.2),0 40px 80px -30px rgba(0,0,0,.7)}
-.hero-hint{position:absolute;z-index:1;left:50%;bottom:20px;transform:translateX(-50%);font-size:13px;color:#8C7F70;white-space:nowrap;pointer-events:none}
-.no-js .hero-hint{display:none}
-@media (hover:none){.hero-hint{display:none}}
+.deck{margin-top:32px;display:flex;align-items:center;gap:18px}
+.no-js .deck{display:none}
+.deck-card{position:relative;width:176px;height:104px;flex:none;border:0;padding:0;background:none;cursor:pointer;perspective:900px;font:inherit;color:var(--ink)}
+.deck-card::before,.deck-card::after{content:"";position:absolute;inset:0;border-radius:12px;background:#E9DFCF;transform:translate(6px,6px) rotate(0deg);opacity:0;transition:opacity .2s ease}
+.deck-card::after{transform:translate(12px,12px);background:#D8CCB8}
+.deck[data-n="2"] .deck-card::before,.deck[data-n="3"] .deck-card::before,.deck[data-many] .deck-card::before{opacity:1}
+.deck[data-many] .deck-card::after{opacity:1}
+.deck-in{position:relative;z-index:1;display:block;width:100%;height:100%;transition:transform .45s var(--ease);transform-style:preserve-3d}
+.deck-card.flipped .deck-in{transform:rotateY(180deg)}
+.deck-face{position:absolute;inset:0;border-radius:12px;background:var(--sheet);display:flex;flex-direction:column;justify-content:center;padding:12px 16px;text-align:left;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 18px 30px -18px rgba(0,0,0,.8)}
+.deck-face.back{transform:rotateY(180deg);background:var(--paper)}
+.deck-term{font:italic 500 22px/1.15 var(--serif)}
+.deck-empty .deck-term{font:400 14px/1.4 var(--sans);font-style:normal;color:var(--ink-soft)}
+.deck-def{font-size:14px;line-height:1.4}
+.deck-min{margin-top:6px;font:700 12px/1 var(--mono);color:var(--amber)}
+.deck-meta{font-size:14px;line-height:1.5;color:#A89B8C;max-width:17em}
+.deck-meta b{display:block;color:#F7EEDF;font-weight:500;font-size:15px}
+.deck.pop .deck-in{animation:deckpop .35s var(--ease)}
+@keyframes deckpop{40%{transform:translateY(-6px) scale(1.04)}}
+.fly{position:absolute;z-index:3;pointer-events:none;padding:6px 12px;border-radius:8px;background:var(--marker);color:var(--ink);font:italic 500 18px/1.1 var(--serif);white-space:nowrap;box-shadow:0 12px 24px -12px rgba(0,0,0,.7)}
+.mate{position:absolute;z-index:3;right:28px;bottom:24px;display:flex;align-items:flex-end;gap:12px;color:#F7EEDF;font-size:14px;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .3s ease,transform .3s var(--ease)}
+.mate.on{opacity:1;transform:none}
+.mate svg{width:64px;height:84px}
+.mate .steam path{stroke:#C9BEAF;stroke-width:2;fill:none;stroke-linecap:round;opacity:.0}
+@media (prefers-reduced-motion:no-preference){.mate.on .steam path{animation:steam 2.4s ease-in-out infinite}.mate.on .steam path:nth-child(2){animation-delay:.8s}}
+@keyframes steam{0%{opacity:0;transform:translateY(6px)}40%{opacity:.8}100%{opacity:0;transform:translateY(-10px)}}
+
 .frame{background:var(--sheet);border:1px solid var(--rule);border-radius:16px;box-shadow:0 1px 0 rgba(31,26,21,.04),0 24px 48px -28px rgba(31,26,21,.28)}
 .frame-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;padding:18px 22px;border-bottom:1px solid var(--rule)}
 .frame-title{font:400 20px/1.3 var(--serif);letter-spacing:-.01em}
@@ -331,6 +355,19 @@ footer .wordmark .w::before{background:#6B5221}
 .no-js .panel-title svg{width:16px;height:16px}
 .no-js .rate{display:none}
 @media (max-width:380px){.nav-cta .signin{display:none}}
+/* Pond: once the hero is gone, a few pixel koi follow you down the page. They live on a fixed canvas that never takes clicks. */
+.pond{position:fixed;inset:0;width:100%;height:100%;z-index:40;pointer-events:none;display:none}
+.js .pond{display:block}
+.pond-toggle{position:fixed;right:16px;bottom:16px;z-index:45;display:none;align-items:center;gap:8px;padding:8px 12px 8px 10px;border-radius:999px;border:1px solid var(--rule);background:rgba(251,248,242,.92);color:var(--ink-soft);font:500 13px/1 var(--sans);cursor:pointer;opacity:0;transform:translateY(6px);transition:opacity .25s ease,transform .25s var(--ease),color .15s ease}
+.pond-toggle.show{opacity:1;transform:none}
+.pond-toggle:hover{color:var(--ink)}
+.pond-toggle:active{transform:scale(.97)}
+.pond-toggle svg{width:22px;height:12px;display:block}
+.js .pond-toggle{display:inline-flex}
+.js footer .wrap{padding-bottom:76px}
+.pond-note{position:fixed;left:50%;bottom:24px;z-index:45;transform:translate(-50%,8px);padding:10px 16px;border-radius:10px;background:var(--ink);color:var(--sheet);font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s ease,transform .3s var(--ease);max-width:calc(100% - 32px);text-align:center}
+.pond-note.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){.pond,.js .pond,.js .pond-toggle{display:none}}
 </style>
 </head>
 <body>
@@ -380,6 +417,12 @@ footer .wordmark .w::before{background:#6B5221}
           <a class="btn btn-ghost ghostlink" href="#materiales">Ver qué te arma</a>
           <p class="fine">Sin tarjeta. Después, USD 12 por mes y cancelás cuando quieras.</p>
         </div>
+        <div class="deck" id="deck" data-n="0">
+          <button class="deck-card deck-empty" id="deckCard" type="button" aria-label="Tu mazo de flashcards">
+            <span class="deck-in"><span class="deck-face"><span class="deck-term" id="deckTerm">Pasá el resaltador por las palabras del fondo</span></span><span class="deck-face back"><span class="deck-def" id="deckDef"></span><span class="deck-min" id="deckMin"></span></span></span>
+          </button>
+          <p class="deck-meta" aria-live="polite"><b id="deckCount">Tu mazo · 0 de 8</b><span id="deckHelp">Las palabras clave de la clase se vuelven flashcards. Tocá la tarjeta para darla vuelta.</span></p>
+        </div>
       </div>
 
       <figure class="frame hero-frame" aria-label="Ejemplo: Stude responde con el minuto de la clase">
@@ -405,7 +448,7 @@ footer .wordmark .w::before{background:#6B5221}
         </div>
       </figure>
     </div>
-    <p class="hero-hint" aria-hidden="true">Pasá el mouse: resaltá el pizarrón. Hacé click y se dispersan.</p>
+    <div class="mate" id="mate" aria-live="polite"><svg viewBox="0 0 64 84" aria-hidden="true"><g class="steam"><path d="M30 18c-4-5 4-8 0-13"/><path d="M38 20c-4-5 4-8 0-13"/></g><path d="M44 4 L34 40" stroke="#C9BEAF" stroke-width="3" stroke-linecap="round"/><path d="M14 34h36c0 0 4 10 2 22c-2 14-10 24-20 24S14 70 12 56c-2-12 2-22 2-22z" fill="#6B5221"/><path d="M14 34h36" stroke="#EFC75F" stroke-width="3" stroke-linecap="round"/><path d="M20 50c2 8 6 14 12 16" stroke="#8A6A2B" stroke-width="2" fill="none" stroke-linecap="round"/></svg><span>Cebate otro.<br>Buen estudio.</span></div>
   </section>
 
   <section class="inputs" aria-labelledby="inputs-title">
@@ -642,85 +685,105 @@ footer .wordmark .w::before{background:#6B5221}
   var hc=document.getElementById('heroCite'),hl=document.getElementById('l1240');
   hc.addEventListener('click',function(e){e.preventDefault();hl.classList.remove('replay');void hl.offsetWidth;hl.classList.add('replay')});
 
-  // Living board. Pixel "ideas" swim like koi on a dot grid; the cursor highlights cells.
+  // Living board: the class transcript drifts across the hero. The cursor highlights words;
+  // key terms lift off into a flashcard deck. Easter eggs: finish the deck, or type "mate".
   (function(){
     var cv=document.getElementById('field'),hero=document.getElementById('hero');
     if(!cv||!cv.getContext)return;
-    var cx=cv.getContext('2d'),copy=hero.querySelector('.hero-copy'),frame=hero.querySelector('.hero-frame');
+    var cx=cv.getContext('2d'),copy=hero.querySelector('.hero-copy');
     var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var CELL=12,cols,rows,W,H,dpr,inten,col,fish=[],rects=[],mouse={x:-1e4,y:-1e4,on:false,t:0},running=false,visible=true,raf=0,last=0;
-    var COLORS=['#F2E6D4','#EFC75F','#8C7F70'];
+    var TERMS={mitocondria:['Produce el ATP a partir de la glucosa.','12:40'],ATP:['La energía que usa la célula para todo.','12:44'],glucosa:['El azúcar del que sale la energía.','12:41'],'núcleo':['Guarda el ADN y controla la célula.','18:02'],ADN:['La información genética de la célula.','18:20'],ribosomas:['Arman las proteínas.','21:30'],membrana:['Decide qué entra y qué sale.','24:15'],citoplasma:['El medio donde flotan las organelas.','15:10']};
+    var KEYS=Object.keys(TERMS),got={},gotN=0;
+    var LINES=[
+      ['12:31','Antes de seguir, repasemos qué hace cada organela de la célula.'],
+      ['12:40','La mitocondria es la que produce la energía, el ATP, a partir de la glucosa.'],
+      ['12:58','Por eso las células musculares tienen tantas mitocondrias, ¿se entiende?'],
+      ['15:10','Todo eso flota en el citoplasma, que no es agua nomás, tiene estructura.'],
+      ['18:02','El núcleo guarda el ADN y decide qué hace la célula en cada momento.'],
+      ['18:20','Ojo que el ADN no sale del núcleo: lo que sale es una copia.'],
+      ['21:30','Esa copia la leen los ribosomas, que arman las proteínas.'],
+      ['24:15','La membrana decide qué entra y qué sale. Esto entra en el parcial.'],
+      ['26:40','Para el jueves: repasen el esquema de la célula y traigan dudas.']
+    ];
+    var FONT='400 16px "Public Sans", system-ui, sans-serif',MONO='700 12px "Space Mono", monospace',KEYF='500 16px "Public Sans", system-ui, sans-serif';
+    var LH=34,rows=[],W,H,dpr,mask,mouse={x:-1e4,y:-1e4,on:false},running=false,visible=true,booted=false,raf=0,last=0,R=44;
+    function buildRow(i){
+      var words=[],x=0,c=document.createElement('canvas'),g=c.getContext('2d');
+      var seq=[];for(var k=0;k<3;k++){var L=LINES[(i+k*4)%LINES.length];seq.push(L)}
+      g.font=FONT;var sp=g.measureText(' ').width;
+      seq.forEach(function(L){
+        g.font=MONO;var mw=g.measureText(L[0]).width;words.push({t:L[0],x:x,w:mw,min:1,h:0});x+=mw+14;
+        L[1].split(' ').forEach(function(t){var clean=t.replace(/[.,:¿?]/g,''),key=TERMS[clean]?clean:(TERMS[clean.toLowerCase()]?clean.toLowerCase():null);
+          if(clean==='mitocondrias')key=null;
+          g.font=key?KEYF:FONT;var w=g.measureText(t).width;words.push({t:t,x:x,w:w,key:key,h:0});x+=w+sp});
+        x+=48});
+      var Wr=Math.ceil(x);c.width=Wr*dpr;c.height=LH*dpr;g.scale(dpr,dpr);g.textBaseline='middle';
+      words.forEach(function(o){g.font=o.min?MONO:(o.key?KEYF:FONT);g.fillStyle=o.min?'rgba(239,199,95,.3)':(o.key?'rgba(247,238,223,.36)':'rgba(242,230,212,.13)');g.fillText(o.t,o.x,LH/2)});
+      return {c:c,words:words,Wr:Wr,off:-Math.random()*Wr,v:(i%2?1:-1)*(7+Math.random()*7),y:0};
+    }
     function measure(){
       var r=hero.getBoundingClientRect();W=r.width;H=r.height;dpr=Math.min(devicePixelRatio||1,2);
-      CELL=W<700?8:9;hero.style.backgroundSize=CELL+'px '+CELL+'px';hero.style.backgroundPosition=(CELL/2)+'px '+(CELL/2)+'px';cols=Math.ceil(W/CELL);rows=Math.ceil(H/CELL);
       cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
-      inten=new Float32Array(cols*rows);col=new Uint8Array(cols*rows);
-      rects=[copy,frame].map(function(el){var b=el.getBoundingClientRect();return {x:b.left-r.left-24,y:b.top-r.top-24,w:b.width+48,h:b.height+48}});
-      var n=W<700?6:W<1100?10:14;
-      while(fish.length<n)fish.push(spawn());fish.length=n;
+      LH=W<700?30:34;var n=Math.ceil(H/LH)+1;rows=[];for(var i=0;i<n;i++){var row=buildRow(i);row.y=i*LH;rows.push(row)}
+      mask=document.createElement('canvas');mask.width=W;mask.height=H;var m=mask.getContext('2d'),b=copy.getBoundingClientRect(),
+        mx=b.left-r.left+b.width/2,my=b.top-r.top+b.height/2,rx=b.width*.78,ry=b.height*.66;
+      m.save();m.translate(mx,my);m.scale(1,ry/rx);var gr=m.createRadialGradient(0,0,0,0,0,rx);
+      gr.addColorStop(0,'rgba(26,23,20,.94)');gr.addColorStop(.7,'rgba(26,23,20,.82)');gr.addColorStop(1,'rgba(26,23,20,0)');m.fillStyle=gr;m.fillRect(-rx,-rx,rx*2,rx*2);m.restore();
     }
-    function spawn(){
-      var a=Math.random()*6.283,sp=55+Math.random()*45,len=16+Math.random()*14|0;
-      return {x:Math.random()*W,y:Math.random()*H,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,sp:sp,len:len,r:.9+len/18,koi:Math.random()<.6,dim:Math.random()<.2,trail:[],ph:Math.random()*6.283};
-    }
-    function inRect(x,y){for(var i=0;i<rects.length;i++){var q=rects[i];if(x>q.x&&x<q.x+q.w&&y>q.y&&y<q.y+q.h)return q}return null}
-    function step(dt){
-      for(var i=0;i<fish.length;i++){
-        var f=fish[i],ax=0,ay=0,n=0,cxs=0,cys=0,avx=0,avy=0;
-        for(var j=0;j<fish.length;j++){if(i===j)continue;var g=fish[j],dx=g.x-f.x,dy=g.y-f.y,d2=dx*dx+dy*dy;
-          if(d2<220*220){n++;cxs+=g.x;cys+=g.y;avx+=g.vx;avy+=g.vy;if(d2<60*60){ax-=dx/(d2+1)*900;ay-=dy/(d2+1)*900}}}
-        if(n){ax+=(cxs/n-f.x)*.15+(avx/n-f.vx)*.25;ay+=(cys/n-f.y)*.15+(avy/n-f.vy)*.25}
-        f.ph+=dt*2;ax+=Math.cos(f.ph)*30;ay+=Math.sin(f.ph*.7)*30;
-        if(mouse.on){var mx=mouse.x-f.x,my=mouse.y-f.y,md=Math.sqrt(mx*mx+my*my)+1;
-          if(mouse.t>0){ax-=mx/md*900;ay-=my/md*900}else if(md<260){ax+=mx/md*70;ay+=my/md*70}}
-        var q=inRect(f.x,f.y);if(q){var ox=f.x-(q.x+q.w/2),oy=f.y-(q.y+q.h/2);ax+=ox/(Math.abs(ox)+1)*260;ay+=oy/(Math.abs(oy)+1)*120}
-        f.vx+=ax*dt;f.vy+=ay*dt;var s=Math.sqrt(f.vx*f.vx+f.vy*f.vy)||1,max=f.sp*(mouse.t>0?2.4:1),min=f.sp*.6;
-        if(s>max){f.vx*=max/s;f.vy*=max/s}else if(s<min){f.vx*=min/s;f.vy*=min/s}
-        f.x+=f.vx*dt;f.y+=f.vy*dt;
-        var m=80;if(f.x<-m){f.x=W+m;f.trail=[]}else if(f.x>W+m){f.x=-m;f.trail=[]}if(f.y<-m){f.y=H+m;f.trail=[]}else if(f.y>H+m){f.y=-m;f.trail=[]}
-        var t0=f.trail;if(!t0.length||Math.abs(t0[0]-f.x)+Math.abs(t0[1]-f.y)>CELL*.5){t0.unshift(f.x,f.y);if(t0.length>f.len*2)t0.length=f.len*2}
-      }
-      if(mouse.t>0)mouse.t-=dt;
-    }
-    function stamp(x,y,r,c,v){
-      var ci=x/CELL|0,cj=y/CELL|0,R=Math.ceil(r);
-      for(var j=cj-R;j<=cj+R;j++){if(j<0||j>=rows)continue;for(var i=ci-R;i<=ci+R;i++){if(i<0||i>=cols)continue;
-        var dx=i-x/CELL+.5,dy=j-y/CELL+.5;if(dx*dx+dy*dy>r*r)continue;var k=j*cols+i;if(inten[k]<v){inten[k]=v;col[k]=c}}}
+    function each(row,fn){var o=((row.off%row.Wr)+row.Wr)%row.Wr-row.Wr;for(var x=o;x<W;x+=row.Wr)fn(x)}
+    function update(dt){
+      for(var i=0;i<rows.length;i++){var row=rows[i];if(!reduce)row.off+=row.v*dt;
+        var near=mouse.on&&Math.abs(mouse.y-(row.y+LH/2))<R;
+        for(var j=0;j<row.words.length;j++){var o=row.words[j];
+          if(near&&!o.min){var hit=false;each(row,function(x){var cxw=x+o.x+o.w/2;if(Math.abs(mouse.x-cxw)<R+o.w/2)hit=true});
+            if(hit){o.h=Math.min(1,o.h+dt*9);if(o.key&&o.h>=.55&&!got[o.key])collect(o,row)}}
+          if(o.h>0)o.h=Math.max(0,o.h-dt*.35)}}
     }
     function paint(){
-      for(var k=0;k<inten.length;k++)inten[k]*=.86;
-      for(var i=0;i<fish.length;i++){var f=fish[i],t=f.trail,L=t.length/2;
-        if(L<4)continue;var hx=t[0],hy=t[1];
-        stamp(hx,hy,f.r*.55,0,f.dim?.55:1);
-        for(var p=0;p<L;p++){var u=p/(L-1),prof=u<.25?.55+.45*u/.25:1-.82*(u-.25)/.75;
-          var c=f.dim?2:(f.koi&&((u>.2&&u<.42)||(u>.58&&u<.7))?1:0);stamp(t[p*2],t[p*2+1],f.r*prof,c,f.dim?.55:1);
-          if(p===Math.round(L*.3)&&p+1<L){var dx=t[p*2]-t[p*2+2],dy=t[p*2+1]-t[p*2+3],dl=Math.sqrt(dx*dx+dy*dy)||1,nx=-dy/dl,ny=dx/dl,o=f.r*CELL*1.05;
-            stamp(t[p*2]+nx*o-dx/dl*CELL,t[p*2+1]+ny*o-dy/dl*CELL,f.r*.45,c,f.dim?.4:.75);stamp(t[p*2]-nx*o-dx/dl*CELL,t[p*2+1]-ny*o-dy/dl*CELL,f.r*.45,c,f.dim?.4:.75)}}
-        var e=(L-1)*2,ex=t[e],ey=t[e+1],bx=t[e-2],by=t[e-1],tx=ex-bx,ty=ey-by,tl=Math.sqrt(tx*tx+ty*ty)||1,px=-ty/tl,py=tx/tl,sw=Math.sin(f.ph*3)*.4;
-        for(var q=1;q<=2;q++){stamp(ex+tx/tl*q*CELL*.8+px*q*CELL*(.7+sw),ey+ty/tl*q*CELL*.8+py*q*CELL*(.7+sw),.75,f.dim?2:0,f.dim?.4:.8);
-          stamp(ex+tx/tl*q*CELL*.8-px*q*CELL*(.7-sw),ey+ty/tl*q*CELL*.8-py*q*CELL*(.7-sw),.75,f.dim?2:0,f.dim?.4:.8)}}
-      if(mouse.on&&mouse.x>-1e3)stamp(mouse.x,mouse.y,3.2,1,.7);
       cx.clearRect(0,0,W,H);
-      var pad=1,sz=CELL-pad*2;
-      for(var c=0;c<3;c++){cx.fillStyle=COLORS[c];
-        for(var lv=1;lv<=5;lv++){var lo=lv/5-.2,hi=lv/5;cx.globalAlpha=hi*.92;cx.beginPath();var any=false;
-          for(var k=0;k<inten.length;k++){var v=inten[k];if(v<=lo||v>hi||col[k]!==c||v<.04)continue;
-            var x=(k%cols)*CELL,y=(k/cols|0)*CELL;if(inRect(x,y))continue;cx.rect(x+pad,y+pad,sz,sz);any=true}
-          if(any)cx.fill()}}
-      cx.globalAlpha=1;
+      for(var i=0;i<rows.length;i++){var row=rows[i];
+        each(row,function(x){cx.drawImage(row.c,x,row.y,row.Wr,LH)});
+        for(var j=0;j<row.words.length;j++){var o=row.words[j];if(o.min)continue;var taken=o.key&&got[o.key];if(o.h<.02&&!taken)continue;
+          each(row,function(x){var X=x+o.x;if(X>W||X+o.w<0)return;
+            if(taken&&o.h<.02){cx.globalAlpha=.7;cx.fillStyle='#EFC75F';cx.fillRect(X,row.y+LH-9,o.w,2);return}
+            cx.globalAlpha=o.h;cx.fillStyle='#EFC75F';cx.beginPath();cx.moveTo(X-3+3,row.y+7);cx.lineTo(X+o.w+5,row.y+7);cx.lineTo(X+o.w+2,row.y+LH-7);cx.lineTo(X-4,row.y+LH-7);cx.closePath();cx.fill();
+            cx.fillStyle='#1F1A15';cx.font=o.key?KEYF:FONT;cx.textBaseline='middle';cx.fillText(o.t,X,row.y+LH/2)})}}
+      cx.globalAlpha=1;cx.drawImage(mask,0,0,W,H);
     }
-    function loop(ts){raf=0;if(!running)return;var dt=Math.min(.033,(ts-last)/1000||.016);last=ts;step(dt);paint();raf=requestAnimationFrame(loop)}
-    function start(){if(running||reduce||!visible||document.hidden)return;running=true;last=performance.now();raf=requestAnimationFrame(loop)}
+    var deck=document.getElementById('deck'),card=document.getElementById('deckCard'),termEl=document.getElementById('deckTerm'),defEl=document.getElementById('deckDef'),minEl=document.getElementById('deckMin'),countEl=document.getElementById('deckCount'),helpEl=document.getElementById('deckHelp');
+    function setCard(k){card.classList.remove('deck-empty','flipped');termEl.textContent=k;defEl.textContent=TERMS[k][0];minEl.textContent='Clase, '+TERMS[k][1];card.setAttribute('aria-label','Flashcard: '+k+'. Tocá para ver la respuesta.')}
+    function collect(o,row){
+      got[o.key]=1;gotN++;var key=o.key,b=hero.getBoundingClientRect(),x0=0;each(row,function(x){var X=x+o.x;if(X>-o.w&&X<W)x0=X});
+      var f=document.createElement('span');f.className='fly';f.textContent=key;f.style.left=x0+'px';f.style.top=row.y+'px';hero.appendChild(f);
+      var t=card.getBoundingClientRect(),dx=t.left-b.left+12-x0,dy=t.top-b.top+30-row.y;
+      var done1=function(){f.remove();setCard(key);deck.dataset.n=gotN;if(gotN>3)deck.setAttribute('data-many','');countEl.textContent='Tu mazo · '+gotN+' de 8';deck.classList.remove('pop');void deck.offsetWidth;deck.classList.add('pop');
+        if(gotN===1)helpEl.textContent='Tocá la tarjeta para darla vuelta. Quedan '+(8-gotN)+' palabras clave en el fondo.';else if(gotN<8)helpEl.textContent='Quedan '+(8-gotN)+'. Tocá la tarjeta para ver la respuesta.';
+        if(gotN===8){countEl.textContent='Mazo completo';helpEl.textContent='8 flashcards de una sola clase, en un minuto. Imaginate con todo el cuatrimestre.'}};
+      if(reduce||!f.animate){done1();return}
+      f.animate([{transform:'translate(0,0) scale(1)'},{transform:'translate('+dx*.5+'px,'+(dy*.5-60)+'px) scale(1.15)',offset:.45},{transform:'translate('+dx+'px,'+dy+'px) scale(.9)',opacity:.6}],{duration:700,easing:'cubic-bezier(.22,1,.36,1)'}).onfinish=done1;
+    }
+    if(matchMedia('(hover:none)').matches)termEl.textContent='Deslizá el dedo por las palabras del fondo';
+    card.addEventListener('click',function(){if(!card.classList.contains('deck-empty'))card.classList.toggle('flipped')});
+    function frame(ts){raf=0;if(!running)return;var dt=Math.min(.05,(ts-last)/1000||.016);last=ts;update(dt);paint();raf=requestAnimationFrame(frame)}
+    function start(){if(!booted||running||!visible||document.hidden)return;running=true;last=performance.now();raf=requestAnimationFrame(frame)}
     function stop(){running=false;if(raf)cancelAnimationFrame(raf);raf=0}
-    measure();
-    if(reduce){for(var i=0;i<90;i++){step(.033);if(i%3===0)paint()}paint()}else start();
+    function boot(){measure();booted=true;paint();start()}
+    (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(boot);
     new IntersectionObserver(function(e){visible=e[0].isIntersecting;visible?start():stop()}).observe(hero);
     document.addEventListener('visibilitychange',function(){document.hidden?stop():start()});
-    var rt;addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(function(){measure();if(reduce)paint()},150)});
-    hero.addEventListener('pointermove',function(e){var b=hero.getBoundingClientRect();mouse.x=e.clientX-b.left;mouse.y=e.clientY-b.top;mouse.on=true});
-    hero.addEventListener('pointerleave',function(){mouse.on=false;mouse.x=mouse.y=-1e4});
-    hero.addEventListener('pointerdown',function(e){if(e.target.closest('a,button,figure'))return;mouse.t=.9});
+    var rt,lw=innerWidth;addEventListener('resize',function(){if(innerWidth===lw)return;lw=innerWidth;clearTimeout(rt);rt=setTimeout(function(){measure();paint()},150)});
+    function at(e){var b=hero.getBoundingClientRect();mouse.x=e.clientX-b.left;mouse.y=e.clientY-b.top;mouse.on=true}
+    hero.addEventListener('pointermove',function(e){if(e.pointerType==='mouse'||e.buttons)at(e)});
+    hero.addEventListener('pointerdown',function(e){if(!e.target.closest('a,button,figure'))at(e)});
+    hero.addEventListener('pointerleave',function(){mouse.on=false});
+    hero.addEventListener('pointerup',function(e){if(e.pointerType!=='mouse')setTimeout(function(){mouse.on=false},250)});
+
+    // Easter egg: type "mate".
+    var typed='',mate=document.getElementById('mate'),mt;
+    addEventListener('keydown',function(e){if(e.target.closest&&e.target.closest('input,textarea'))return;typed=(typed+(e.key||'').toLowerCase()).slice(-4);
+      if(typed==='mate'){mate.classList.add('on');clearTimeout(mt);mt=setTimeout(function(){mate.classList.remove('on')},6000)}});
   })();
+  try{console.log('%cStudere%c\n¿Leyendo el código fuente? Tenés alma de estudiante.\nPista: escribí "mate" en la página.','font:italic 600 20px Georgia;background:#EFC75F;color:#1F1A15;padding:2px 6px','font:13px monospace;color:#6E6357')}catch(e){}
 
   // Flashcard
   var card=document.getElementById('card'),rate=document.getElementById('rate'),hint=document.getElementById('cardHint');
@@ -736,6 +799,108 @@ footer .wordmark .w::before{background:#6B5221}
     if(o.dataset.ok!=='1'){o.classList.add('wrong');o.querySelector('.tag').textContent='Tu respuesta'}
     why.textContent=(o.dataset.ok==='1'?'Bien. ':'No. La correcta es la B: ')+'más trabajo muscular pide más ATP, y el ATP sale de la mitocondria (clase, 12:58).';
   })});
+})();
+</script>
+<canvas class="pond" id="pond" aria-hidden="true"></canvas>
+<button type="button" class="pond-toggle" id="pondToggle" aria-pressed="true"><svg viewBox="0 0 22 12" aria-hidden="true" shape-rendering="crispEdges"><path fill="#B8741F" d="M4 4h2v4H4zM6 2h8v8H6zM14 4h2v4h-2zM16 2h2v2h-2zM16 8h2v2h-2zM18 0h2v2h-2zM18 10h2v2h-2z"/><path fill="#F4EFE6" d="M8 4h2v2H8z"/><path fill="#1F1A15" d="M12 6h2v2h-2z"/></svg><span id="pondLabel">Esconder los peces</span></button>
+<p class="pond-note" id="pondNote" role="status" aria-live="polite"></p>
+<script>
+// Pond. After the hero, pixel koi follow you down the page: they wander, come to the cursor,
+// scatter when you tap near them and swim to food when you click on empty paper.
+(function(){
+  var cv=document.getElementById('pond'),btn=document.getElementById('pondToggle'),lab=document.getElementById('pondLabel'),note=document.getElementById('pondNote'),hero=document.getElementById('hero');
+  if(!cv||!cv.getContext||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var cx=cv.getContext('2d'),C=6,W,H,dpr,cols,rows,val,col,fish=[],food=[],rings=[];
+  var mouse={x:-1e4,y:-1e4,t:0},lastY=scrollY,heroOut=false,off=false,running=false,raf=0,last=0,eaten=0,noteT=0;
+  try{off=localStorage.getItem('studere-peces')==='off'}catch(e){}
+  // Patterns: kohaku (amber with paper patches), sumi (ink with marker patches), ogon (all gold, earned).
+  var PAL={kohaku:['#B8741F','#F4EFE6'],sumi:['#2A231C','#EFC75F'],ogon:['#EFC75F','#B8741F']};
+  function measure(){W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,2);cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
+    cols=Math.ceil(W/C);rows=Math.ceil(H/C);val=new Float32Array(cols*rows);col=new Uint8Array(cols*rows);
+    var n=W<700?2:3;while(fish.length<n)fish.push(spawn(fish.length));fish.length=n}
+  function spawn(i){var x=W*(.2+.6*Math.random()),y=-60-i*70;
+    return {x:x,y:y,a:Math.PI/2+(Math.random()-.5),sp:70+Math.random()*30,turn:0,len:12+(Math.random()*4|0),r:2.3+Math.random()*.5,
+      kind:i%3===1?'sumi':'kohaku',seed:Math.random()*1e3|0,orbit:i*2.1,flee:0,fed:0,trail:[]}}
+  function wrapA(a){while(a>Math.PI)a-=6.283;while(a<-Math.PI)a+=6.283;return a}
+  function step(dt){
+    var t=performance.now()/1000;
+    for(var i=0;i<fish.length;i++){var f=fish[i],tx=null,ty=null,want=f.sp;
+      // Pick a goal: food first, then the cursor, then a slow random wander.
+      var best=1e9;for(var k=0;k<food.length;k++){var d=Math.hypot(food[k].x-f.x,food[k].y-f.y);if(d<best){best=d;tx=food[k].x;ty=food[k].y}}
+      if(tx!==null)want=f.sp*1.9;
+      else if(mouse.x>-1e3&&Math.hypot(mouse.x-f.x,mouse.y-f.y)<340){var o=t*.8+f.orbit;tx=mouse.x+Math.cos(o)*70;ty=mouse.y+Math.sin(o)*50;want=f.sp*1.2}
+      var desired=f.a;
+      if(tx!==null)desired=Math.atan2(ty-f.y,tx-f.x);
+      else{f.turn+=(Math.random()-.5)*dt*3;f.turn*=.98;desired=f.a+f.turn}
+      // Stay in (or come back to) the viewport.
+      var m=50;if(f.x<m)desired=Math.atan2(Math.sin(desired),Math.abs(Math.cos(desired))+1);if(f.x>W-m)desired=Math.atan2(Math.sin(desired),-Math.abs(Math.cos(desired))-1);
+      if(f.y<m+60)desired=Math.atan2(Math.abs(Math.sin(desired))+1,Math.cos(desired));if(f.y>H-m)desired=Math.atan2(-Math.abs(Math.sin(desired))-1,Math.cos(desired));
+      if(f.flee>0){f.flee-=dt;want=f.sp*3.2}
+      else{f.a+=wrapA(desired-f.a)*Math.min(1,dt*(tx!==null?2.2:1.2))}
+      var sp=want*(1+.15*Math.sin(t*3+f.seed));f.x+=Math.cos(f.a)*sp*dt;f.y+=Math.sin(f.a)*sp*dt;
+      var tr=f.trail;if(!tr.length||Math.hypot(tr[0]-f.x,tr[1]-f.y)>C*.9){tr.unshift(f.x,f.y);if(tr.length>f.len*2)tr.length=f.len*2}
+      for(k=food.length-1;k>=0;k--)if(Math.hypot(food[k].x-f.x,food[k].y-f.y)<16){rings.push({x:food[k].x,y:food[k].y,r:4,a:.8});food.splice(k,1);f.fed++;fedOne(f)}
+    }
+    for(k=0;k<food.length;k++){food[k].y+=14*dt;food[k].x+=Math.sin(t*2+k)*6*dt}
+    for(k=rings.length-1;k>=0;k--){rings[k].r+=60*dt;rings[k].a-=dt*1.1;if(rings[k].a<=0)rings.splice(k,1)}
+  }
+  function fedOne(f){eaten++;
+    if(eaten===3)say('Les gusta. Pero ojo: pez que come de más, nada lento.');
+    if(eaten===7){f.kind='ogon';f.len+=3;say('Apareció un koi dorado. Dicen que trae suerte en los parciales.')}
+    if(eaten===12)say('Los peces ya comieron. ¿Y vos? Estudiar con hambre no rinde.')}
+  function say(txt){note.textContent=txt;note.classList.add('on');clearTimeout(noteT);noteT=setTimeout(function(){note.classList.remove('on')},4200)}
+  function stamp(x,y,r,c,v){var ci=x/C,cj=y/C,R=Math.ceil(r);
+    for(var j=(cj|0)-R;j<=(cj|0)+R;j++){if(j<0||j>=rows)continue;for(var i=(ci|0)-R;i<=(ci|0)+R;i++){if(i<0||i>=cols)continue;
+      var dx=i+.5-ci,dy=j+.5-cj;if(dx*dx+dy*dy>r*r)continue;var q=j*cols+i;if(val[q]<v){val[q]=v;col[q]=c}}}}
+  var COLS=[];
+  function paint(){
+    val.fill(0);COLS.length=0;var t=performance.now()/1000;
+    for(var i=0;i<fish.length;i++){var f=fish[i],tr=f.trail,L=tr.length/2;if(L<4)continue;
+      var base=COLS.length;COLS.push(PAL[f.kind][0],PAL[f.kind][1]);
+      for(var p=0;p<L;p++){var u=p/(L-1),prof=u<.2?.6+.4*u/.2:1-.8*(u-.2)/.8;
+        // Patches come from the fish's seed, so each koi keeps its own pattern.
+        var patch=((Math.floor(u*7)*31+f.seed)%5===0)||(f.kind!=='ogon'&&u>.08&&u<.18);
+        var pc=base+(patch?1:0);stamp(tr[p*2],tr[p*2+1],f.r*prof,pc,1);if(p+1<L)stamp((tr[p*2]+tr[p*2+2])/2,(tr[p*2+1]+tr[p*2+3])/2,f.r*prof,pc,1);
+        if(p===Math.round(L*.28)&&p+1<L){var dx=tr[p*2]-tr[p*2+2],dy=tr[p*2+1]-tr[p*2+3],dl=Math.hypot(dx,dy)||1,nx=-dy/dl,ny=dx/dl,o=f.r*C*1.05,fl=Math.sin(t*6+f.seed)*.3;
+          stamp(tr[p*2]+nx*o*(1+fl)-dx/dl*C,tr[p*2+1]+ny*o*(1+fl)-dy/dl*C,1.2,base,.85);stamp(tr[p*2]-nx*o*(1-fl)-dx/dl*C,tr[p*2+1]-ny*o*(1-fl)-dy/dl*C,1.2,base,.85)}}
+      var e=(L-1)*2,ex=tr[e],ey=tr[e+1],bx=tr[e-2],by=tr[e-1],tx=ex-bx,ty=ey-by,tl=Math.hypot(tx,ty)||1,px=-ty/tl,py=tx/tl,sw=Math.sin(t*5+f.seed)*.5;
+      for(var q=1;q<=3;q++){stamp(ex+tx/tl*q*C*.8+px*q*C*(.6+sw),ey+ty/tl*q*C*.8+py*q*C*(.6+sw),1,base,.8);stamp(ex+tx/tl*q*C*.8-px*q*C*(.6-sw),ey+ty/tl*q*C*.8-py*q*C*(.6-sw),1,base,.8)}
+    }
+    cx.clearRect(0,0,W,H);
+    for(var c=0;c<COLS.length;c++){cx.fillStyle=COLS[c];
+      for(var lv=0;lv<2;lv++){cx.globalAlpha=lv?.92:.6;cx.beginPath();var any=false;
+        for(var k=0;k<val.length;k++){var v=val[k];if(!v||col[k]!==c||(lv?v<.9:v>=.9))continue;cx.rect((k%cols)*C+.5,(k/cols|0)*C+.5,C-1,C-1);any=true}
+        if(any)cx.fill()}}
+    cx.globalAlpha=1;cx.fillStyle='#B8741F';
+    for(k=0;k<food.length;k++)cx.fillRect((food[k].x/C|0)*C+1,(food[k].y/C|0)*C+1,C-2,C-2);
+    for(k=0;k<rings.length;k++){var r=rings[k],n=Math.max(8,r.r/2|0);cx.globalAlpha=Math.max(0,r.a);cx.fillStyle='#8A590B';
+      for(var s=0;s<n;s++){var a=s/n*6.283;cx.fillRect(((r.x+Math.cos(a)*r.r)/C|0)*C+1,((r.y+Math.sin(a)*r.r*.6)/C|0)*C+1,C-2,C-2)}}
+    cx.globalAlpha=1;
+  }
+  function loop(ts){raf=0;if(!running)return;var dt=Math.min(.033,(ts-last)/1000||.016);last=ts;step(dt);paint();raf=requestAnimationFrame(loop)}
+  function live(){return heroOut&&!off&&!document.hidden}
+  function start(){if(running||!live())return;running=true;last=performance.now();raf=requestAnimationFrame(loop)}
+  function stop(){running=false;if(raf)cancelAnimationFrame(raf);raf=0;cx.clearRect(0,0,W,H)}
+  function sync(){btn.classList.toggle('show',heroOut);btn.setAttribute('aria-pressed',String(!off));lab.textContent=off?'Traer los peces':'Esconder los peces';live()?start():stop()}
+  measure();
+  // The koi arrive when the hero is mostly gone, swimming down from the top as if they followed you.
+  new IntersectionObserver(function(e){var was=heroOut;heroOut=e[0].intersectionRatio<.25;
+    if(heroOut&&!was)fish.forEach(function(f,i){if(f.y>-20&&f.y<H+20)return;f.x=W*(.2+.6*Math.random());f.y=-40-i*60;f.a=Math.PI/2;f.trail=[]});sync()},{threshold:[0,.25,.5]}).observe(hero);
+  // Scrolling moves the page under the water: the fish drift with it a bit, then swim to catch up.
+  addEventListener('scroll',function(){var dy=scrollY-lastY;lastY=scrollY;if(!running)return;var k=Math.max(-120,Math.min(120,dy))*.6;
+    fish.forEach(function(f){f.y-=k;for(var i=1;i<f.trail.length;i+=2)f.trail[i]-=k});food.forEach(function(p){p.y-=dy});rings.forEach(function(r){r.y-=dy})},{passive:true});
+  addEventListener('pointermove',function(e){if(e.pointerType==='mouse'){mouse.x=e.clientX;mouse.y=e.clientY}},{passive:true});
+  document.addEventListener('pointerleave',function(){mouse.x=mouse.y=-1e4});
+  document.addEventListener('click',function(e){if(!running||e.target.closest('a,button,input,label,summary,details,select,textarea,[role=tab],.frame,.deck'))return;
+    var sel=getSelection&&getSelection();if(sel&&String(sel).length)return;
+    var x=e.clientX,y=e.clientY,near=false;
+    fish.forEach(function(f){if(Math.hypot(f.x-x,f.y-y)<110){near=true;f.flee=.7;f.a=Math.atan2(f.y-y,f.x-x)}});
+    rings.push({x:x,y:y,r:4,a:.7});
+    if(!near&&food.length<6)for(var i=0;i<3;i++)food.push({x:x+(i-1)*10,y:y+(i%2)*6});
+  });
+  btn.addEventListener('click',function(){off=!off;try{localStorage.setItem('studere-peces',off?'off':'on')}catch(e){}sync()});
+  document.addEventListener('visibilitychange',sync);
+  var rt;addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(measure,150)});
 })();
 </script>
 </body>
