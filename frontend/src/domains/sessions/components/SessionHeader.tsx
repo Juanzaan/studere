@@ -92,14 +92,24 @@ export function SessionHeader({
             Eliminar
           </button>
         ) : (
-          <div className="flex items-center gap-2">
+          <div
+            className="flex items-center gap-2"
+            role="group"
+            aria-label="¿Eliminar esta sesión?"
+            onKeyDown={(e) => {
+              if (e.key === "Escape") { e.stopPropagation(); onDeleteCancel(); }
+            }}
+          >
+            <span className="text-[11px] text-c-muted">¿Eliminar?</span>
             <button
               onClick={onDeleteConfirm}
               className="flex items-center gap-1.5 rounded-btn bg-c-red px-3 py-1.5 text-[11px] font-medium text-c-surface transition hover:opacity-90"
             >
-              Confirmar
+              Sí, eliminar
             </button>
             <button
+              // The safe choice gets the focus, so Enter does not delete.
+              autoFocus
               onClick={onDeleteCancel}
               className="flex items-center rounded-btn border border-c-border px-3 py-1.5 text-[11px] text-c-muted transition hover:bg-c-surface-2 focus-visible:outline-hidden"
             >

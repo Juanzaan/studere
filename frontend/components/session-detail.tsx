@@ -7,7 +7,7 @@ import { useAuth } from "@clerk/nextjs";
 import { IconStude } from "@/components/brand/icons";
 import { flashcardsToCsv, sessionToMarkdown, triggerDownload } from "@/lib/exporters";
 import { generateFlashcards } from "@/lib/study-generator";
-import { deleteSession, patchSession } from "@/lib/storage";
+import { deleteSession, patchSession, restoreSession } from "@/lib/storage";
 import { createBookmarkFromSegment, createComment, createInsights } from "@/lib/session-utils";
 import { evaluateExercise } from "@/lib/api";
 import { ActionItem, ChatMessage, StudySession } from "@/lib/types";
@@ -197,8 +197,17 @@ export function SessionDetail({ session }: { session: StudySession }) {
 
   /** Delete the session and navigate back to dashboard. */
   function handleDelete() {
-    deleteSession(current.id);
+    const removed = deleteSession(current.id);
     router.push("/dashboard");
+    if (removed) {
+      toast.success("Sesión eliminada", removed.title, 8000, {
+        label: "Deshacer",
+        onClick: () => {
+          if (restoreSession(removed)) router.push(`/sessions/${removed.id}`);
+          else toast.error("No pudimos recuperarla", "El almacenamiento del navegador está lleno.");
+        },
+      });
+    }
   }
 
   /** Export the session content as a Markdown file download. */

@@ -6,6 +6,7 @@ import {
   deleteSession,
   getSessionById,
   patchSession,
+  restoreSession,
 } from '@/lib/storage';
 import { StudySession } from '@/lib/types';
 
@@ -112,6 +113,17 @@ describe('storage.ts', () => {
 
     it('should not throw if session does not exist', () => {
       expect(() => deleteSession('nonexistent')).not.toThrow();
+    });
+
+    it('returns the removed session so it can be restored as it was', () => {
+      upsertSession(mockSession);
+      const removed = deleteSession('test-123');
+      expect(removed?.id).toBe('test-123');
+      expect(restoreSession(removed!)).toBe(true);
+      expect(getSessionById('test-123')?.title).toBe('Test Session');
+      // Restoring twice does not duplicate it.
+      restoreSession(removed!);
+      expect(getSessions()).toHaveLength(1);
     });
   });
 

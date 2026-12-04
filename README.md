@@ -25,10 +25,12 @@ are Clerk-backed, so every library is private to whoever recorded it.
 **A long recording cannot be sent in one request.** Serverless functions cap request
 bodies at about 4.5 MB, which a phone recording of a single class blows past. So the
 browser does the heavy part: it decodes the file with the Web Audio API, resamples it
-to 16 kHz mono and re-encodes it as ~100 s WAV chunks of about 3 MB, which are
-transcribed one after another and stitched together. The server never holds the whole
-recording, and there is no blob storage or FFmpeg to run. The cost is that decoding
-happens in the visitor's memory, which is why the demo caps recordings at 30 minutes.
+to mono and re-encodes it in parts: ~5 min of 24 kbps Opus (about 0.9 MB) with WebCodecs
+where the browser has it, ~100 s of 16 kHz WAV (about 3 MB) where it does not. The parts
+are transcribed one after another and stitched together, and a part that fails on the
+network is retried on its own. The server never holds the whole recording, and there is
+no blob storage or FFmpeg to run. The cost is that decoding happens in the visitor's
+memory, which is why the demo caps recordings at 30 minutes.
 
 **Generated material is worth nothing if it is thin.** Every study pack is scored after
 generation — summary depth, concept count, explanation length — and sections that come
@@ -50,7 +52,7 @@ input are served from cache and cost nothing.
 ## How it works
 
 ```
-audio ─→ browser: decode → 16 kHz mono → ~100 s WAV chunks ─→ /api/transcribe-audio ×N ─→ transcript + [mm:ss] segments
+audio ─→ browser: decode → mono → ~5 min Opus parts (WAV fallback) ─→ /api/transcribe-audio ×N ─→ transcript + [mm:ss] segments
 board photo ─→ browser: downscale to 1600 px JPEG ─→ /api/read-board (vision model) ─→ transcript
 
 transcript ─→ /api/generate-study-session ─→ quality gate ─┬─ passes ──────→ study pack

@@ -10,6 +10,43 @@ import { patchSession } from "@/lib/storage";
 import { useStoredSessions } from "@/src/shared/hooks/useStoredSessions";
 import { SessionRecordsTable } from "@/components/session-records-table";
 import { PageHeader } from "@/src/shared/components/PageHeader";
+import { formatStorageSize, storageUsage, STORAGE_WARN_RATIO, type StorageUsage } from "@/lib/storage-usage";
+
+/** How full this browser's storage is, with what to do when it is getting there. */
+function StorageMeter({ usage, count }: { usage: StorageUsage; count: number }) {
+  const pct = Math.round(usage.ratio * 100);
+  const warn = usage.ratio >= STORAGE_WARN_RATIO;
+  return (
+    <div className="rounded-card border border-c-border bg-c-surface px-3 py-2.5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[11px]">
+        <p className="text-c-muted">
+          <span className="font-medium text-c-text">{count} {count === 1 ? "clase" : "clases"}</span>
+          {" · "}
+          {formatStorageSize(usage.usedChars)} de unos {formatStorageSize(usage.budgetChars)} que guarda este navegador
+        </p>
+        <p className={`tabular-nums ${warn ? "font-medium text-c-red" : "text-c-muted"}`}>{pct}% usado</p>
+      </div>
+      <div
+        className="mt-2 h-[3px] w-full overflow-hidden rounded-full bg-c-surface-2"
+        role="meter"
+        aria-label="Espacio usado en este navegador"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={pct}
+      >
+        <div
+          className={`h-full w-full origin-left rounded-full ${warn ? "bg-c-red" : usage.ratio >= 0.5 ? "bg-c-amber" : "bg-c-teal"}`}
+          style={{ transform: `scaleX(${Math.max(usage.ratio, 0.01)})` }}
+        />
+      </div>
+      {warn && (
+        <p className="mt-2 text-[11px] leading-relaxed text-c-text">
+          Queda poco lugar. Descargá en Markdown las clases que ya no repasás y eliminálas: lo descargado no ocupa espacio acá.
+        </p>
+      )}
+    </div>
+  );
+}
 
 /**
  * Library page — browse, search, and filter all study sessions.
@@ -44,6 +81,8 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
   const [libFilter, setLibFilter] = useState<LibraryFilter>("all");
 
   usePageEntrance(rootRef);
+  // Measured after the sessions load (and again whenever they change).
+  const usage = useMemo(() => (stored === null ? null : storageUsage()), [stored]);
   const query = localQuery.trim().toLowerCase();
 
   // Sync when the URL search param changes while already on this page
@@ -121,6 +160,8 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
         />
         </div>
       </div>
+
+      {usage && sessions.length > 0 && <StorageMeter usage={usage} count={sessions.length} />}
 
       <SessionRecordsTable
         sessions={stored === null ? null : filtered}

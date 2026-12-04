@@ -67,23 +67,74 @@ function authHeaders(token?: string): Record<string, string> {
 export type TranscribeAudioOptions = {
   /** Clerk session token — sent as "Authorization: Bearer" alongside the session cookie */
   token?: string;
+  /** Waits before each retry of a part, in ms (tests shorten them). */
+  retryDelays?: number[];
 };
+
+/** A failure worth trying again: the connection dropped, or the server hiccuped. */
+class RetryableError extends Error {}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** Resolve once the browser is back online, or after `maxMs` either way. */
+function untilOnline(maxMs: number): Promise<void> {
+  if (typeof navigator === "undefined" || navigator.onLine !== false) return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => { clearTimeout(timer); window.removeEventListener("online", done); resolve(); };
+    const timer = setTimeout(done, maxMs);
+    window.addEventListener("online", done);
+  });
+}
+
+/**
+ * Run `attempt`, and on a dropped connection or a server hiccup try again
+ * (waiting for the network to come back when the browser is offline). One
+ * bad moment on a bus should not throw away a class already half uploaded.
+ */
+export async function withRetry<T>(
+  attempt: () => Promise<T>,
+  onRetry?: (tryNumber: number) => void,
+  delays: number[] = [1500, 4000, 9000],
+): Promise<T> {
+  for (let i = 0; ; i++) {
+    try {
+      return await attempt();
+    } catch (error) {
+      const retryable = error instanceof RetryableError || error instanceof TypeError;
+      if (!retryable || i >= delays.length) {
+        throw error instanceof RetryableError ? new Error(error.message) : error;
+      }
+      onRetry?.(i + 1);
+      await untilOnline(120_000);
+      await sleep(delays[i]);
+    }
+  }
+}
 
 async function transcribeChunk(file: File, language?: string, token?: string): Promise<TranscriptionResult> {
   const form = new FormData();
   form.append("file", file, file.name || "audio.wav");
   form.append("language", language || "auto");
 
-  const res = await fetchWithTimeout(
-    `${BACKEND_URL}/api/transcribe-audio`,
-    { method: "POST", headers: authHeaders(token), body: form },
-    70000, // server-side transcription timeout is 55 s
-  );
+  let res: Response;
+  try {
+    res = await fetchWithTimeout(
+      `${BACKEND_URL}/api/transcribe-audio`,
+      { method: "POST", headers: authHeaders(token), body: form },
+      70000, // server-side transcription timeout is 55 s
+    );
+  } catch (error) {
+    // A timeout or a dropped connection: the same part can simply go again.
+    throw new RetryableError(error instanceof Error ? error.message : "Se cortó la conexión.");
+  }
 
   if (!res.ok) {
     const body = await res.json().catch(() => null);
     const errorMsg = body?.error || 'Error desconocido del servidor';
-    throw new Error(`Error al transcribir audio: ${errorMsg}`);
+    const message = `Error al transcribir audio: ${errorMsg}`;
+    // Gateway hiccups pass; a refused file or a spent quota does not.
+    if ([500, 502, 504].includes(res.status)) throw new RetryableError(message);
+    throw new Error(message);
   }
 
   let data: Partial<TranscriptionResult>;
@@ -103,10 +154,11 @@ async function transcribeChunk(file: File, language?: string, token?: string): P
 /**
  * Transcribe an audio/video file.
  *
- * The file is decoded in the browser and re-encoded as ~100 s mono 16 kHz
- * WAV chunks (see audio-chunker.ts), each small enough for a serverless
- * request body. Chunks are transcribed in order and concatenated. Small
- * files are sent as they are.
+ * The file is decoded in the browser and re-encoded in parts (Opus where the
+ * browser can, WAV otherwise; see audio-chunker.ts), each small enough for a
+ * serverless request body. Parts are transcribed in order and concatenated;
+ * a part that fails on the network is retried on its own. Small files are
+ * sent as they are.
  *
  * @param file - Audio/video file to transcribe
  * @param language - Optional language hint (e.g. "es", "en")
@@ -123,9 +175,12 @@ export async function transcribeAudio(
   onProgress?.("Preparando audio...");
   const chunks = await chunkAudioFile(file, onProgress);
 
+  const retryNote = (part: string) => (n: number) =>
+    onProgress?.(`Hubo un corte de conexión. Reintentando ${part} (${n} de 3)...`);
+
   if (chunks.length === 1) {
     onProgress?.("Transcribiendo audio...");
-    return transcribeChunk(chunks[0].file, language, options?.token);
+    return withRetry(() => transcribeChunk(chunks[0].file, language, options?.token), retryNote("el audio"), options?.retryDelays);
   }
 
   const texts: string[] = [];
@@ -135,7 +190,11 @@ export async function transcribeAudio(
 
   for (const chunk of chunks) {
     onProgress?.(`Transcribiendo parte ${chunk.index + 1} de ${chunk.total}...`);
-    const result = await transcribeChunk(chunk.file, language, options?.token);
+    const result = await withRetry(
+      () => transcribeChunk(chunk.file, language, options?.token),
+      retryNote(`la parte ${chunk.index + 1}`),
+      options?.retryDelays,
+    );
     texts.push(result.text);
     // Each chunk's times start at 0: shift them to the chunk's place in the class.
     for (const seg of result.segments) segments.push({ start: seg.start + chunk.startSec, text: seg.text });

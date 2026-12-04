@@ -90,7 +90,7 @@ frontend/app/api/
 
 ### Audio Processing Pipeline
 - **≤3.5 MB:** file sent as-is
-- **Larger:** decoded in the browser, resampled to 16 kHz mono, split into ~100 s WAV chunks (~3 MB each, under the ~4.5 MB serverless body cap), transcribed in order
+- **Larger:** decoded in the browser and split into parts, each resampled to mono on its own: ~5 min of 24 kbps Opus in Ogg (~0.9 MB, WebCodecs `AudioEncoder`, `lib/ogg-opus.ts`), or ~100 s of 16 kHz WAV (~3 MB) where the browser cannot encode Opus; all under the ~4.5 MB serverless body cap. Parts are transcribed in order; a dropped connection or a 500/502/504 retries that part (three times, waiting for the browser to be back online), a 4xx or a spent quota does not
 - **Limits:** 30 minutes of audio, 200 MB file
 
 ### State Management

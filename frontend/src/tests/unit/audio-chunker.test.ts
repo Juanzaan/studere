@@ -331,7 +331,7 @@ describe('chunkAudioFile', () => {
       const messages = onProgress.mock.calls.map((c: string[]) => c[0]);
       expect(messages.some((m: string) => m.includes('Decodificando'))).toBe(true);
       expect(messages.some((m: string) => m.includes('minutos'))).toBe(true);
-      expect(messages.some((m: string) => m.includes('Codificando'))).toBe(true);
+      expect(messages.some((m: string) => m.includes('Preparando la parte'))).toBe(true);
     });
 
     it('should call onProgress with correct segment info for multi-chunk', async () => {
@@ -347,7 +347,7 @@ describe('chunkAudioFile', () => {
       await chunkAudioFile(file, onProgress);
 
       const messages = onProgress.mock.calls.map((c: string[]) => c[0]);
-      const encodeMessages = messages.filter((m: string) => m.includes('Codificando'));
+      const encodeMessages = messages.filter((m: string) => m.includes('Preparando la parte'));
       expect(encodeMessages.length).toBeGreaterThanOrEqual(2); // at least 2 chunks
     });
 

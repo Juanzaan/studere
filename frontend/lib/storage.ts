@@ -130,9 +130,21 @@ export function upsertSession(session: StudySession): boolean {
 /**
  * Delete a session by its ID.
  */
-export function deleteSession(id: string) {
-  const sessions = getRawSessions().filter((session) => session.id !== id);
-  saveSessions(sessions);
+export function deleteSession(id: string): StudySession | null {
+  const all = getRawSessions();
+  const removed = all.find((session) => session.id === id) ?? null;
+  saveSessions(all.filter((session) => session.id !== id));
+  return removed;
+}
+
+/**
+ * Put back a session that {@link deleteSession} returned (the "Deshacer"
+ * of a delete). Stored as it was; the list is sorted on read.
+ */
+export function restoreSession(session: StudySession): boolean {
+  const sessions = getRawSessions();
+  if (sessions.some((item) => item.id === session.id)) return true;
+  return saveSessions([session, ...sessions]);
 }
 
 /**

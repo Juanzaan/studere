@@ -79,7 +79,24 @@ describe('api.ts', () => {
       );
 
       const mockFile = new File(['data'], 'test.mp3', { type: 'audio/mp3' });
-      await expect(transcribeAudio(mockFile)).rejects.toThrow();
+      await expect(transcribeAudio(mockFile, undefined, undefined, { retryDelays: [0, 0] })).rejects.toThrow();
+    });
+
+    it('retries a part the server failed on and keeps going', async () => {
+      let calls = 0;
+      server.use(
+        http.post(`${BACKEND_URL}/api/transcribe-audio`, () => {
+          calls += 1;
+          if (calls === 1) return HttpResponse.json({ error: 'Gateway' }, { status: 502 });
+          return HttpResponse.json({ text: 'hola', language: 'es', duration: 3, segments: [] });
+        })
+      );
+      const progress: string[] = [];
+      const mockFile = new File(['data'], 'test.mp3', { type: 'audio/mp3' });
+      const result = await transcribeAudio(mockFile, 'es', (m) => progress.push(m), { retryDelays: [0, 0] });
+      expect(result.text).toBe('hola');
+      expect(calls).toBe(2);
+      expect(progress.some((m) => m.includes('Reintentando'))).toBe(true);
     });
 
     it('should handle transcription error without error field in response', async () => {

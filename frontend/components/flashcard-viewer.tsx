@@ -56,16 +56,44 @@ export function FlashcardViewer({ flashcards, sessionId, onReviewComplete, onGen
   const movedForwardRef = useRef(false);
   const swipeRef = useRef<{ x: number; y: number } | null>(null);
   const swipedRef = useRef(false);
+  // The order cards are shown in, as indexes into `flashcards`. A card rated
+  // "De nuevo" comes back a few cards later, one rated "Difícil" at the end.
+  const [deck, setDeck] = useState<number[]>(() => flashcards.map((_, i) => i));
+  const [returnNote, setReturnNote] = useState("");
+
+  // New cards (generated more) join the deck; removed ones leave it.
+  useEffect(() => {
+    setDeck((d) => {
+      const kept = d.filter((i) => i < flashcards.length);
+      const present = new Set(kept);
+      const added = flashcards.map((_, i) => i).filter((i) => !present.has(i));
+      return added.length || kept.length !== d.length ? [...kept, ...added] : d;
+    });
+  }, [flashcards]);
 
   useEffect(() => {
-    if (index >= flashcards.length && flashcards.length > 0) {
-      setIndex(flashcards.length - 1);
+    if (index >= deck.length && deck.length > 0) {
+      setIndex(deck.length - 1);
     }
-  }, [flashcards.length, index]);
+  }, [deck.length, index]);
 
-  const safeIndex = Math.min(index, flashcards.length - 1);
-  const card = flashcards[safeIndex];
-  const total = flashcards.length;
+  const total = deck.length;
+  const safeIndex = Math.max(0, Math.min(index, total - 1));
+  const cardIndex = deck[safeIndex] ?? 0;
+  const card = flashcards[cardIndex];
+
+  /** Put the current card back in the deck, unless it already comes back. */
+  function requeue(confidence: Flashcard["confidence"]): number {
+    if (confidence !== "again" && confidence !== "hard") {
+      setReturnNote("");
+      return deck.length;
+    }
+    if (deck.slice(safeIndex + 1).includes(cardIndex)) return deck.length;
+    const at = confidence === "again" ? Math.min(safeIndex + 4, deck.length) : deck.length;
+    setDeck((d) => [...d.slice(0, at), cardIndex, ...d.slice(at)]);
+    setReturnNote(confidence === "again" ? "La anterior vuelve en unas tarjetas." : "La anterior vuelve al final del mazo.");
+    return deck.length + 1;
+  }
 
   function prev() {
     movedForwardRef.current = false;
@@ -73,12 +101,12 @@ export function FlashcardViewer({ flashcards, sessionId, onReviewComplete, onGen
     setIndex((i) => (i > 0 ? i - 1 : total - 1));
   }
 
-  function next() {
+  function next(length = total) {
     movedForwardRef.current = true;
     setFlipped(false);
     // Updater must stay pure — side effects (analytics, completion, progress)
     // are handled in the effects below, which dedupe via `completed`.
-    setIndex((i) => (i < total - 1 ? i + 1 : 0));
+    setIndex((i) => (i < length - 1 ? i + 1 : 0));
   }
 
   // Deck completion: moving forward past the last card after every card was
@@ -97,14 +125,15 @@ export function FlashcardViewer({ flashcards, sessionId, onReviewComplete, onGen
         saveFlashcardAttempt({
           sessionId,
           timestamp: new Date().toISOString(),
-          reviewed: total,
+          reviewed: flashcards.length,
         });
       }
-      onReviewComplete?.(total);
+      onReviewComplete?.(flashcards.length);
     }
-  }, [index, total, completed, sessionId, onReviewComplete]);
+  }, [index, total, completed, sessionId, onReviewComplete, flashcards.length]);
 
-  const progress = total ? Math.round((Math.min(revealed.size, total) / total) * 100) : 0;
+  const uniqueTotal = flashcards.length;
+  const progress = uniqueTotal ? Math.round((Math.min(revealed.size, uniqueTotal) / uniqueTotal) * 100) : 0;
 
   // The flip turns the card edge-on (120ms), swaps the face, then turns it
   // back (180ms). A second click during the first half undoes it from where
@@ -113,7 +142,7 @@ export function FlashcardViewer({ flashcards, sessionId, onReviewComplete, onGen
   const handleFlip = () => {
     const el = cardRef.current;
     if (!el) {
-      setRevealed((set) => (set.has(safeIndex) ? set : new Set(set).add(safeIndex)));
+      setRevealed((set) => (set.has(cardIndex) ? set : new Set(set).add(cardIndex)));
       setFlipped((f) => !f);
       return;
     }
@@ -128,7 +157,7 @@ export function FlashcardViewer({ flashcards, sessionId, onReviewComplete, onGen
     const first = animate(el, { rotateY: [0, 90] }, { duration: 0.12, ease: "easeOut" });
     const state = { anim: first, firstHalf: true };
     flip.current = state;
-    setRevealed((set) => (set.has(safeIndex) ? set : new Set(set).add(safeIndex)));
+    setRevealed((set) => (set.has(cardIndex) ? set : new Set(set).add(cardIndex)));
     first.then(() => {
       if (flip.current !== state) return;
       setFlipped((f) => !f);
@@ -147,7 +176,7 @@ export function FlashcardViewer({ flashcards, sessionId, onReviewComplete, onGen
     animate(el, { x: [from, 0], opacity: [0, 1], rotateY: 0 }, { duration: 0.15, ease: EASE });
   };
 
-  const handleNext = () => { next(); slideIn(12); };
+  const handleNext = (length?: number) => { next(length); slideIn(12); };
   const handlePrev = () => { prev(); slideIn(-12); };
 
   useEffect(() => {
@@ -169,8 +198,9 @@ export function FlashcardViewer({ flashcards, sessionId, onReviewComplete, onGen
       {/* Progress */}
       <div className="w-full max-w-xl mx-auto">
         <div className="flex items-center justify-between text-[11px] font-semibold text-c-muted">
-          <span>{index + 1} de {total}</span>
-          <span>{progress}%</span>
+          <span className="tabular-nums">{safeIndex + 1} de {total}</span>
+          <span aria-live="polite" className="truncate px-2 font-normal">{returnNote}</span>
+          <span className="tabular-nums">{progress}%</span>
         </div>
         <div className="mt-1.5 h-[3px] w-full overflow-hidden rounded-full bg-c-surface-2" role="progressbar" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} aria-label="Progreso de flashcards">
           <div className="h-full origin-left rounded-full bg-c-blue transition-transform duration-200 ease-out-strong" style={{ transform: `scaleX(${progress / 100})` }} />
@@ -180,7 +210,7 @@ export function FlashcardViewer({ flashcards, sessionId, onReviewComplete, onGen
       {completed && (
         <div className="w-full max-w-xl mx-auto mt-4 rounded-card border border-c-teal-border bg-c-teal-soft p-4 text-center">
           <p className="text-[12px] font-semibold text-c-teal">¡Deck completo!</p>
-          <p className="mt-1 text-[11px] text-c-teal opacity-80">{total} flashcards repasadas. Seguí repasando para reforzar la retención.</p>
+          <p className="mt-1 text-[11px] text-c-teal opacity-80">{uniqueTotal} flashcards repasadas. Seguí repasando para reforzar la retención.</p>
         </div>
       )}
 
@@ -234,8 +264,8 @@ export function FlashcardViewer({ flashcards, sessionId, onReviewComplete, onGen
             <button
               key={btn.value}
               onClick={() => {
-                onConfidence(safeIndex, btn.value);
-                handleNext();
+                onConfidence(cardIndex, btn.value);
+                handleNext(requeue(btn.value));
                 // Keep the keyboard on the deck: focus the next card.
                 cardButtonRef.current?.focus();
               }}
@@ -260,6 +290,8 @@ export function FlashcardViewer({ flashcards, sessionId, onReviewComplete, onGen
           onClick={() => {
             setFlipped(false);
             setIndex(0);
+            setDeck(flashcards.map((_, i) => i));
+            setReturnNote("");
             setCompleted(false);
             setRevealed(new Set());
             visitedRef.current = new Set([0]);
@@ -273,7 +305,7 @@ export function FlashcardViewer({ flashcards, sessionId, onReviewComplete, onGen
           Reiniciar
         </button>
         <button
-          onClick={handleNext}
+          onClick={() => handleNext()}
           className="flex h-9 w-9 items-center justify-center rounded-btn border border-c-border text-c-muted hover:bg-c-surface-2"
           aria-label="Siguiente"
         >

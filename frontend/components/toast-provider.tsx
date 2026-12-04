@@ -1,6 +1,6 @@
 "use client";
 
-import { useToast } from "@/hooks/use-toast";
+import { useToast, type ToastAction } from "@/hooks/use-toast";
 import { Toast, ToastContainer } from "@/components/toast";
 import { createContext, useContext, ReactNode } from "react";
 
@@ -14,13 +14,13 @@ import { createContext, useContext, ReactNode } from "react";
 /** Shape of the toast context exposed via {@link useToastContext}. */
 interface ToastContextType {
   /** Show a success toast (green/teal) */
-  success: (title: string, message?: string, duration?: number) => void;
+  success: (title: string, message?: string, duration?: number, action?: ToastAction) => void;
   /** Show an error toast (red) */
   error: (title: string, message?: string, duration?: number) => void;
   /** Show an info toast (blue) */
   info: (title: string, message?: string, duration?: number) => void;
   /** Show a warning toast (amber) */
-  warning: (title: string, message?: string, duration?: number) => void;
+  warning: (title: string, message?: string, duration?: number, action?: ToastAction) => void;
 }
 
 const ToastContext = createContext<ToastContextType | null>(null);
@@ -63,6 +63,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             title={toast.title}
             message={toast.message}
             duration={toast.duration}
+            action={toast.action}
             onClose={removeToast}
           />
         ))}

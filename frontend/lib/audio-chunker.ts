@@ -1,12 +1,16 @@
 // ---------------------------------------------------------------------------
-// Audio chunking: decodes audio in the browser, resamples to 16kHz mono and
-// splits it into WAV chunks small enough for a serverless request body.
+// Audio chunking: decodes audio in the browser and splits it into parts
+// small enough for a serverless request body. Each part is encoded as Opus
+// (~180 KB a minute) where the browser can, and as 16 kHz WAV (~1.9 MB a
+// minute) where it cannot.
 // ---------------------------------------------------------------------------
 
 import { AUDIO_LIMITS } from './constants';
+import { encodeOggOpus, supportedOpusConfig } from './ogg-opus';
 
 const TARGET_SAMPLE_RATE = 16000;
-const MAX_CHUNK_SECONDS = 100; // 100 s of 16 kHz mono PCM ≈ 3.2 MB, under the ~4.5 MB body cap
+const WAV_CHUNK_SECONDS = 100; // 100 s of 16 kHz mono PCM ≈ 3.2 MB, under the ~4.5 MB body cap
+const OPUS_CHUNK_SECONDS = 300; // 5 min of 24 kbps Opus ≈ 0.9 MB: fewer, smaller uploads
 /** Files up to this size are sent untouched, without decoding. */
 const PASSTHROUGH_MAX_BYTES = AUDIO_LIMITS.PASSTHROUGH_MAX_MB * 1024 * 1024;
 const MAX_AUDIO_DURATION_SECONDS = AUDIO_LIMITS.MAX_DURATION_MIN * 60;
@@ -20,14 +24,17 @@ async function decodeFile(file: File): Promise<AudioBuffer> {
   return decoded;
 }
 
-/** Resample an AudioBuffer to 16kHz mono using OfflineAudioContext. */
-async function resampleToMono16k(audioBuffer: AudioBuffer): Promise<Float32Array> {
-  const outLength = Math.ceil(audioBuffer.duration * TARGET_SAMPLE_RATE);
-  const offlineCtx = new OfflineAudioContext(1, outLength, TARGET_SAMPLE_RATE);
+/**
+ * Resample one stretch of an AudioBuffer to mono at `rate`. Working a part at
+ * a time keeps memory to one part instead of the whole class.
+ */
+async function resampleWindow(audioBuffer: AudioBuffer, startSec: number, seconds: number, rate: number): Promise<Float32Array> {
+  const outLength = Math.max(1, Math.ceil(seconds * rate));
+  const offlineCtx = new OfflineAudioContext(1, outLength, rate);
   const source = offlineCtx.createBufferSource();
   source.buffer = audioBuffer;
   source.connect(offlineCtx.destination);
-  source.start();
+  source.start(0, startSec, seconds);
   const rendered = await offlineCtx.startRendering();
   return rendered.getChannelData(0);
 }
@@ -76,8 +83,9 @@ export type AudioChunk = {
 };
 
 /**
- * Split an audio/video file into WAV chunks of ~100 s each.
- * If the file is small enough, returns a single-element array with the original.
+ * Split an audio/video file into Opus parts of ~5 min (WAV parts of ~100 s
+ * where the browser cannot encode Opus). If the file is small enough,
+ * returns a single-element array with the original.
  */
 export async function chunkAudioFile(
   file: File,
@@ -109,23 +117,31 @@ export async function chunkAudioFile(
     throw new Error(`El audio dura ${actualMinutes} min y en la demo el máximo es ${maxMinutes} min. Recortalo o subí una parte.`);
   }
 
-  onProgress?.(`Audio: ${Math.round(durationSec / 60)} minutos. Preparando segmentos...`);
-  const monoSamples = await resampleToMono16k(audioBuffer);
-
-  const samplesPerChunk = MAX_CHUNK_SECONDS * TARGET_SAMPLE_RATE;
+  onProgress?.(`Audio: ${Math.round(durationSec / 60)} minutos. Preparando las partes...`);
+  const opus = await supportedOpusConfig(TARGET_SAMPLE_RATE);
+  const chunkSeconds = opus ? OPUS_CHUNK_SECONDS : WAV_CHUNK_SECONDS;
+  const rate = opus?.sampleRate ?? TARGET_SAMPLE_RATE;
+  const totalChunks = Math.max(1, Math.ceil(durationSec / chunkSeconds));
   const chunks: AudioChunk[] = [];
-  const totalChunks = Math.ceil(monoSamples.length / samplesPerChunk);
 
   for (let i = 0; i < totalChunks; i++) {
-    const start = i * samplesPerChunk;
-    const end = Math.min(start + samplesPerChunk, monoSamples.length);
-    const segment = monoSamples.slice(start, end);
-
-    onProgress?.(`Codificando segmento ${i + 1} de ${totalChunks}...`);
-    const wavBlob = encodeWav(segment);
-    const wavFile = new File([wavBlob], `chunk-${i}.wav`, { type: "audio/wav" });
-
-    chunks.push({ file: wavFile, index: i, total: totalChunks, startSec: i * MAX_CHUNK_SECONDS });
+    const startSec = i * chunkSeconds;
+    const seconds = Math.min(chunkSeconds, durationSec - startSec);
+    onProgress?.(`Preparando la parte ${i + 1} de ${totalChunks}...`);
+    const samples = await resampleWindow(audioBuffer, startSec, seconds, rate);
+    let file: File;
+    if (opus) {
+      try {
+        file = new File([await encodeOggOpus(samples, opus)], `chunk-${i}.ogg`, { type: "audio/ogg" });
+      } catch {
+        // An encoder that fails mid-way: this part goes as WAV instead.
+        const pcm = rate === TARGET_SAMPLE_RATE ? samples : await resampleWindow(audioBuffer, startSec, seconds, TARGET_SAMPLE_RATE);
+        file = new File([encodeWav(pcm)], `chunk-${i}.wav`, { type: "audio/wav" });
+      }
+    } else {
+      file = new File([encodeWav(samples)], `chunk-${i}.wav`, { type: "audio/wav" });
+    }
+    chunks.push({ file, index: i, total: totalChunks, startSec });
   }
 
   return chunks;

@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Maximize2, Minimize2, X } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Maximize2, Minimize2, Minus, Plus, Scan, X } from "lucide-react";
 import type { MindMapNode, Concept } from "@/lib/types";
 
 /*
@@ -19,9 +19,17 @@ import type { MindMapNode, Concept } from "@/lib/types";
  * - no sibling or concept cross-links: each idea connects to exactly one
  *   parent, on the side it belongs to.
  *
- * Positions are computed once from text measurements; the SVG is drawn at
- * 1:1 so text stays legible, and scrolls when the map is larger than its box.
+ * Positions are computed once from text measurements. The map opens fitted
+ * to its frame when that keeps the text legible, otherwise at a readable
+ * size centred on the topic; it zooms with the buttons, a pinch, or
+ * Ctrl + wheel, and pans by scrolling or dragging.
  */
+
+const MIN_ZOOM = 0.35;
+const MAX_ZOOM = 2;
+/** Below this the labels get too small to read without zooming in. */
+const LEGIBLE_ZOOM = 0.7;
+const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
 
 // ── Palette (theme tokens, so light/dark follow automatically) ───────────
 
@@ -116,7 +124,7 @@ function subtreeHeight(n: MindMapNode): number {
   return Math.max(nodeHeight(n), kids.reduce((a, b) => a + b, 0) + LEAF_GAP * (kids.length - 1));
 }
 
-function layout(root: MindMapNode, family: string, descriptions: Map<string, string>) {
+function layout(root: MindMapNode, family: string, descriptions: Map<string, string>, oneSide = false) {
   const placed: Placed[] = [];
   const rootFont = `600 15px ${family}`;
   const rootLines = wrap(root.label);
@@ -134,6 +142,8 @@ function layout(root: MindMapNode, family: string, descriptions: Map<string, str
     acc += leafCount(branches[i]);
   }
   if (branches.length > 1 && split === branches.length) split = branches.length - 1;
+  // A phone is narrow and tall: every branch goes right, so the map is half as wide.
+  if (oneSide) split = branches.length;
   const sides: [MindMapNode[], Side][] = [[branches.slice(0, split), 1], [branches.slice(split), -1]];
 
   function place(n: MindMapNode, depth: number, side: Side, color: string, startX: number, top: number, parentId: string): number {
@@ -261,9 +271,13 @@ export function MindMapGraph({ mindMap, keyConcepts = [] }: MindMapGraphProps) {
     return m;
   }, [keyConcepts]);
 
+  const scroller = useRef<HTMLDivElement>(null);
+  const [frame, setFrame] = useState<{ w: number; h: number } | null>(null);
+  const narrow = frame ? frame.w < 560 : false;
+
   const map = useMemo(
-    () => (family && tree?.label ? layout(tree, family, descriptions) : null),
-    [tree, family, descriptions],
+    () => (family && tree?.label ? layout(tree, family, descriptions, narrow) : null),
+    [tree, family, descriptions, narrow],
   );
 
   const byId = useMemo(() => new Map(map?.placed.map((p) => [p.id, p]) ?? []), [map]);
@@ -279,14 +293,95 @@ export function MindMapGraph({ mindMap, keyConcepts = [] }: MindMapGraphProps) {
     return ids;
   }, [hovered, map, byId]);
 
-  // On a narrow screen the map is wider than its frame: start with the topic in view.
-  const scroller = useRef<HTMLDivElement>(null);
+  const [zoom, setZoom] = useState<number | null>(null);
+  // Bumped with every zoom request, so re-centring runs even when the value repeats.
+  const [zoomTick, setZoomTick] = useState(0);
+  // The point of the map (in map units) to keep at the frame's centre after a zoom.
+  const anchor = useRef<{ x: number; y: number } | null>(null);
+
   useEffect(() => {
     const el = scroller.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setFrame({ w: el.clientWidth, h: el.clientHeight }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const fitZoom = map && frame ? clampZoom(Math.min(frame.w / map.box.w, frame.h / map.box.h, 1)) : 1;
+  // A new map or a new frame (fullscreen, rotation) starts over.
+  useEffect(() => {
+    if (!map || !frame) return;
+    setZoom(fitZoom >= LEGIBLE_ZOOM ? fitZoom : LEGIBLE_ZOOM);
+    setZoomTick((t) => t + 1);
+    anchor.current = { x: 0, y: 0 };
+    // fitZoom follows map and frame; recomputing it here is not a new trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, fullscreen, frame?.w, frame?.h]);
+
+  const scale = zoom ?? 1;
+
+  // Keep the anchored point centred once the new size is laid out.
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    const a = anchor.current;
+    if (!el || !map || !a) return;
+    anchor.current = null;
+    el.scrollLeft = Math.max(0, (a.x - map.box.x) * scale - el.clientWidth / 2);
+    el.scrollTop = Math.max(0, (a.y - map.box.y) * scale - el.clientHeight / 2);
+  }, [scale, map, zoomTick]);
+
+  /** Zoom to `next`, keeping the point under (cx, cy) of the frame in place. */
+  const zoomTo = useCallback((next: number) => {
+    const el = scroller.current;
     if (!el || !map) return;
-    el.scrollLeft = Math.max(0, -map.box.x - el.clientWidth / 2);
-    el.scrollTop = Math.max(0, -map.box.y - el.clientHeight / 2);
-  }, [map, fullscreen]);
+    const svg = el.querySelector("svg");
+    const offX = svg ? svg.getBoundingClientRect().left - el.getBoundingClientRect().left + el.scrollLeft : 0;
+    const offY = svg ? svg.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop : 0;
+    anchor.current = {
+      x: map.box.x + (el.scrollLeft + el.clientWidth / 2 - offX) / scale,
+      y: map.box.y + (el.scrollTop + el.clientHeight / 2 - offY) / scale,
+    };
+    setZoom(clampZoom(next));
+    setZoomTick((t) => t + 1);
+  }, [map, scale]);
+
+  // Pinch with two fingers, Ctrl/Cmd + wheel (trackpad pinch) on desktop.
+  const pinch = useRef<{ dist: number; zoom: number } | null>(null);
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      zoomTo(scale * Math.exp(-e.deltaY * 0.01));
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [zoomTo, scale]);
+
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (e.pointerType !== "touch") return;
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.current.size === 2) {
+      const [a, b] = [...pointers.current.values()];
+      pinch.current = { dist: Math.hypot(a.x - b.x, a.y - b.y), zoom: scale };
+    }
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (!pointers.current.has(e.pointerId)) return;
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const start = pinch.current;
+    if (start && pointers.current.size === 2) {
+      const [a, b] = [...pointers.current.values()];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y);
+      if (start.dist > 0) zoomTo(start.zoom * (dist / start.dist));
+    }
+  };
+  const onPointerEnd = (e: React.PointerEvent) => {
+    pointers.current.delete(e.pointerId);
+    if (pointers.current.size < 2) pinch.current = null;
+  };
 
   const toggleFullscreen = useCallback(() => setFullscreen((v) => !v), []);
 
@@ -332,13 +427,21 @@ export function MindMapGraph({ mindMap, keyConcepts = [] }: MindMapGraphProps) {
         </div>
       )}
 
-      <div ref={scroller} className="flex min-h-0 flex-1 overflow-auto">
+      <div
+        ref={scroller}
+        className="flex min-h-0 flex-1 overflow-auto overscroll-contain"
+        style={{ touchAction: "pan-x pan-y" }}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerEnd}
+        onPointerCancel={onPointerEnd}
+      >
         {map && (
           <svg
             role="img"
             aria-label={`Mapa mental: ${mindMap.label}`}
-            width={map.box.w}
-            height={map.box.h}
+            width={map.box.w * scale}
+            height={map.box.h * scale}
             viewBox={`${map.box.x} ${map.box.y} ${map.box.w} ${map.box.h}`}
             className="m-auto shrink-0"
             onClick={() => setSelected(null)}
@@ -452,6 +555,40 @@ export function MindMapGraph({ mindMap, keyConcepts = [] }: MindMapGraphProps) {
           );
         })(tree)}
       </ul>
+
+      {map && (
+        <div className="absolute bottom-3 right-3 z-10 flex items-center rounded-btn border border-c-border bg-c-surface shadow-xs" role="group" aria-label="Zoom del mapa">
+          <button
+            onClick={() => zoomTo(scale / 1.25)}
+            disabled={scale <= MIN_ZOOM + 0.001}
+            className="flex h-9 w-9 items-center justify-center text-c-muted transition-colors hover:bg-c-surface-2 hover:text-c-text disabled:opacity-40"
+            aria-label="Alejar"
+          >
+            <Minus className="h-4 w-4" />
+          </button>
+          <button
+            onClick={() => { anchor.current = { x: 0, y: 0 }; setZoom(fitZoom); setZoomTick((t) => t + 1); }}
+            className="flex h-9 items-center gap-1.5 border-x border-c-border px-2.5 text-[11px] tabular-nums text-c-muted transition-colors hover:bg-c-surface-2 hover:text-c-text"
+            aria-label={`Ver el mapa entero (ahora al ${Math.round(scale * 100)}%)`}
+          >
+            <Scan className="h-3.5 w-3.5" aria-hidden="true" />
+            {Math.round(scale * 100)}%
+          </button>
+          <button
+            onClick={() => zoomTo(scale * 1.25)}
+            disabled={scale >= MAX_ZOOM - 0.001}
+            className="flex h-9 w-9 items-center justify-center text-c-muted transition-colors hover:bg-c-surface-2 hover:text-c-text disabled:opacity-40"
+            aria-label="Acercar"
+          >
+            <Plus className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+      {map && scale > fitZoom + 0.001 && (
+        <p className="pointer-events-none absolute bottom-5 left-3 right-40 z-10 text-[10px] leading-tight text-c-muted sm:hidden">
+          Deslizá para recorrerlo
+        </p>
+      )}
 
       <button
         onClick={toggleFullscreen}

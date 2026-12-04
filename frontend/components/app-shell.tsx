@@ -8,6 +8,9 @@ import { ErrorBoundary } from "@/components/error-boundary";
 import { SkipLinks } from "@/components/skip-links";
 import { ToastProvider, useToastContext } from "@/components/toast-provider";
 import { STORAGE_FULL_EVENT } from "@/lib/local-storage-guard";
+import { SESSIONS_UPDATED_EVENT } from "@/lib/storage";
+import { storageUsage, STORAGE_WARN_RATIO } from "@/lib/storage-usage";
+import { useRouter } from "next/navigation";
 import { FocusProvider, useFocus } from "@/lib/focus-context";
 import TutorialContext, { useTutorialContext } from "@/lib/tutorial-context";
 import dynamic from "next/dynamic";
@@ -91,6 +94,25 @@ function AppLayoutInner({ children }: { children: ReactNode }) {
 /** One toast for any save that failed because the browser storage is full. */
 function StorageFullNotice() {
   const toast = useToastContext();
+  const router = useRouter();
+  // Warn once per visit when the stored classes pass 80% of what the browser keeps.
+  useEffect(() => {
+    const check = () => {
+      if (sessionStorage.getItem("studere.storage-warned")) return;
+      const { ratio } = storageUsage();
+      if (ratio < STORAGE_WARN_RATIO) return;
+      sessionStorage.setItem("studere.storage-warned", "1");
+      toast.warning(
+        "Queda poco espacio",
+        `Tus clases ocupan el ${Math.round(ratio * 100)}% de lo que guarda este navegador. Descargá las viejas y eliminálas para seguir guardando.`,
+        12000,
+        { label: "Ver biblioteca", onClick: () => router.push("/library") },
+      );
+    };
+    check();
+    window.addEventListener(SESSIONS_UPDATED_EVENT, check);
+    return () => window.removeEventListener(SESSIONS_UPDATED_EVENT, check);
+  }, [toast, router]);
   useEffect(() => {
     let last = 0;
     const onFull = () => {

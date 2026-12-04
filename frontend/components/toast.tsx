@@ -21,6 +21,8 @@ export interface ToastProps {
   message?: string;
   /** Auto-dismiss duration in ms. Default: 5000 */
   duration?: number;
+  /** Optional button, such as "Deshacer"; clicking it also closes the toast */
+  action?: { label: string; onClick: () => void };
   /** Callback to remove this toast from the stack */
   onClose: (id: string) => void;
 }
@@ -37,7 +39,7 @@ export interface ToastProps {
  *
  * @param {ToastProps} props
  */
-export function Toast({ id, type, title, message, duration = 5000, onClose }: ToastProps) {
+export function Toast({ id, type, title, message, duration = 5000, action, onClose }: ToastProps) {
   const toastRef = useRef<HTMLDivElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
 
@@ -110,8 +112,19 @@ export function Toast({ id, type, title, message, duration = 5000, onClose }: To
             )}
           </div>
 
+          {action && (
+            <button
+              type="button"
+              onClick={() => { action.onClick(); handleClose(); }}
+              className="shrink-0 self-center rounded-btn border border-c-border px-2.5 py-1 text-[11px] font-medium text-c-text transition-colors hover:bg-c-surface-2"
+            >
+              {action.label}
+            </button>
+          )}
+
           <button
             onClick={handleClose}
+            aria-label="Cerrar aviso"
             className="shrink-0 rounded-btn p-[3px] text-c-muted transition-colors hover:text-c-text"
           >
             <X className="h-[13px] w-[13px]" />

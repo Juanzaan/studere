@@ -78,7 +78,7 @@ npm run build            # build de producción
 - **API:** `app/api/{generate-study-session,transcribe-audio,read-board,stude-chat,evaluate-exercise,usage}/route.ts`; la lógica vive en `lib/server/` (ai, prompts, study-session-config, generate, rate-limit, cache, http). Los archivos `route.ts` solo exportan handlers: los helpers van en `lib/server/` (Next rechaza exports extra en rutas).
 - **Auth:** Clerk. Las rutas `/api/*` las saltea el proxy (`proxy.ts`, ex `middleware.ts`) y cada handler llama `requireCaller()` (`lib/server/http.ts`) → 401 JSON si no hay sesión.
 - **Cuotas:** toda ruta de IA llama `chargeQuota()` después de validar y de mirar el cache (un cache hit no se cobra). Si el store de cuotas falla, se rechaza (fail closed).
-- **Flujo de audio:** el navegador decodifica y parte en WAV de ~100 s (≤4 MB por request, límite de body serverless); máximo 30 min. `MAX_TRANSCRIPT_LENGTH` = 60000 chars en `lib/server/generate.ts`.
+- **Flujo de audio:** el navegador decodifica y parte en Opus de ~5 min (WebCodecs, `lib/ogg-opus.ts`) o en WAV de ~100 s si no hay encoder (≤4 MB por request, límite de body serverless); cada parte se reintenta sola si se corta la red; máximo 30 min. `MAX_TRANSCRIPT_LENGTH` = 60000 chars en `lib/server/generate.ts`.
 
 ## Git y ramas
 
