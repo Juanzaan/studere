@@ -86,7 +86,7 @@ function SeedPanel() {
         <div className="fixed bottom-4 left-1/2 flex -translate-x-1/2 gap-1 rounded-full bg-neutral-200 p-1 font-sans text-[12px]">
           {(["demo", "worst", "empty", "one", "huge"] as const).map((v) => (
             <button key={v} onClick={() => { router.replace(`/dev/seed?data=${v}`); setSeeded(false); }}
-              className={`rounded-full px-3 py-1 ${v === variant ? "bg-white text-black shadow" : "text-neutral-600"}`}>
+              className={`rounded-full px-3 py-1 ${v === variant ? "bg-white text-black shadow-sm" : "text-neutral-600"}`}>
               {{ demo: "Demo", worst: "Worst case", empty: "Empty", one: "One", huge: "1,000 rows" }[v]}
             </button>
           ))}

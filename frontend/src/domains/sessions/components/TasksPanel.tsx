@@ -40,7 +40,7 @@ export function TasksPanel({
           className="rounded-panel border border-c-border bg-c-surface p-4"
         >
           {/* Task header */}
-          <button onClick={() => onToggleTask(item.id)} className="flex w-full items-start gap-3 text-left focus-visible:outline-none rounded-btn">
+          <button onClick={() => onToggleTask(item.id)} className="flex w-full items-start gap-3 text-left focus-visible:outline-hidden rounded-btn">
             <div
               className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
                 item.status === "completed"
@@ -115,14 +115,14 @@ export function TasksPanel({
                 value={exerciseInput[item.id] || ""}
                 onChange={(e) => onExerciseInputChange(item.id, e.target.value)}
                 placeholder="Escribe tu respuesta aquí..."
-                className="w-full rounded-input border border-c-border bg-c-surface-2 p-3 text-[12px] text-c-text outline-none focus:border-c-blue-border"
+                className="w-full rounded-input border border-c-border bg-c-surface-2 p-3 text-[12px] text-c-text outline-hidden focus:border-c-blue-border"
                 rows={3}
               />
               <div className="flex gap-2">
                 <button
                   onClick={() => onSubmitExercise(item.id)}
                   disabled={evaluatingTaskId === item.id}
-                  className="flex h-8 items-center gap-1.5 rounded-btn border border-c-blue-border bg-c-blue-soft px-3 text-[11px] font-medium text-c-blue transition disabled:opacity-50 focus-visible:outline-none"
+                  className="flex h-8 items-center gap-1.5 rounded-btn border border-c-blue-border bg-c-blue-soft px-3 text-[11px] font-medium text-c-blue transition disabled:opacity-50 focus-visible:outline-hidden"
                 >
                   {evaluatingTaskId === item.id ? (
                     <>
@@ -135,7 +135,7 @@ export function TasksPanel({
                 </button>
                 <button
                   onClick={() => onCaptureImage(item.id)}
-                  className="flex h-8 items-center gap-1.5 rounded-btn border border-c-border px-3 text-[11px] text-c-muted transition hover:bg-c-surface-2 focus-visible:outline-none"
+                  className="flex h-8 items-center gap-1.5 rounded-btn border border-c-border px-3 text-[11px] text-c-muted transition hover:bg-c-surface-2 focus-visible:outline-hidden"
                 >
                   <Camera className="h-3 w-3" />
                   Foto

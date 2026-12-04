@@ -37,7 +37,7 @@ export function NotesPanel({ session, onAddComment }: NotesPanelProps) {
         onChange={(e) => setUserNotes(e.target.value)}
         onBlur={handleBlur}
         placeholder="Escribí tus notas personales aquí... (se guardan al salir del campo)"
-        className="h-48 w-full resize-none rounded-input border border-c-border bg-c-surface-2 p-4 text-[12px] leading-relaxed text-c-text outline-none placeholder:text-c-muted focus:border-c-blue-border"
+        className="h-48 w-full resize-none rounded-input border border-c-border bg-c-surface-2 p-4 text-[12px] leading-relaxed text-c-text outline-hidden placeholder:text-c-muted focus:border-c-blue-border"
       />
       {session.comments.length > 0 && (
         <div className="space-y-2">

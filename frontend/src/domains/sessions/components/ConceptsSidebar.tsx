@@ -36,18 +36,18 @@ export function ConceptsSidebar({ concepts, isOpen, searchQuery, onToggle }: Con
 
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-panel border border-c-border bg-c-surface">
-      <div className="flex h-12 flex-shrink-0 items-center gap-1.5 border-b border-c-border px-3">
-        <Brain className="h-3.5 w-3.5 flex-shrink-0 text-c-blue" />
+      <div className="flex h-12 shrink-0 items-center gap-1.5 border-b border-c-border px-3">
+        <Brain className="h-3.5 w-3.5 shrink-0 text-c-blue" />
         <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-c-muted">
           Conceptos
         </span>
-        <span className="flex-shrink-0 rounded-pill bg-c-blue-soft px-1.5 py-0.5 text-[9px] font-medium text-c-blue">
+        <span className="shrink-0 rounded-pill bg-c-blue-soft px-1.5 py-0.5 text-[9px] font-medium text-c-blue">
           {concepts.length}
         </span>
         <button
           onClick={onToggle}
           aria-label="Cerrar conceptos"
-          className="ml-auto flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-btn text-c-muted hover:bg-c-surface-2"
+          className="ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-btn text-c-muted hover:bg-c-surface-2"
         >
           <ChevronLeft className="h-3.5 w-3.5" />
         </button>

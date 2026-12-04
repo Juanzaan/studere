@@ -111,7 +111,7 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
           onChange={(e) => setLocalQuery(e.target.value)}
           placeholder="Buscar sesiones..."
           aria-label="Buscar sesiones en la biblioteca"
-          className="h-[34px] w-full rounded-input border border-c-border bg-c-surface pl-[30px] pr-3 text-[12px] text-c-text outline-none placeholder:text-c-muted focus-visible:ring-2 focus-visible:ring-c-ring"
+          className="h-[34px] w-full rounded-input border border-c-border bg-c-surface pl-[30px] pr-3 text-[12px] text-c-text outline-hidden placeholder:text-c-muted focus-visible:ring-2 focus-visible:ring-c-ring"
         />
         </div>
       </div>

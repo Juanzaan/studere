@@ -16,13 +16,13 @@ export function SkipLinks() {
     <div className="sr-only focus-within:not-sr-only">
       <Link
         href="#main-content"
-        className="fixed left-4 top-4 z-[9999] rounded-btn bg-c-blue px-4 py-2 text-sm font-semibold text-c-on-blue shadow-lg focus:outline-none focus:ring-2 focus:ring-c-ring focus:ring-offset-2"
+        className="fixed left-4 top-4 z-9999 rounded-btn bg-c-blue px-4 py-2 text-sm font-semibold text-c-on-blue shadow-lg focus:outline-hidden focus:ring-2 focus:ring-c-ring focus:ring-offset-2"
       >
         Saltar al contenido principal
       </Link>
       <Link
         href="#navigation"
-        className="fixed left-4 top-16 z-[9999] rounded-btn bg-c-blue px-4 py-2 text-sm font-semibold text-c-on-blue shadow-lg focus:outline-none focus:ring-2 focus:ring-c-ring focus:ring-offset-2"
+        className="fixed left-4 top-16 z-9999 rounded-btn bg-c-blue px-4 py-2 text-sm font-semibold text-c-on-blue shadow-lg focus:outline-hidden focus:ring-2 focus:ring-c-ring focus:ring-offset-2"
       >
         Saltar a la navegación
       </Link>

@@ -315,7 +315,7 @@ export function MindMapGraph({ mindMap, keyConcepts = [] }: MindMapGraphProps) {
       }
     >
       {selectedInfo && (
-        <div className="absolute left-3 top-3 z-10 flex max-w-[min(420px,calc(100%-72px))] items-start gap-3 rounded-card border border-c-border bg-c-surface px-4 py-3 text-left shadow-sm">
+        <div className="absolute left-3 top-3 z-10 flex max-w-[min(420px,calc(100%-72px))] items-start gap-3 rounded-card border border-c-border bg-c-surface px-4 py-3 text-left shadow-xs">
           <div className="min-w-0 flex-1">
             <p className="text-[12px] font-semibold text-c-text">{selectedInfo.title}</p>
             <p className="mt-1 text-[11px] leading-relaxed text-c-muted">
@@ -374,7 +374,7 @@ export function MindMapGraph({ mindMap, keyConcepts = [] }: MindMapGraphProps) {
                   role="button"
                   tabIndex={0}
                   aria-label={p.description ? `${p.label}: ver descripción` : p.label}
-                  className="cursor-pointer outline-none [&:focus-visible>rect]:stroke-[var(--c-ring)]"
+                  className="cursor-pointer outline-hidden [&:focus-visible>rect]:stroke-(--c-ring)"
                   style={{ opacity: dim(p.id), transition: "opacity 150ms cubic-bezier(0.23, 1, 0.32, 1)" }}
                   onMouseEnter={() => setHovered(p.id)}
                   onMouseLeave={() => setHovered(null)}
@@ -417,7 +417,7 @@ export function MindMapGraph({ mindMap, keyConcepts = [] }: MindMapGraphProps) {
               role="button"
               tabIndex={0}
               aria-label={mindMap.label}
-              className="cursor-pointer outline-none"
+              className="cursor-pointer outline-hidden"
               onClick={(e) => { e.stopPropagation(); setSelected(selected === map.root.id ? null : map.root.id); }}
               onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSelected(map.root.id); } }}
             >

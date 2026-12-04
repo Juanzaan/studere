@@ -13,7 +13,7 @@ export function Highlight({ text, query }: HighlightProps) {
     <>
       {parts.map((part, i) =>
         part.toLowerCase() === query.toLowerCase() ? (
-          <mark key={i} className="rounded bg-amber-100 px-0.5 text-amber-800">{part}</mark>
+          <mark key={i} className="rounded-sm bg-amber-100 px-0.5 text-amber-800">{part}</mark>
         ) : (
           <Fragment key={i}>{part}</Fragment>
         )

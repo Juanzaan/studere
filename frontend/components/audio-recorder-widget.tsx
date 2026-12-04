@@ -193,7 +193,7 @@ export function AudioRecorderWidget() {
               value={course}
               onChange={(e) => setCourse(e.target.value)}
               placeholder="Ej. Historia económica"
-              className="h-9 w-full rounded-input border border-c-border bg-c-surface-2 px-4 text-[12px] text-c-text outline-none placeholder:text-c-muted focus:border-c-blue-border"
+              className="h-9 w-full rounded-input border border-c-border bg-c-surface-2 px-4 text-[12px] text-c-text outline-hidden placeholder:text-c-muted focus:border-c-blue-border"
             />
           </label>
         </div>

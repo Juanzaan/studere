@@ -201,8 +201,8 @@ function SummaryDemo() {
       <div className="rounded-lg border p-4" style={{ borderColor: P.bdr, backgroundColor: P.card }}>
         <h3 className="mb-2 text-sm font-medium" style={{ fontFamily: F.fra, color: P.ink }}>Biología celular — resumen</h3>
         <div className="mb-3 space-y-1.5">
-          <div className="h-2 rounded" style={{ width: "92%", backgroundColor: P.bdr }} />
-          <div className="h-2 rounded" style={{ width: "85%", backgroundColor: P.bdr }} />
+          <div className="h-2 rounded-sm" style={{ width: "92%", backgroundColor: P.bdr }} />
+          <div className="h-2 rounded-sm" style={{ width: "85%", backgroundColor: P.bdr }} />
         </div>
         <ul className="space-y-2">
           {bullets.map((b, i) => (
@@ -520,7 +520,7 @@ function RingSection() {
               <div key={activeTool} className="animate-fade-in-up">
                 {/* Number */}
                 <div className="mb-4 flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-sm text-sm font-bold" style={{ fontFamily: F.mono, backgroundColor: P.ink, color: P.card }}>
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xs text-sm font-bold" style={{ fontFamily: F.mono, backgroundColor: P.ink, color: P.card }}>
                     {TOOLS[activeTool].num}
                   </span>
                   <span className="text-[10px] tracking-[0.15em]" style={{ fontFamily: F.mono, color: `${P.card}80` }}>
@@ -548,7 +548,7 @@ function RingSection() {
           <div className="absolute bottom-16 left-0 right-0 px-4">
             <div key={activeTool} className="animate-fade-in-up mx-auto max-w-xs rounded-xl border p-4" style={{ borderColor: `${P.card}20`, backgroundColor: `${P.card}15`, backdropFilter: "blur(8px)" }}>
               <div className="mb-2 flex items-center gap-2">
-                <span className="flex h-7 w-7 items-center justify-center rounded-sm text-xs font-bold" style={{ fontFamily: F.mono, backgroundColor: P.ink, color: P.card }}>{TOOLS[activeTool].num}</span>
+                <span className="flex h-7 w-7 items-center justify-center rounded-xs text-xs font-bold" style={{ fontFamily: F.mono, backgroundColor: P.ink, color: P.card }}>{TOOLS[activeTool].num}</span>
                 <div>
                   <span className="text-[8px] tracking-[0.12em] block" style={{ fontFamily: F.mono, color: `${P.card}80` }}>{TOOLS[activeTool].num} / 05</span>
                   <h3 className="text-sm font-medium" style={{ fontFamily: F.fra, color: P.card }}>{TOOLS[activeTool].title}</h3>
@@ -570,7 +570,7 @@ function RingSection() {
               return (
                 <div key={t.id} className="flex flex-col items-center gap-1 transition-all duration-500" style={{ opacity: active ? 1 : 0.35, transform: active ? "translateY(0)" : "translateY(4px)" }}>
                   <span className="text-[8px] tracking-wider" style={{ fontFamily: F.mono, color: `${P.card}80` }}>{t.num} / 05</span>
-                  <span className="text-[9px] font-medium tracking-[0.1em]" style={{ fontFamily: F.mono, color: active ? P.card : `${P.card}70` }}>{t.label}</span>
+                  <span className="text-[9px] font-medium tracking-widest" style={{ fontFamily: F.mono, color: active ? P.card : `${P.card}70` }}>{t.label}</span>
                 </div>
               );
             })}
@@ -715,12 +715,12 @@ export function LandingPage() {
             <span className="text-[10px] tracking-[0.15em]" style={{ fontFamily: F.mono, color: P.soft }}>AUDIO → APUNTES → REPASO</span>
           </div>
 
-          <h1 className="hero-line mx-auto max-w-3xl text-balance px-2 text-[clamp(36px,5vw,56px)] leading-[1.08] font-medium -tracking-[0.01em]"
+          <h1 className="hero-line mx-auto max-w-3xl text-balance px-2 text-[clamp(36px,5vw,56px)] leading-[1.08] font-medium tracking-[-0.01em]"
             style={{ fontFamily: F.fra, color: P.ink }}>
             Grabá la clase.<br />
             Nosotros hacemos{" "}
             <span className="relative whitespace-nowrap italic font-semibold">
-              <span className="absolute -left-1 -right-1 bottom-[0.08em] z-[-1] skew-[-8deg] -rotate-[1deg] opacity-90" style={{ height: "0.48em", backgroundColor: P.marker }} />
+              <span className="absolute -left-1 -right-1 bottom-[0.08em] z-[-1] skew-[-8deg] -rotate-1 opacity-90" style={{ height: "0.48em", backgroundColor: P.marker }} />
               los apuntes
             </span>.
           </h1>
@@ -730,11 +730,11 @@ export function LandingPage() {
           </p>
 
           <div className="hero-line mt-8 flex items-center justify-center gap-3">
-            <Link href="/sign-up" className="inline-flex items-center gap-2 rounded-sm px-7 py-3 text-sm font-semibold transition-all duration-200 hover:translate-x-[-2px] hover:translate-y-[-2px] hover:shadow-lg"
+            <Link href="/sign-up" className="inline-flex items-center gap-2 rounded-xs px-7 py-3 text-sm font-semibold transition-all duration-200 hover:translate-x-[-2px] hover:translate-y-[-2px] hover:shadow-lg"
               style={{ backgroundColor: P.ink, color: P.card, border: `1.5px solid ${P.ink}`, boxShadow: "3px 3px 0 rgba(30,39,51,0.2)" }}>
               Empezar <ArrowRight className="h-4 w-4" />
             </Link>
-            <a href="#demo-tabs" className="inline-flex items-center gap-1.5 rounded-sm border px-6 py-3 text-sm font-medium transition-all duration-200 hover:border-current"
+            <a href="#demo-tabs" className="inline-flex items-center gap-1.5 rounded-xs border px-6 py-3 text-sm font-medium transition-all duration-200 hover:border-current"
               style={{ fontFamily: F.sans, color: P.ink, borderColor: P.bdr }}>
               Ver cómo funciona <ChevronDown className="h-3.5 w-3.5" />
             </a>
@@ -774,7 +774,7 @@ export function LandingPage() {
                 <p className="text-sm leading-relaxed" style={{ fontFamily: F.fra, color: P.ink }}>
                   ¿Qué función cumple la <span className="font-semibold italic">mitocondria</span>?
                 </p>
-                <div className="mt-3 inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-[9px]" style={{ fontFamily: F.mono, color: P.moss, backgroundColor: `${P.moss}10` }}>
+                <div className="mt-3 inline-flex items-center gap-1.5 rounded-xs px-2.5 py-1 text-[9px]" style={{ fontFamily: F.mono, color: P.moss, backgroundColor: `${P.moss}10` }}>
                   <Check className="h-2.5 w-2.5" /> AGREGADA A TU MAZO
                 </div>
               </div>
@@ -923,7 +923,7 @@ function TestimonialsSection() {
       <SectionHead eyebrow="ALUMNOS">Lo que dicen los que ya la usan</SectionHead>
       <div ref={ref} className="mx-auto grid max-w-3xl gap-6 px-4 sm:grid-cols-2 sm:px-6">
         {TESTIMONIALS.map((t, i) => (
-          <div key={i} className="rounded-sm p-5 shadow-lg" style={{
+          <div key={i} className="rounded-xs p-5 shadow-lg" style={{
             backgroundColor: P.marker,
             transform: visible ? `rotate(${t.rotate})` : `rotate(${t.rotate}) translateY(20px)`,
             opacity: visible ? 1 : 0,
@@ -960,11 +960,11 @@ function CTASection() {
             Convertí tu próxima clase en material de estudio en minutos.
           </p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link href="/sign-up" className="inline-flex items-center gap-2 rounded-sm px-8 py-3.5 text-sm font-semibold transition-all duration-200 hover:translate-x-[-2px] hover:translate-y-[-2px]"
+            <Link href="/sign-up" className="inline-flex items-center gap-2 rounded-xs px-8 py-3.5 text-sm font-semibold transition-all duration-200 hover:translate-x-[-2px] hover:translate-y-[-2px]"
               style={{ backgroundColor: P.marker, color: P.ink, border: `1.5px solid ${P.marker}`, boxShadow: "3px 3px 0 rgba(243,238,223,0.3)" }}>
               Probar Studere <ArrowRight className="h-4 w-4" />
             </Link>
-            <Link href="/sign-in" className="inline-flex items-center gap-1.5 rounded-sm border px-6 py-3.5 text-sm font-medium transition-all duration-200 hover:opacity-80"
+            <Link href="/sign-in" className="inline-flex items-center gap-1.5 rounded-xs border px-6 py-3.5 text-sm font-medium transition-all duration-200 hover:opacity-80"
               style={{ fontFamily: F.sans, color: P.card, borderColor: `${P.card}40` }}>
               Ya tengo cuenta <ChevronRight className="h-3.5 w-3.5" />
             </Link>

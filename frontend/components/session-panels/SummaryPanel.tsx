@@ -101,7 +101,7 @@ export function SummaryPanel({
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Buscar en la transcripción..."
-                className="h-8 w-full rounded-input border border-c-border bg-c-surface-2 pl-9 pr-3 text-[11px] text-c-muted outline-none placeholder:text-c-muted focus:border-c-blue-border"
+                className="h-8 w-full rounded-input border border-c-border bg-c-surface-2 pl-9 pr-3 text-[11px] text-c-muted outline-hidden placeholder:text-c-muted focus:border-c-blue-border"
               />
             </label>
             {filteredTranscript.map((segment) => {

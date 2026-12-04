@@ -35,7 +35,7 @@ export function SessionHeader({
         <button
           onClick={onToggleStarred}
           aria-pressed={starred}
-          className={`flex items-center gap-1 rounded-pill px-2 py-0.5 text-[10px] font-medium transition focus-visible:outline-none ${
+          className={`flex items-center gap-1 rounded-pill px-2 py-0.5 text-[10px] font-medium transition focus-visible:outline-hidden ${
             starred
               ? "bg-c-amber-soft text-c-amber"
               : "bg-c-surface-2 text-c-muted hover:text-c-amber"
@@ -62,7 +62,7 @@ export function SessionHeader({
         {onFocusMode && (
           <button
             onClick={onFocusMode}
-            className="flex items-center gap-1.5 rounded-btn border border-c-blue-border bg-c-blue-soft px-3 py-1.5 text-[11px] text-c-blue transition hover:opacity-80 focus-visible:outline-none"
+            className="flex items-center gap-1.5 rounded-btn border border-c-blue-border bg-c-blue-soft px-3 py-1.5 text-[11px] text-c-blue transition hover:opacity-80 focus-visible:outline-hidden"
           >
             <Timer className="h-3 w-3" aria-hidden="true" />
             Modo foco
@@ -70,14 +70,14 @@ export function SessionHeader({
         )}
         <button
           onClick={onExportMd}
-          className="flex items-center gap-1.5 rounded-btn border border-c-border px-3 py-1.5 text-[11px] text-c-muted transition hover:bg-c-surface-2 focus-visible:outline-none"
+          className="flex items-center gap-1.5 rounded-btn border border-c-border px-3 py-1.5 text-[11px] text-c-muted transition hover:bg-c-surface-2 focus-visible:outline-hidden"
         >
           <Download className="h-3.5 w-3.5" />
           Markdown
         </button>
         <button
           onClick={onExportCsv}
-          className="flex items-center gap-1.5 rounded-btn border border-c-border px-3 py-1.5 text-[11px] text-c-muted transition hover:bg-c-surface-2 focus-visible:outline-none"
+          className="flex items-center gap-1.5 rounded-btn border border-c-border px-3 py-1.5 text-[11px] text-c-muted transition hover:bg-c-surface-2 focus-visible:outline-hidden"
         >
           <Download className="h-3.5 w-3.5" />
           CSV
@@ -85,7 +85,7 @@ export function SessionHeader({
         {!confirmDelete ? (
           <button
             onClick={onDeleteClick}
-            className="flex items-center gap-1.5 rounded-btn border border-c-red-border bg-c-red-soft px-3 py-1.5 text-[11px] text-c-red transition hover:opacity-90 focus-visible:outline-none"
+            className="flex items-center gap-1.5 rounded-btn border border-c-red-border bg-c-red-soft px-3 py-1.5 text-[11px] text-c-red transition hover:opacity-90 focus-visible:outline-hidden"
           >
             <Trash2 className="h-3.5 w-3.5" />
             Eliminar
@@ -100,7 +100,7 @@ export function SessionHeader({
             </button>
             <button
               onClick={onDeleteCancel}
-              className="flex items-center rounded-btn border border-c-border px-3 py-1.5 text-[11px] text-c-muted transition hover:bg-c-surface-2 focus-visible:outline-none"
+              className="flex items-center rounded-btn border border-c-border px-3 py-1.5 text-[11px] text-c-muted transition hover:bg-c-surface-2 focus-visible:outline-hidden"
             >
               Cancelar
             </button>

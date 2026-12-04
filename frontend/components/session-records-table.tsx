@@ -113,7 +113,7 @@ export const SessionRecordsTable = memo(function SessionRecordsTable({ sessions,
                 <td className="px-4 py-3.5 md:py-3">
                   <Link
                     href={`/sessions/${session.id}`}
-                    className="flex items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-blue focus-visible:ring-inset rounded-btn"
+                    className="flex items-center gap-3 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-c-blue focus-visible:ring-inset rounded-btn"
                   >
                     <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-btn border text-[11px] font-semibold ${avatarColor} md:h-8 md:w-8`}>
                       {getInitials(session.title)}
@@ -175,9 +175,9 @@ function PlaceholderRows() {
             <div className="flex items-center gap-3">
               <div className="h-8 w-8 shrink-0 rounded-btn bg-c-surface-2" />
               <div className="min-w-0 flex-1">
-                <p className="text-[12px]"><span className="inline-block h-[0.8em] w-2/3 rounded bg-c-surface-2 align-middle" /></p>
-                <p className="text-[10px]"><span className="inline-block h-[0.8em] w-1/3 rounded bg-c-surface-2 align-middle" /></p>
-                <p className="mt-0.5 text-[10px] md:hidden"><span className="inline-block h-[0.8em] w-1/4 rounded bg-c-surface-2 align-middle" /></p>
+                <p className="text-[12px]"><span className="inline-block h-[0.8em] w-2/3 rounded-sm bg-c-surface-2 align-middle" /></p>
+                <p className="text-[10px]"><span className="inline-block h-[0.8em] w-1/3 rounded-sm bg-c-surface-2 align-middle" /></p>
+                <p className="mt-0.5 text-[10px] md:hidden"><span className="inline-block h-[0.8em] w-1/4 rounded-sm bg-c-surface-2 align-middle" /></p>
               </div>
             </div>
           </td>

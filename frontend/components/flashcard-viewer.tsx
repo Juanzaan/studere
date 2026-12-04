@@ -166,7 +166,7 @@ export function FlashcardViewer({ flashcards, sessionId, onReviewComplete, onGen
         >
           <div
             ref={cardRef}
-            className="relative min-h-[280px] w-full rounded-panel border border-c-border bg-c-surface-2 p-8 flex flex-col items-center justify-center transition-[border-color,box-shadow] duration-150 hover:border-c-blue-border hover:shadow-sm"
+            className="relative min-h-[280px] w-full rounded-panel border border-c-border bg-c-surface-2 p-8 flex flex-col items-center justify-center transition-[border-color,box-shadow] duration-150 hover:border-c-blue-border hover:shadow-xs"
             style={{ transformStyle: "preserve-3d" }}
           >
             <p className="mb-4 text-[9px] font-semibold uppercase tracking-widest text-c-muted">{flipped ? "RESPUESTA" : "PREGUNTA"}</p>

@@ -92,7 +92,7 @@ function MindMapDiagram({ session, onElementClick }: { session: StudySession; on
               <div key={child.id}>
                 <button
                   onClick={() => onElementClick?.(child.label)}
-                  className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition hover:shadow-sm ${accentMap[child.accent || "blue"] || accentMap.blue}`}
+                  className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition hover:shadow-xs ${accentMap[child.accent || "blue"] || accentMap.blue}`}
                 >
                   {child.label}
                 </button>
@@ -102,7 +102,7 @@ function MindMapDiagram({ session, onElementClick }: { session: StudySession; on
                       <button
                         key={leaf.id}
                         onClick={() => onElementClick?.(leaf.label)}
-                        className={`block rounded-lg border px-2.5 py-1 text-[11px] font-medium transition hover:shadow-sm ${accentMap[leaf.accent || "green"] || accentMap.green}`}
+                        className={`block rounded-lg border px-2.5 py-1 text-[11px] font-medium transition hover:shadow-xs ${accentMap[leaf.accent || "green"] || accentMap.green}`}
                       >
                         {leaf.label}
                       </button>
@@ -260,7 +260,7 @@ export function StudeChartWindow({ session, chartData, onClose, onElementClick, 
 
   return (
     <div
-      className="fixed z-40 flex flex-col overflow-hidden rounded-[20px] border border-c-border bg-c-surface shadow-[0_24px_80px_rgba(40,30,20,0.15)]"
+      className="fixed z-40 flex flex-col overflow-hidden rounded-pill border border-c-border bg-c-surface shadow-[0_24px_80px_rgba(40,30,20,0.15)]"
       style={{ ...displayStyle, transition: expanded ? "all 0.25s ease" : undefined }}
     >
       {/* Title bar */}
@@ -305,7 +305,7 @@ export function StudeChartWindow({ session, chartData, onClose, onElementClick, 
           onMouseDown={onResizeStart}
           className="absolute bottom-0 right-0 flex h-5 w-5 cursor-se-resize items-center justify-center text-c-muted"
         >
-          <GripVertical className="h-3 w-3 rotate-[-45deg]" />
+          <GripVertical className="h-3 w-3 -rotate-45" />
         </div>
       )}
     </div>

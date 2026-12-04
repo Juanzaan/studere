@@ -102,7 +102,7 @@ export function Sidebar() {
       {/* Mobile hamburger */}
       <button
         onClick={() => setOpen((v) => !v)}
-        className={`fixed top-[6px] z-50 flex h-10 w-10 items-center justify-center rounded-input border border-c-border bg-c-surface text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-blue lg:hidden ${open ? "left-[292px]" : "left-4"}`}
+        className={`fixed top-[6px] z-50 flex h-10 w-10 items-center justify-center rounded-input border border-c-border bg-c-surface text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-c-blue lg:hidden ${open ? "left-[292px]" : "left-4"}`}
         aria-label={open ? "Cerrar menú de navegación" : "Abrir menú de navegación"}
         aria-expanded={open}
       >
@@ -171,14 +171,14 @@ export function Sidebar() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Filtrar recientes"
-                className="h-[30px] w-full rounded-input bg-c-surface-2 pl-[28px] pr-[10px] text-[12px] text-c-text outline-none placeholder:text-c-muted focus-visible:ring-2 focus-visible:ring-c-ring"
+                className="h-[30px] w-full rounded-input bg-c-surface-2 pl-[28px] pr-[10px] text-[12px] text-c-text outline-hidden placeholder:text-c-muted focus-visible:ring-2 focus-visible:ring-c-ring"
               />
             </div>
           )}
         </div>
 
         {/* ── NAV ITEMS ── */}
-        <nav id="navigation" className="flex shrink-0 flex-col gap-[1px] p-[6px_8px]">
+        <nav id="navigation" className="flex shrink-0 flex-col gap-px p-[6px_8px]">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -188,7 +188,7 @@ export function Sidebar() {
                 href={item.href}
                 onClick={() => setOpen(false)}
                 title={collapsed ? item.label : undefined}
-                className={`sidebar-nav-item flex items-center rounded-input transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-ring ${
+                className={`sidebar-nav-item flex items-center rounded-input transition-colors duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-c-ring ${
                   collapsed
                     ? "mx-auto h-[34px] w-[34px] justify-center"
                     : "gap-[9px] px-[10px] py-[10px] lg:py-[7px]"
@@ -212,7 +212,7 @@ export function Sidebar() {
 
         {/* ── RECIENTES list ── */}
         <div className="flex-1 overflow-y-auto">
-          <div className={`flex flex-col gap-[1px] ${collapsed ? "p-[4px]" : "p-[2px_8px_8px]"}`}>
+          <div className={`flex flex-col gap-px ${collapsed ? "p-[4px]" : "p-[2px_8px_8px]"}`}>
             {collapsed ? (
               recentSessions.slice(0, 4).map((session) => {
                 const isActive = pathname === `/sessions/${session.id}`;
@@ -222,7 +222,7 @@ export function Sidebar() {
                     href={`/sessions/${session.id}`}
                     onClick={() => setOpen(false)}
                     title={session.title}
-                    className={`sidebar-recent-item mx-auto flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full border text-[9px] font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-ring ${
+                    className={`sidebar-recent-item mx-auto flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full border text-[9px] font-semibold transition-colors duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-c-ring ${
                       isActive
                         ? "border-c-blue-border bg-c-blue-soft text-c-blue"
                         : "border-c-border bg-c-surface-2 text-c-muted hover:bg-c-surface-2"
@@ -244,7 +244,7 @@ export function Sidebar() {
                     key={session.id}
                     href={`/sessions/${session.id}`}
                     onClick={() => setOpen(false)}
-                    className={`sidebar-recent-item flex items-center gap-[8px] rounded-input px-[10px] py-[8px] lg:py-[5px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-ring ${
+                    className={`sidebar-recent-item flex items-center gap-[8px] rounded-input px-[10px] py-[8px] lg:py-[5px] transition-colors duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-c-ring ${
                       isActive ? "bg-c-blue-soft" : "hover:bg-c-surface-2"
                     }`}
                   >
@@ -271,7 +271,7 @@ export function Sidebar() {
         </div>
 
         {/* ── FOOTER ── */}
-        <div className={`shrink-0 border-t border-c-border p-[6px_8px] ${collapsed ? "flex flex-col items-center gap-[4px]" : "flex flex-col gap-[1px]"}`}>
+        <div className={`shrink-0 border-t border-c-border p-[6px_8px] ${collapsed ? "flex flex-col items-center gap-[4px]" : "flex flex-col gap-px"}`}>
           <TutorialTrigger onRestart={restartTutorial} compact={collapsed} />
           <Link
             href="/integrations"

@@ -330,7 +330,7 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
                 key={msg.id}
                 className={`group/msg relative px-3.5 py-2.5 text-[12px] ${
                   msg.role === "assistant"
-                    ? "rounded-card border border-c-border bg-c-surface-2 text-c-text [&_h1]:text-[13px] [&_h1]:font-semibold [&_h1]:mt-2 [&_h1]:mb-1 [&_h2]:text-[12px] [&_h2]:font-semibold [&_h2]:mt-2 [&_h2]:mb-1 [&_h3]:text-[11px] [&_h3]:font-semibold [&_h3]:mt-1.5 [&_h3]:mb-0.5 [&_p]:text-[12px] [&_p]:leading-relaxed [&_p]:mb-1.5 [&_ul]:text-[12px] [&_ul]:pl-4 [&_ul]:mb-1.5 [&_ol]:text-[12px] [&_ol]:pl-4 [&_ol]:mb-1.5 [&_li]:mb-0.5 [&_strong]:font-semibold [&_code]:text-[11px] [&_code]:bg-c-surface [&_code]:px-1 [&_code]:rounded [&_blockquote]:border-l-2 [&_blockquote]:border-c-blue [&_blockquote]:pl-3 [&_blockquote]:italic [&_blockquote]:text-c-muted"
+                    ? "rounded-card border border-c-border bg-c-surface-2 text-c-text [&_h1]:text-[13px] [&_h1]:font-semibold [&_h1]:mt-2 [&_h1]:mb-1 [&_h2]:text-[12px] [&_h2]:font-semibold [&_h2]:mt-2 [&_h2]:mb-1 [&_h3]:text-[11px] [&_h3]:font-semibold [&_h3]:mt-1.5 [&_h3]:mb-0.5 [&_p]:text-[12px] [&_p]:leading-relaxed [&_p]:mb-1.5 [&_ul]:text-[12px] [&_ul]:pl-4 [&_ul]:mb-1.5 [&_ol]:text-[12px] [&_ol]:pl-4 [&_ol]:mb-1.5 [&_li]:mb-0.5 [&_strong]:font-semibold [&_code]:text-[11px] [&_code]:bg-c-surface [&_code]:px-1 [&_code]:rounded-sm [&_blockquote]:border-l-2 [&_blockquote]:border-c-blue [&_blockquote]:pl-3 [&_blockquote]:italic [&_blockquote]:text-c-muted"
                     : "ml-8 whitespace-pre-wrap rounded-card border border-c-blue-border bg-c-blue-soft text-c-text"
                 }`}
               >
@@ -388,7 +388,7 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
               }}
               rows={2}
               placeholder="Preguntale a Stude..."
-              className="flex-1 resize-none rounded-input border border-c-border bg-c-surface-2 px-3 py-2 text-[12px] leading-5 text-c-text outline-none placeholder:text-c-muted focus:border-c-blue-border"
+              className="flex-1 resize-none rounded-input border border-c-border bg-c-surface-2 px-3 py-2 text-[12px] leading-5 text-c-text outline-hidden placeholder:text-c-muted focus:border-c-blue-border"
             />
             <button
               type="submit"
@@ -405,7 +405,7 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
             onMouseDown={onResizeStart}
             className="absolute bottom-0 right-0 flex h-5 w-5 cursor-se-resize items-center justify-center text-c-border"
           >
-            <GripVertical className="h-3 w-3 rotate-[-45deg]" />
+            <GripVertical className="h-3 w-3 -rotate-45" />
           </div>
         </>
       )}

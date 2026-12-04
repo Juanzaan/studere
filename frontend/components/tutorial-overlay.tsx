@@ -468,10 +468,10 @@ export function TutorialOverlay({
       />
 
       {/* ── Backdrop with spotlight ──────────────────────────────────── */}
-      {/* z-[60] is above sidebar (z-40), topbar (z-20), Stude chat (z-40),
+      {/* z-60 is above sidebar (z-40), topbar (z-20), Stude chat (z-40),
            mobile hamburger (z-50) — but below tooltip (z-[70])           */}
       <div
-        className="fixed inset-0 z-[60]"
+        className="fixed inset-0 z-60"
         style={{ pointerEvents: isBlocking ? "auto" : "none" }}
         aria-hidden={!isBlocking}
       >
@@ -510,7 +510,7 @@ export function TutorialOverlay({
         aria-label={`Tutorial: paso ${stepIndex + 1} de ${steps.length}`}
         aria-modal={isBlocking ? "true" : "false"}
         tabIndex={-1}
-        className="fixed z-[70] w-[300px] rounded-panel border border-c-border bg-c-surface shadow-2xl outline-none focus-visible:ring-2 focus-visible:ring-c-ring"
+        className="fixed z-70 w-[300px] rounded-panel border border-c-border bg-c-surface shadow-2xl outline-hidden focus-visible:ring-2 focus-visible:ring-c-ring"
         style={{
           top: tooltipPos.top,
           left: tooltipPos.left,
@@ -587,7 +587,7 @@ export function TutorialOverlay({
                 <button
                   onClick={handlePrev}
                   aria-label="Paso anterior"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-btn border border-c-border text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-ring"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-btn border border-c-border text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-c-ring"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -598,14 +598,14 @@ export function TutorialOverlay({
               <button
                 onClick={handleSkip}
                 aria-label="Saltar tutorial"
-                className="rounded-btn px-3 py-1.5 text-[11px] font-medium text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-ring"
+                className="rounded-btn px-3 py-1.5 text-[11px] font-medium text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-c-ring"
               >
                 {isLast ? "Cerrar" : "Saltar"}
               </button>
               <button
                 onClick={handleNext}
                 aria-label={isLast ? "Finalizar tutorial" : "Siguiente paso"}
-                className="inline-flex items-center gap-1.5 rounded-btn bg-c-blue px-3.5 py-1.5 text-[11px] font-semibold text-c-on-blue transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-ring"
+                className="inline-flex items-center gap-1.5 rounded-btn bg-c-blue px-3.5 py-1.5 text-[11px] font-semibold text-c-on-blue transition-colors hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-c-ring"
               >
                 {isLast ? (
                   <>
@@ -645,7 +645,7 @@ export function TutorialTrigger({ onRestart, compact }: TutorialTriggerProps) {
       }}
       title={compact ? "Reiniciar tutorial" : undefined}
       aria-label="Reiniciar tutorial de bienvenida"
-      className={`flex items-center rounded-input text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-ring ${
+      className={`flex items-center rounded-input text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-c-ring ${
         compact
           ? "mx-auto h-[34px] w-[34px] justify-center"
           : "w-full gap-[9px] px-[10px] py-[6px]"

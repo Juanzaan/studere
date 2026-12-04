@@ -458,14 +458,14 @@ export function SessionDetail({ session }: { session: StudySession }) {
     <div className="flex min-h-0 flex-1 flex-col md:h-full">
       {/* Pomodoro timer — only in focus mode */}
       {isFocused && (
-        <div className="flex-shrink-0">
+        <div className="shrink-0">
           <PomodoroTimer onExit={exitFocus} />
         </div>
       )}
 
       {/* Session Header — only in normal mode */}
       {!isFocused && (
-        <div className="mb-4 flex-shrink-0">
+        <div className="mb-4 shrink-0">
           <SessionHeader
             session={current}
             starred={current.starred}
@@ -488,7 +488,7 @@ export function SessionDetail({ session }: { session: StudySession }) {
         {/* LEFT: Concepts sidebar */}
         {!isFocused && (
           <div
-            className={`hidden flex-shrink-0 overflow-y-auto md:block ${resizing ? "" : "transition-[width] duration-200 ease-out-strong"}`}
+            className={`hidden shrink-0 overflow-y-auto md:block ${resizing ? "" : "transition-[width] duration-200 ease-out-strong"}`}
             style={{ width: conceptsOpen ? conceptsWidth : 44 }}
           >
             <ConceptsSidebar
@@ -530,7 +530,7 @@ export function SessionDetail({ session }: { session: StudySession }) {
             aria-label={PANEL_LABELS[focusPanel]}
             tabIndex={-1}
             // pb-16 leaves room to scroll the last line out from under the fixed Stude button.
-            className="p-4 pb-16 outline-none"
+            className="p-4 pb-16 outline-hidden"
           >
             {focusPanel === "summary" && (
               <PanelErrorBoundary panelName="Resumen">

@@ -156,7 +156,7 @@ export default function Md({
           const isBlock = cn?.startsWith("hljs") || cn?.startsWith("language-");
           if (isBlock) {
             return (
-              <code className={`${cn} rounded-card !bg-[#1f1a15] !text-[13px]`} {...props}>
+              <code className={`${cn} rounded-card bg-[#1f1a15]! text-[13px]!`} {...props}>
                 {inner}
               </code>
             );

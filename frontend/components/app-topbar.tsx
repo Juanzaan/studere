@@ -96,9 +96,9 @@ export const AppTopbar = memo(function AppTopbar() {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Buscar..."
-              className="h-[30px] w-full rounded-input border border-c-border bg-c-surface-2 pl-[28px] pr-[40px] text-[12px] text-c-text outline-none placeholder:text-c-muted focus-visible:ring-2 focus-visible:ring-c-ring"
+              className="h-[30px] w-full rounded-input border border-c-border bg-c-surface-2 pl-[28px] pr-[40px] text-[12px] text-c-text outline-hidden placeholder:text-c-muted focus-visible:ring-2 focus-visible:ring-c-ring"
             />
-            <span className="pointer-events-none absolute right-[7px] hidden rounded-[4px] border border-c-border bg-c-surface px-[4px] py-[1px] text-[9px] font-medium text-c-muted sm:inline-flex">
+            <span className="pointer-events-none absolute right-[7px] hidden rounded-[4px] border border-c-border bg-c-surface px-[4px] py-px text-[9px] font-medium text-c-muted sm:inline-flex">
               Ctrl K
             </span>
           </label>
@@ -120,7 +120,7 @@ export const AppTopbar = memo(function AppTopbar() {
             appearance={{
               elements: {
                 userButtonAvatarBox: "h-[22px] w-[22px] sm:h-[20px] sm:w-[20px]",
-                userButtonTrigger: "focus-visible:outline-none",
+                userButtonTrigger: "focus-visible:outline-hidden",
               },
             }}
           />
