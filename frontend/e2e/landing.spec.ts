@@ -36,12 +36,31 @@ test('reduced motion shows no pond', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.dataset.profe)).toBeUndefined();
 });
 
+// fish[0] is el profe; fish[1] is an ordinary koi.
 test('koi do not jump back on scroll', async ({ page }) => {
   await open(page);
   await restAfterHero(page);
-  const before = await page.evaluate(() => (window as any).__pond.fish[0].y as number);
+  const before = await page.evaluate(() => (window as any).__pond.fish[1].y as number);
   await page.mouse.wheel(0, 400);
   await page.waitForTimeout(40);
-  const after = await page.evaluate(() => (window as any).__pond.fish[0].y as number);
+  const after = await page.evaluate(() => (window as any).__pond.fish[1].y as number);
   expect(Math.abs(after - before)).toBeLessThan(12);
+});
+
+test('profe stands up when you stop', async ({ page }) => {
+  await open(page);
+  await restAfterHero(page);
+  await expect(page.locator('html')).toHaveAttribute('data-profe', 'tutor', { timeout: 2500 });
+  // The bubble exists from the start (opacity 0); "on" is when he has arrived and speaks.
+  const say = page.locator('.profe-say.on');
+  await expect(say).toBeVisible({ timeout: 4000 });
+  expect((await say.textContent())?.trim().length).toBeGreaterThan(0);
+});
+
+test('profe swims when you scroll', async ({ page }) => {
+  await open(page);
+  await restAfterHero(page);
+  await expect(page.locator('html')).toHaveAttribute('data-profe', 'tutor', { timeout: 2500 });
+  for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 150); await page.waitForTimeout(60); }
+  await expect(page.locator('html')).toHaveAttribute('data-profe', /koi|disassemble/, { timeout: 800 });
 });
