@@ -57,22 +57,47 @@ test('feeding shows no toast and brings a gold companion', async ({ page }) => {
   expect(gold).toBe(1);
 });
 
-test('profe stands up when you stop', async ({ page }) => {
+test('profe inflates where he is and floats when you stop', async ({ page }) => {
   await open(page);
   await restAfterHero(page);
-  await expect(page.locator('html')).toHaveAttribute('data-profe', 'tutor', { timeout: 2500 });
-  // The bubble exists from the start (opacity 0); "on" is when he has arrived and speaks.
-  const say = page.locator('.profe-say.on');
-  await expect(say).toBeVisible({ timeout: 4000 });
-  expect((await say.textContent())?.trim().length).toBeGreaterThan(0);
+  await expect(page.locator('html')).toHaveAttribute('data-profe', 'float', { timeout: 2500 });
+  expect(await page.locator('.profe-say').count()).toBe(0);
 });
 
-test('profe swims when you scroll', async ({ page }) => {
+test('profe deflates where the head is when you scroll', async ({ page }) => {
   await open(page);
   await restAfterHero(page);
-  await expect(page.locator('html')).toHaveAttribute('data-profe', 'tutor', { timeout: 2500 });
-  for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 150); await page.waitForTimeout(60); }
-  await expect(page.locator('html')).toHaveAttribute('data-profe', /koi|disassemble/, { timeout: 800 });
+  await expect(page.locator('html')).toHaveAttribute('data-profe', 'float', { timeout: 2500 });
+  await page.waitForTimeout(1500);
+  const head = await page.evaluate(() => (window as any).__pond.profe);
+  await page.mouse.wheel(0, 150);
+  await expect(page.locator('html')).toHaveAttribute('data-profe', /deflate|koi/, { timeout: 500 });
+  await expect(page.locator('html')).toHaveAttribute('data-profe', 'koi', { timeout: 1000 });
+  const koi = await page.evaluate(() => (window as any).__pond.profe);
+  expect(Math.hypot(koi.x - (head.x + head.w / 2), koi.y - (head.y + head.h / 2))).toBeLessThan(160);
+});
+
+test('head never overlaps a button', async ({ page }) => {
+  // The finale is already played, so the closing band only shows the profe.
+  await page.addInitScript(() => sessionStorage.setItem('studere-final', 'whale'));
+  for (const vp of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(vp);
+    await open(page);
+    await page.mouse.move(5, 5);
+    for (const sel of ['#precio .plan', 'section.close']) {
+      await page.evaluate((s) => { const el = document.querySelector(s)!; scrollTo({ top: scrollY + el.getBoundingClientRect().top - 100, behavior: 'instant' }); }, sel);
+      await expect(page.locator('html')).toHaveAttribute('data-profe', 'float', { timeout: 3000 });
+      await page.waitForTimeout(1500);
+      const bad = await page.evaluate(() => {
+        const p = (window as any).__pond.profe;
+        return [...document.querySelectorAll('a.btn, button, .btn')].some((b) => {
+          const r = b.getBoundingClientRect();
+          return r.width && r.bottom > 0 && r.top < innerHeight && p.x < r.right && p.x + p.w > r.left && p.y < r.bottom && p.y + p.h > r.top;
+        });
+      });
+      expect(bad, `${vp.width}px ${sel}`).toBe(false);
+    }
+  }
 });
 
 /** Past the hero, then a burst of fast wheel steps. */

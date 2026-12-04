@@ -426,16 +426,12 @@ section.block.pinned{padding:0;height:400vh}
 .aqua.pinned .aqua-dots{display:flex}
 .aqua-dots i{width:24px;height:3px;border-radius:2px;background:rgba(237,230,216,.2);transition:background-color .3s ease}
 .aqua-dots i.on{background:var(--marker)}
-.profe-say{position:fixed;z-index:46;max-width:260px;padding:10px 14px;border-radius:12px;background:var(--sheet);color:var(--ink);font:500 14px/1.35 var(--sans);box-shadow:0 12px 28px -12px rgba(31,26,21,.45);border:1px solid var(--rule);opacity:0;transform:translateY(6px) scale(.97);transition:opacity .25s ease,transform .25s var(--ease);pointer-events:none}
-.profe-say.on{opacity:1;transform:none}
-.profe-say b{display:block;font:600 12px/1 var(--sans);color:var(--amber);margin-bottom:4px}
-.profe-say p{margin:0}
-.profe-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;pointer-events:auto}
-.profe-btns button{height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--rule-strong);background:var(--sheet);color:var(--ink);font:500 14px/1 var(--sans);cursor:pointer}
-.profe-btns button.go{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
-.profe-btns button:active{transform:scale(.97)}
-.profe-bar{height:3px;border-radius:2px;background:var(--rule);margin-top:10px;overflow:hidden}.profe-bar i{display:block;height:100%;width:0;background:var(--marker);transition:width .4s ease}
-@media (max-width:700px){.aqua-words{-webkit-mask-image:radial-gradient(80% 26% at 50% 50%,rgba(0,0,0,.05),#000 90%);mask-image:radial-gradient(80% 26% at 50% 50%,rgba(0,0,0,.05),#000 90%)}.aw{font-size:15px}.aw.k{font-size:13px}.aqua-stage{padding:120px 0 96px}.profe-say{max-width:200px;font-size:13px}}
+.profe-line{position:fixed;z-index:46;max-width:240px;margin:0;font:400 14px/1.45 'Space Mono',monospace;color:var(--ink);opacity:0;transition:opacity .3s ease;pointer-events:none}
+.profe-line.on{opacity:1;pointer-events:auto}
+.profe-btns{display:flex;flex-wrap:wrap;gap:14px;margin-top:8px}
+.profe-btns button{padding:4px 0;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.profe-btns button.go{text-decoration-color:var(--amber);text-decoration-thickness:2px}
+@media (max-width:700px){.aqua-words{-webkit-mask-image:radial-gradient(80% 26% at 50% 50%,rgba(0,0,0,.05),#000 90%);mask-image:radial-gradient(80% 26% at 50% 50%,rgba(0,0,0,.05),#000 90%)}.aw{font-size:15px}.aw.k{font-size:13px}.aqua-stage{padding:120px 0 96px}.profe-line{max-width:200px;font-size:13px}}
 @media (prefers-reduced-motion:reduce){.js .rv{opacity:1;transform:none;transition:none}.typing::after,.dots i,.live::before{animation:none}}
 </style>
 </head>
@@ -1147,7 +1143,7 @@ section.block.pinned{padding:0;height:400vh}
   document.addEventListener('pointerleave',function(){mouse.x=mouse.y=-1e4});
   addEventListener('pointerdown',function(e){if(e.pointerType==='mouse'&&!e.target.closest('a,button,input,summary,[role=tab]'))mouse.down=performance.now()/1000});
   addEventListener('pointerup',function(){mouse.down=0});
-  document.addEventListener('click',function(e){if(!running||e.target.closest('a,button,input,label,summary,details,select,textarea,[role=tab],.frame,.deck,.aw,.profe-say'))return;
+  document.addEventListener('click',function(e){if(!running||e.target.closest('a,button,input,label,summary,details,select,textarea,[role=tab],.frame,.deck,.aw,.profe-line'))return;
     var sel=getSelection&&getSelection();if(sel&&String(sel).length)return;
     if(hooks.click&&hooks.click(e))return;
     var x=e.clientX,y=e.clientY,near=false;
@@ -1162,69 +1158,81 @@ section.block.pinned{padding:0;height:400vh}
   var rt;addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(measure,150)});
   // Read-only view for tests and curious people in the console; flags stay live.
   Object.defineProperty(window,'__pond',{get:function(){return {running:running,fish:fish.map(function(f){return {x:f.x,y:f.y,mode:f.mode,kind:f.kind,gold:!!f.gold}}),feed:function(n){for(var i=0;i<n;i++)fedOne()},profe:hooks.profeView?hooks.profeView():null,flags:flags,pickFinale:pickFinale}}});
-  // ---------- El profe: one koi that stands up as a tutor when you stop scrolling ----------
-  var PC={h:'#2A231C',g:'#1F1A15',s:'#E3B98C',y:'#EFC75F',d:'#C99A2E',i:'#3A3129',b:'#8A590B',w:'#1F1A15',p:'#FBF8F2'};
-  var HEAD=['....hhhh.......','...hhhhhh......','..hhhhhhhh.....','..hhssssss.....','..hsggsggs.....','...ssssss......','....ssss.......'];
-  var LEGS={stand:['...iiiiii......','...iiiiii......','...ii..ii......','...ii..ii......','..www..www.....'],
-    w1:['...iiiiii......','..ii....ii.....','..ii.....ii....','.ii......ii....','.www.....www...'],
-    w2:['...iiiiii......','....iiii.......','....iiii.......','....iiii.......','...wwwwww......']};
-  var BODY={down:['...yyyyyy......','..yyyyyyyy.....','.byyyyydyy.....','.byyyyydyy.....','.byyyyydyy.....','.s.yyyyyy.s....'],
-    down2:['...yyyyyy......','..yyyyyyyy.....','.byyyyydyy.....','.byyyyydyy.....','.byyyyydyy.....','..syyyyyys.....'],
-    point:['...yyyyyy......','..yyyyyyyyyyyss','.byyyyydyy.....','.byyyyydyy.....','.byyyyydyy.....','.s.yyyyyy......'],
-    wave:['...yyyyyy..ss..','..yyyyyyyyy....','.byyyyydyy.....','.byyyyydyy.....','.byyyyydyy.....','.s.yyyyyy......']};
-  var PROFE={idle:[HEAD.concat(BODY.down,LEGS.stand),HEAD.concat(BODY.down2,LEGS.stand)],walk:[HEAD.concat(BODY.down,LEGS.w1),HEAD.concat(BODY.down2,LEGS.w2)],
-    point:HEAD.concat(BODY.point,LEGS.stand),wave:HEAD.concat(BODY.wave,LEGS.stand)};
-  var PW=15,PH=18;
-  function spriteCells(map,x,y,facing){var out=[];for(var j=0;j<PH;j++)for(var i=0;i<PW;i++){var ch=map[j][facing<0?PW-1-i:i];
-    if(ch&&ch!=='.')out.push({x:x+i*C,y:y+j*C,c:PC[ch]})}return out}
-  var say=document.createElement('div');say.className='profe-say';say.setAttribute('role','status');say.setAttribute('aria-live','polite');document.body.appendChild(say);
-  var prof=fish[0];prof.isProfe=true;prof.kind='sumi';
-  var P={mode:'koi',x:0,y:0,tx:0,ty:0,facing:1,frame:0,ft:0,pose:'idle',parts:null,T:0,spot:null,seen:{},restT:0,lastScroll:performance.now(),hold:false,auto:0};
+  // ---------- El profe: the gold koi; when you stop he inflates into a balloon head with a mortarboard ----------
+  // "Cabeza B": the koi's tail hangs below as the balloon's string (rows 10-13).
+  var HC={k:'#1F1A15',b:'#B8741F',y:'#EFC75F',d:'#8A590B'};
+  var HEAD=['...kkkkkkk...','kkkkkkkkkkkkk','...kkkkkkky..','..byyyyyyyb..','.byyyyyyyyyb.','.yykyyyykyyy.','.yyyyyyyyyyy.',
+    '.byyydddyyyb.','..byyyyyyyb..','...bbyyybb...','......k......','.....k.......','......k......','.......k.....'];
+  var HW=13,HH=14;
+  // Pixel lean instead of rotation: rows shift sideways, the top most; the string sways on its own.
+  function headCells(x,y,tilt){var out=[],t=performance.now()/1000;
+    for(var j=0;j<HH;j++){var sh=j<10?Math.round(tilt*(6-j)*1.4):Math.round(-tilt*(j-9)*2+Math.sin(t*3+j*.9)*.7);
+      for(var i=0;i<HW;i++){var ch=HEAD[j][i];if(ch!=='.')out.push({x:x+(i+sh)*C,y:y+j*C,c:HC[ch]})}}
+    return out}
+  var prof=fish[0];prof.isProfe=true;prof.kind='ogon';
+  var P={mode:'koi',x:0,y:0,vx:0,vy:0,tilt:0,tx:0,ty:0,ox:0,oy:0,spot:null,line:'',seen:{},busy:false,hold:false,onArrive:null,arrived:false,parts:null,T:0,lastScroll:performance.now()};
   function setMode(m){P.mode=m;document.documentElement.dataset.profe=m}
   setMode('koi');
   function spots(){return [].slice.call(document.querySelectorAll('[data-spot]')).filter(function(el){var b=el.getBoundingClientRect();return b.width&&b.height&&b.bottom>H*.15&&b.top<H*.85})}
   function nearest(){var best=null,bd=1e9;spots().forEach(function(el){var b=el.getBoundingClientRect(),d=Math.abs((b.top+b.bottom)/2-H/2);if(d<bd){bd=d;best=el}});return best}
-  // Where he stands for a target: the gutter on its side on wide screens, else the bottom-left corner.
-  function place(el){var w=PW*C,h=PH*C,b=el?el.getBoundingClientRect():{left:0,right:0,top:H/2,bottom:H/2},g=(W-1120)/2;
-    if(W>=1360&&g>=w*.8){var right=(b.left+b.right)/2>W/2;return {x:right?W-g/2-w/2:g/2-w/2,y:Math.max(190,Math.min(H-h-24,(b.top+b.bottom)/2-h/2)),facing:right?-1:1,corner:false}}
-    return {x:16,y:H-h-16,facing:1,corner:true}}
-  function profeView(){return {x:P.mode==='koi'?prof.x:P.x,y:P.mode==='koi'?prof.y:P.y,mode:P.mode}}
+  // Where the head rests for a target: the gutter beside it on wide screens, else just outside its top corner
+  // or a bottom corner, whichever covers no button (the CTA above all).
+  function perch(el){var hw=HW*C,hh=HH*C,g=(W-1120)/2,cand=[];
+    var btns=[].slice.call(document.querySelectorAll('a.btn, button, .btn')).map(function(b){return b.getBoundingClientRect()}).filter(function(r){return r.width&&r.bottom>0&&r.top<H});
+    function clamp(p){return {x:Math.max(8,Math.min(W-hw-8,p.x)),y:Math.max(80,Math.min(H-hh-16,p.y))}}
+    function hits(p){var m=8,a=0;btns.forEach(function(r){var ix=Math.min(p.x+hw+m,r.right)-Math.max(p.x-m,r.left),iy=Math.min(p.y+hh+m,r.bottom)-Math.max(p.y-m,r.top);if(ix>0&&iy>0)a+=ix*iy});return a}
+    // Phones have no free margin: a bottom corner covers the least of what you read.
+    if(el&&W>=700){var b=el.getBoundingClientRect(),mid=(b.top+b.bottom)/2;
+      if(W>=1360&&g>=hw*1.2){var right=(b.left+b.right)/2>W/2;cand.push({x:right?W-g/2-hw/2:g/2-hw/2,y:mid-hh/2})}
+      cand.push({x:b.right-hw,y:b.top-hh-8},{x:b.left,y:b.top-hh-8})}
+    cand.push({x:12,y:H-hh-16},{x:W-hw-12,y:H-hh-16},{x:12,y:80},{x:W-hw-12,y:80});
+    var best=null,ba=1e18;for(var k=0;k<cand.length;k++){var p=clamp(cand[k]),a=hits(p);if(!a)return p;if(a<ba){ba=a;best=p}}
+    return best}
+  function profeView(){var head=P.mode!=='koi';return {x:head?P.x:prof.x,y:head?P.y:prof.y,w:head?HW*C:0,h:head?HH*C:0,mode:P.mode}}
   hooks.profeView=profeView;
-  function assemble(el,line){if(P.mode!=='koi')return;var pl=place(el);P.spot=el;P.line=line;P.tx=pl.x;P.ty=pl.y;P.facing=pl.facing;P.corner=pl.corner;
-    // Stand up where the koi is, then walk over.
-    P.x=Math.max(0,Math.min(W-PW*C,prof.x-PW*C/2));P.y=Math.max(70,Math.min(H-PH*C-10,prof.y-PH*C/2));
-    prof.mode='profe';P.parts=pair(fishCells(prof),spriteCells(PROFE.idle[0],P.x,P.y,P.facing));P.T=0;setMode('assemble')}
-  function disassemble(){if(P.mode==='koi'||P.mode==='disassemble')return;hideSay();
-    prof.x=P.x+PW*C/2;prof.y=P.y+PH*C*.45;prof.a=P.facing>0?0:Math.PI;prof.trail=[];for(var k=0;k<prof.len;k++)prof.trail.push(prof.x-Math.cos(prof.a)*k*C*.85,prof.y);
-    P.parts=pair(spriteCells(curMap(),P.x,P.y,P.facing),fishCells(prof));P.T=0;setMode('disassemble')}
-  function curMap(){return P.pose==='walk'?PROFE.walk[P.frame%2]:P.pose==='point'?PROFE.point:P.pose==='wave'?PROFE.wave:PROFE.idle[P.frame%2]}
-  function showSay(text,buttons){say.innerHTML='';var b=document.createElement('b');b.textContent='El profe';say.appendChild(b);var p=document.createElement('p');p.textContent=text;say.appendChild(p);
-    if(buttons){var row=document.createElement('div');row.className='profe-btns';buttons.forEach(function(x){var bt=document.createElement('button');bt.type='button';bt.textContent=x[0];bt.className=x[2]||'';bt.addEventListener('click',x[1]);row.appendChild(bt)});say.appendChild(row)}
-    placeSay();say.classList.add('on');return say}
-  function placeSay(){var w=PW*C;say.style.left=say.style.right=say.style.top=say.style.bottom='';
-    if(P.corner){say.style.left='16px';say.style.bottom=(H-P.y+10)+'px'}
-    // Above his head, so the thing he points at stays visible.
-    else{say.style.bottom=(H-P.y+8)+'px';if(P.x+w/2>W/2)say.style.right=Math.max(12,W-P.x-w)+'px';else say.style.left=Math.max(12,P.x)+'px'}}
-  function hideSay(){say.classList.remove('on')}
+  function aim(el){var p=perch(el);P.spot=el;P.tx=p.x;P.ty=p.y;P.arrived=false}
+  // Inflates where the koi is, then floats over to the target.
+  function inflate(el,line){if(P.mode!=='koi')return;
+    P.x=Math.max(8,Math.min(W-HW*C-8,prof.x-HW*C/2));P.y=Math.max(70,Math.min(H-HH*C-10,prof.y-HH*C*.4));P.vx=P.vy=0;P.tilt=0;P.line=line||'';aim(el);
+    prof.mode='profe';P.parts=pair(fishCells(prof),headCells(P.x,P.y,0));P.T=0;setMode('inflate')}
+  // Deflates where the head is; the koi swims on from there, the way you are scrolling.
+  function deflate(){if(P.mode==='koi'||P.mode==='deflate'||P.mode==='finale')return;unsay();
+    var down=sv>=0;prof.x=P.x+HW*C/2;prof.y=P.y+HH*C*.4;prof.a=down?Math.PI/2:-Math.PI/2;prof.trail=[];
+    for(var k=0;k<prof.len;k++)prof.trail.push(prof.x,prof.y-Math.sin(prof.a)*k*C*.85);
+    P.parts=pair(headCells(P.x,P.y,P.tilt),fishCells(prof));P.T=0;P.onArrive=null;setMode('deflate')}
   hooks.step=function(f,dt,t){if(!f.isProfe)return;
-    if(P.mode==='assemble'){P.T+=dt/.7;if(P.T>=1){P.parts=null;P.pose='walk';setMode('tutor')}}
-    else if(P.mode==='disassemble'){P.T+=dt/.4;if(P.T>=1){P.parts=null;prof.mode='swim';prof.flee=.25;setMode('koi')}}
-    else if(P.mode==='tutor'){P.ft+=dt;if(P.ft>.22){P.ft=0;P.frame++}
-      var dx=P.tx-P.x,dy=P.ty-P.y,d=Math.hypot(dx,dy);
-      if(d>4){P.pose='walk';var s=Math.min(d,(P.hold?1100:440)*dt);P.x+=dx/d*s;P.y+=dy/d*s;if(Math.abs(dx)>4)P.facing=dx>0?1:-1}
-      else if(P.pose==='walk'){var pl=place(P.spot);P.facing=pl.facing;P.pose=P.spot?'point':'wave';P.holdT=0;
-        if(P.line&&!P.seen[P.line]){P.seen[P.line]=1;showSay(P.line)}if(P.onArrive){var cb=P.onArrive;P.onArrive=null;cb()}}
-      else{P.holdT=(P.holdT||0)+dt;if(P.holdT>4.5&&P.pose==='point'&&!P.hold){P.pose='idle';hideSay()}
-        // On small screens he gets out of the way once he has said his line.
-        if(P.corner&&!P.hold&&P.holdT>4.5)disassemble()}}};
+    if(P.mode==='inflate'){P.T+=dt/.6;if(P.T>=1){P.parts=null;setMode('float')}}
+    else if(P.mode==='deflate'){P.T+=dt/.35;if(P.T>=1){P.parts=null;prof.mode='swim';setMode('koi')}}
+    else if(P.mode==='float'){
+      // Drifts aside when the cursor comes close.
+      var hx=P.x+HW*C/2,hy=P.y+HH*C/2,md=Math.hypot(hx-mouse.x,hy-mouse.y),ox=0,oy=0;
+      if(md<110){var k=(110-md)/110*60/(md||1);ox=(hx-mouse.x)*k;oy=(hy-mouse.y)*k}
+      P.ox+=(ox-P.ox)*Math.min(1,dt*6);P.oy+=(oy-P.oy)*Math.min(1,dt*6);
+      // A damped spring toward the target, like a balloon pulled through air.
+      var ax=18*(P.tx+P.ox-P.x)-7*P.vx,ay=18*(P.ty+P.oy-P.y)-7*P.vy;P.vx+=ax*dt;P.vy+=ay*dt;P.x+=P.vx*dt;P.y+=P.vy*dt;
+      P.tilt+=(Math.max(-.25,Math.min(.25,P.vx/600))-P.tilt)*Math.min(1,dt*6);
+      if(!P.arrived&&Math.hypot(P.tx-P.x,P.ty-P.y)<6&&Math.hypot(P.vx,P.vy)<20){P.arrived=true;
+        if(P.line&&!P.seen[P.line]){P.seen[P.line]=1;say(P.line)}
+        if(P.onArrive){var cb=P.onArrive;P.onArrive=null;cb()}}
+      placeLine()}};
   hooks.after=function(dt,t){
-    if(P.mode==='koi'&&prof.mode==='swim'){
-      // Swim along on the free side, a bit below the middle.
-      var gx=W*(prof.x<W/2?.12:.88),gy=H*.6;prof.goal=Math.hypot(gx-prof.x,gy-prof.y)>220?{x:gx,y:gy,speed:1.3}:null;
-      if(heroOut&&!P.busy&&performance.now()-P.lastScroll>900){var el=nearest();assemble(el,el?el.dataset.spotSay:'')}}};
-  hooks.paint=function(){if(P.parts){drawParts(P.parts,P.T);return}if(P.mode==='tutor')drawCells(spriteCells(curMap(),P.x,P.y,P.facing),1)};
-  hooks.scroll=function(dy){if(Math.abs(dy)<2)return;P.lastScroll=performance.now();if(!P.tourScroll&&!P.busy)disassemble()};
-  hooks.stop=function(){hideSay();if(P.mode!=='koi'){P.parts=null;prof.mode='swim';setMode('koi')}};
+    if(P.mode==='koi'&&prof.mode==='swim'){var now=performance.now();
+      // While you scroll he swims along that way, staying on screen; otherwise he keeps to the free side.
+      if(now-P.lastScroll<900){var gy=H*(sv>0?.7:.3);prof.goal=Math.abs(gy-prof.y)>60?{x:Math.max(W*.1,Math.min(W*.9,prof.x)),y:gy,speed:1.4}:null}
+      else{var gx=W*(prof.x<W/2?.12:.88),gy2=H*.6;prof.goal=Math.hypot(gx-prof.x,gy2-prof.y)>220?{x:gx,y:gy2,speed:1.3}:null}
+      if(heroOut&&!P.busy&&now-P.lastScroll>900){prof.goal=null;var el=nearest();inflate(el,el?el.dataset.spotSay:'')}}};
+  hooks.paint=function(){if(P.parts){drawParts(P.parts,P.T);return}
+    if(P.mode==='float')drawCells(headCells(P.x,P.y+Math.sin(performance.now()/1000*2.2)*3,P.tilt),1)};
+  hooks.scroll=function(dy){if(Math.abs(dy)<2)return;P.lastScroll=performance.now();if(!P.tourScroll&&!P.busy)deflate()};
+  hooks.stop=function(){unsay();if(P.mode!=='koi'){P.parts=null;prof.mode='swim';setMode('koi')}};
+  // His words: a plain line next to the head, no box.
+  var line=document.createElement('p');line.className='profe-line';document.body.appendChild(line);
+  function say(text,opts){line.innerHTML='';var t=document.createElement('span');t.className='typed';t.textContent=text;line.appendChild(t);
+    if(opts&&opts.buttons){var row=document.createElement('span');row.className='profe-btns';opts.buttons.forEach(function(x){var bt=document.createElement('button');bt.type='button';bt.textContent=x[0];bt.className=x[2]||'';bt.addEventListener('click',x[1]);row.appendChild(bt)});line.appendChild(row)}
+    line.classList.add('on');placeLine()}
+  function unsay(){line.classList.remove('on')}
+  function placeLine(){if(!line.classList.contains('on'))return;var w=HW*C,left=P.x+w/2<W/2;line.style.top=Math.round(P.y+C*3)+'px';
+    if(left){line.style.left=Math.round(P.x+w+8)+'px';line.style.right='auto'}else{line.style.right=Math.round(W-P.x+8)+'px';line.style.left='auto'}}
   // ---------- Fast-scroll offer and the optional walkthrough ----------
   var tour={on:false,offer:false,fastSince:0,lastFast:0,token:0,prevFocus:null,tween:0};
   var TOUR=[
@@ -1247,27 +1255,27 @@ section.block.pinned{padding:0;height:400vh}
   function waitUntil(fn){return new Promise(function(r){(function chk(){fn()?r():setTimeout(chk,80)})()})}
   function sleep(ms,tk){var left=ms;return new Promise(function(r){(function tick(){if(tk!==tour.token)return r();if(!document.hidden)left-=100;left<=0?r():setTimeout(tick,100)})()})}
   // Brings the profe (as a tutor) next to an element and resolves when he is there.
-  function profeTo(el){return waitUntil(function(){return P.mode!=='disassemble'&&P.mode!=='assemble'||P.mode==='assemble'}).then(function(){return new Promise(function(r){
-    if(P.mode==='koi'){assemble(el,'');P.onArrive=r}
-    else{var pl=place(el);P.spot=el;P.line='';P.tx=pl.x;P.ty=pl.y;P.corner=pl.corner;P.pose='walk';P.onArrive=r}})})}
+  // Brings the head next to an element and resolves when it gets there.
+  function profeTo(el){return waitUntil(function(){return P.mode!=='deflate'}).then(function(){return new Promise(function(r){
+    if(P.mode==='koi'){inflate(el,'');P.onArrive=r}
+    else{P.line='';aim(el);P.onArrive=r}})})}
   function offerTour(){tour.offer=true;markTour('offered');P.busy=true;setTour('offer');tour.prevFocus=document.activeElement;
     var go=function(){profeTo(null).then(function(){if(!tour.offer)return;
-      showSay('¿Vas rápido? Te muestro lo importante en 20 segundos.',[['Mostrame',startTour,'go'],['No, gracias',declineTour]]);
-      var b=say.querySelector('button');if(b)b.focus({preventScroll:true})})};
+      say('¿Vas rápido? Te muestro lo importante en 20 segundos.',{buttons:[['Mostrame',startTour,'go'],['No, gracias',declineTour]]});
+      var b=line.querySelector('button');if(b)b.focus({preventScroll:true})})};
     go();tour.offerT=setTimeout(function(){if(tour.offer)declineTour()},14000)}
-  function declineTour(){if(!tour.offer)return;tour.offer=false;clearTimeout(tour.offerT);markTour('declined');P.busy=false;setTour(null);hideSay();restoreFocus()}
-  function restoreFocus(){var f=tour.prevFocus;tour.prevFocus=null;if(f&&f.focus&&document.contains(f))f.focus({preventScroll:true});else if(document.activeElement&&say.contains(document.activeElement))document.activeElement.blur()}
+  function declineTour(){if(!tour.offer)return;tour.offer=false;clearTimeout(tour.offerT);markTour('declined');P.busy=false;setTour(null);unsay();restoreFocus()}
+  function restoreFocus(){var f=tour.prevFocus;tour.prevFocus=null;if(f&&f.focus&&document.contains(f))f.focus({preventScroll:true});else if(document.activeElement&&line.contains(document.activeElement))document.activeElement.blur()}
   function scrollToY(y,tk){var from=scrollY,to=Math.max(0,Math.min(y,document.documentElement.scrollHeight-innerHeight)),t0=performance.now(),dur=850;
     return new Promise(function(r){P.tourScroll=true;(function f(now){if(tk!==tour.token){P.tourScroll=false;return r()}var u=Math.min(1,(now-t0)/dur),e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
       scrollTo({top:from+(to-from)*e,behavior:'instant'});if(u<1)tour.tween=requestAnimationFrame(f);else{setTimeout(function(){P.tourScroll=false;r()},60)}})(t0)})}
   function centerOf(el){var b=el.getBoundingClientRect();return scrollY+b.top+b.height/2-innerHeight/2}
-  function tourSay(text,i){showSay(text,[['Salir',endTour]]);var bar=document.createElement('div');bar.className='profe-bar';var f=document.createElement('i');bar.appendChild(f);say.appendChild(bar);
-    requestAnimationFrame(function(){f.style.width=((i+1)/TOUR.length*100)+'%'})}
+  function tourSay(text){say(text)}
   function startTour(){if(!tour.offer)return;tour.offer=false;clearTimeout(tour.offerT);tour.on=true;P.hold=true;flags.tourTaken=true;markTour('taken');setTour('on');var tk=++tour.token;
     addEventListener('wheel',endTour,{passive:true});addEventListener('touchstart',endTour,{passive:true});
-    hideSay();running||start();
+    unsay();running||start();
     (async function(){
-      for(var i=0;i<TOUR.length;i++){if(tk!==tour.token)return;var s=TOUR[i],el=document.querySelector(s.sel);if(!el)continue;hideSay();
+      for(var i=0;i<TOUR.length;i++){if(tk!==tour.token)return;var s=TOUR[i],el=document.querySelector(s.sel);if(!el)continue;unsay();
         if(s.act==='tabs'&&el.classList.contains('pinned')){
           var tabs=[].slice.call(el.querySelectorAll('[role=tab]')),top=scrollY+el.getBoundingClientRect().top,span=el.offsetHeight-innerHeight;
           await scrollToY(top+span*.02,tk);await profeTo(el.querySelector('.frame')||el);if(tk!==tour.token)return;tourSay(s.line,i);
@@ -1278,8 +1286,8 @@ section.block.pinned{padding:0;height:400vh}
         if(s.act==='cite'){var c=document.getElementById('heroCite');if(c)c.click()}
         if(s.act==='tabs'){var tb=[].slice.call(el.querySelectorAll('[role=tab]'));for(var j=0;j<tb.length;j++){if(j)await sleep(1400,tk);if(tk!==tour.token)return;tb[j].click()}}
         await sleep(3000,tk)}
-      if(tk!==tour.token)return;P.pose='wave';showSay('Listo. El resto es tuyo.');await sleep(2200,tk);endTour()})()}
-  function endTour(){if(!tour.on)return;tour.on=false;P.hold=false;tour.token++;cancelAnimationFrame(tour.tween);P.tourScroll=false;P.busy=false;setTour(null);hideSay();
+      if(tk!==tour.token)return;say('Listo. El resto es tuyo.');await sleep(2200,tk);endTour()})()}
+  function endTour(){if(!tour.on)return;tour.on=false;P.hold=false;tour.token++;cancelAnimationFrame(tour.tween);P.tourScroll=false;P.busy=false;setTour(null);unsay();
     removeEventListener('wheel',endTour);removeEventListener('touchstart',endTour);restoreFocus();sync()}
   addEventListener('keydown',function(e){if(e.key==='Escape'){if(tour.on)endTour();else if(tour.offer)declineTour()}else if(tour.on&&e.key!=='Tab'&&e.key!=='Enter'&&e.key!==' ')endTour()});
   // ---------- The finale: at the closing band the koi spell Studere, then something carries it off ----------
@@ -1364,9 +1372,9 @@ section.block.pinned{padding:0;height:400vh}
         if(A.att){var gone=true;fin.word.letters.forEach(function(L){var q=A.cum-L.off,k=h.length-1;while(k>0&&h[k][2]>q)k--;L.dx=h[k][0]-L.cx;L.dy=h[k][1]-fin.cy;if(h[k][0]-L.w<W+10)gone=false});return gone}
         return false},
       draw:function(A){drawWord(fin.word);creature(A.x,A.y,1,{L:A.L,hh:A.hh,open:0,body:'#8C8073',belly:GOLD});
-        drawCells(spriteCells((fin.t*3|0)%2?PROFE.wave:PROFE.idle[0],A.x+A.L*C*.1-PW*C/2,A.y-A.hh*C*.9-PH*C+C,1),1)}},
+        drawCells(headCells(A.x+A.L*C*.1-HW*C/2,A.y-A.hh*C*.9-HH*C+C+Math.sin(fin.t*4)*3,-.15),1)}},
     sharks:{setup:function(A){var wd=fin.word,Ls=wd.letters,L=Math.round(wd.h/C*2.1),hh=Math.max(2.5,wd.h/C*.32),y=fin.cy;
-        A.px=Math.max(8,Ls[0].x-PW*C-3*C);A.py=fin.cy-PH*C/2;
+        A.px=Math.max(8,Ls[0].x-HW*C-3*C);A.py=fin.cy-HH*C/2;
         A.hide=[0,1,2].map(function(k){return koi(k===1?'sumi':'kohaku',0,0,7,wd.s>1?2:1.6)});
         A.sh=[{x:-L*C,y:y,q:[0,1],from:-1,at:0},{x:W+L*C,y:y,q:[6,5,4],from:1,at:.35},{x:-L*C,y:y,q:[2,3],from:-1,at:1.1}].map(function(s){s.L=L;s.hh=hh;s.dir=-s.from;s.op=0;return s})},
       run:function(A,dt){var t=fin.t,Ls=fin.word.letters,left=0;
@@ -1377,10 +1385,10 @@ section.block.pinned{padding:0;height:400vh}
           s.op+=((s.q.length&&dd<220?.6+.4*Math.abs(Math.sin(t*12)):.15)-s.op)*Math.min(1,dt*10);
           if(s.q.length&&dd<6){var E=Ls[s.q.shift()];E.alive=false;burst(E.cx,E.cy,10,E.c,false)}
           if(!s.q.length&&(s.x<-s.L*C||s.x>W+s.L*C))s.out=true});
-        A.hide.forEach(function(f,k){f.a=0;f.x=A.px+PW*C*.55+(Math.sin(t*2.2+k*1.7)>.3?C*3:-C);f.y=A.py+PH*C*(.5+.14*k);makeTrail(f)});
+        A.hide.forEach(function(f,k){f.a=0;f.x=A.px+HW*C*.55+(Math.sin(t*2.2+k*1.7)>.3?C*3:-C);f.y=A.py+HH*C*(.3+.14*k);makeTrail(f)});
         return !left&&!fin.drops.length},
       draw:function(A){drawWord(fin.word);A.sh.forEach(function(s){if(!s.out&&fin.t>=s.at)creature(s.x,s.y,s.dir,{L:s.L,hh:s.hh,open:s.op,body:'#9A8F82',belly:CARD,shark:1})});
-        renderFishes(A.hide);drawCells(spriteCells(PROFE.idle[(fin.t*8|0)%2],A.px+((fin.t*14|0)%2?C*.4:0),A.py,1),1)}},
+        renderFishes(A.hide);drawCells(headCells(A.px+((fin.t*14|0)%2?C*.4:0),A.py,0),1)}},
     gold:{setup:function(A){var wd=fin.word,Ls=wd.letters,s=wd.s>1;
         A.slots=Ls.map(function(L){return [L.cx,fin.cy+wd.h*.1]}).concat([[Ls[1].cx+3*C,fin.cy-wd.h*.3],[Ls[3].cx+3*C,fin.cy+wd.h*.3],[Ls[5].cx+3*C,fin.cy-wd.h*.3]]);
         A.school=A.slots.map(function(sl,k){return koi('ogon',-60-k*36,fin.cy+(k%3-1)*C*3,s?9:7,s?2.4:1.8)})},
@@ -1424,8 +1432,8 @@ section.block.pinned{padding:0;height:400vh}
     var wd=layWord('Studere',Math.round((W-ww)/2/C)*C,b.top+Math.max(6,(free-wh)/2),s,GOLD);
     // Whatever is swimming now, profe included, becomes the word.
     var src=[];fish.forEach(function(f){if(f.mode==='swim'&&!f.isProfe)src=src.concat(fishCells(f))});
-    if(P.mode!=='koi')src=src.concat(spriteCells(curMap(),P.x,P.y,P.facing));else if(prof.mode==='swim')src=src.concat(fishCells(prof));
-    hideSay();P.busy=true;P.parts=null;P.onArrive=null;setMode('finale');prof.mode='fin';fish.length=0;fish.push(prof);
+    if(P.mode!=='koi')src=src.concat(headCells(P.x,P.y,P.tilt));else if(prof.mode==='swim')src=src.concat(fishCells(prof));
+    unsay();P.busy=true;P.parts=null;P.onArrive=null;setMode('finale');prof.mode='fin';fish.length=0;fish.push(prof);
     fin.kind=kind;fin.word=wd;fin.cy=b.top+Math.max(6,(free-wh)/2)+wh/2;fin.right=wd.letters[6].x+wd.letters[6].w;fin.oy=0;fin.t=0;fin.T=0;fin.drops=[];fin.hide=true;
     fin.parts=pair(src,wd.cells);fin.A={};fin.state='word';
     document.documentElement.dataset.finaleKind=kind;setFin('word');try{sessionStorage.setItem('studere-final',kind)}catch(e){}}
@@ -1433,8 +1441,8 @@ section.block.pinned{padding:0;height:400vh}
     fin.state='done';fin.parts=null;fin.A=null;fin.drops=[];fin.hide=false;setFin('done');showTag(fin.kind);P.busy=false;
     if(P.mode==='finale'){prof.mode='swim';setMode('koi');prof.a=ride?Math.PI:0;
       prof.x=play&&!ride?fin.word.letters[0].cx:ride?W+40:W*.12;prof.y=play&&!ride?fin.cy+fin.oy:H*.6;makeTrail(prof);
-      // He stands up where the S was (so his walk to the corner stays left of the CTA) and waves; the other koi swim back in from the sides.
-      if(play&&!ride)assemble(null,'')}}
+      // He inflates where the S was and floats to a corner clear of the CTA; the other koi swim back in from the sides.
+      if(play&&!ride)inflate(null,'')}}
   function finStep(dt){fin.t+=dt;var b=band.getBoundingClientRect();if(b.bottom<0||b.top>H){finish(false);return}
     for(var d=fin.drops,k=d.length-1;k>=0;k--){var p=d[k];p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(p.life<=0)d.splice(k,1)}
     if(fin.state==='word'){fin.T=Math.min(1,fin.t/1.2);if(fin.t>=2.2){fin.parts=null;fin.state=fin.kind;fin.t=0;setFin(fin.kind);showTag(fin.kind);END[fin.kind].setup(fin.A)}return}
