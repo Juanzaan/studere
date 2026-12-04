@@ -150,10 +150,10 @@ export const SessionSkeleton = memo(function SessionSkeleton({
         <div className="flex-1 space-y-3">
           {/* Tab bar */}
           <div className="flex gap-2">
-            {["Resumen", "Flashcards", "Quiz", "Mapa"].map((tab) => (
+            {[["Resumen", 72], ["Flashcards", 80], ["Quiz", 52], ["Mapa", 58]].map(([tab, w]) => (
               <SkeletonBlock
                 key={tab}
-                width={`${50 + Math.random() * 30}px`}
+                width={`${w}px`}
                 height="30px"
                 className="rounded-btn"
               />

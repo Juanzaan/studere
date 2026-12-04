@@ -11,6 +11,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
       <div className={styles.grain} aria-hidden="true" />
       <div className={styles.shell}>
         <aside className={styles.brand}>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- "/" is the static landing (proxy rewrite); it needs a full page load */}
           <a className={styles.wordmark} href="/">
             Studere
             <svg
@@ -49,6 +50,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
           </div>
 
           <p className={styles.foot}>
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- static landing, full page load */}
             <a href="/">← Volver a la landing</a>
           </p>
         </aside>

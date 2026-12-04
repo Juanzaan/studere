@@ -196,7 +196,7 @@ describe('storage.ts', () => {
   describe('SSR and browser compatibility', () => {
     it('should handle getSessions gracefully when localStorage not available', () => {
       const originalLocalStorage = global.localStorage;
-      // @ts-ignore - Simulating SSR environment
+      // @ts-expect-error - Simulating SSR environment
       delete global.localStorage;
       
       const sessions = getSessions();
@@ -207,7 +207,7 @@ describe('storage.ts', () => {
 
     it('should handle saveSessions gracefully when localStorage not available', () => {
       const originalLocalStorage = global.localStorage;
-      // @ts-ignore - Simulating SSR environment
+      // @ts-expect-error - Simulating SSR environment
       delete global.localStorage;
       
       // Should not throw

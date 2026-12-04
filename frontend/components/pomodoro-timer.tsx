@@ -126,27 +126,28 @@ function formatTime(seconds: number): string {
  * @param {() => void} props.onExit - Callback to exit focus mode
  */
 export function PomodoroTimer({ onExit }: PomodoroTimerProps) {
-  const saved = loadState();
-  const initialMode: TimerMode = saved?.mode ?? "focus";
-  const initialRound = saved?.round ?? 1;
+  // Read the saved timer once, on mount; later renders reuse it.
+  const [initial] = useState(() => {
+    const saved = loadState();
+    const mode: TimerMode = saved?.mode ?? "focus";
+    let seconds = modeMinutes(mode) * 60;
+    if (saved?.endTime && saved.isRunning) {
+      // A running timer resumes from the time that passed while it was closed.
+      seconds = Math.max(0, Math.ceil((saved.endTime - Date.now()) / 1000));
+    } else if (saved?.secondsLeft != null) {
+      seconds = saved.secondsLeft;
+    }
+    return { mode, seconds, round: saved?.round ?? 1, isRunning: saved?.isRunning ?? false, endTime: saved?.endTime ?? null };
+  });
 
-  // If there was a saved running state with an endTime, resume from elapsed
-  let initialSeconds = modeMinutes(initialMode) * 60;
-  if (saved?.endTime && saved.isRunning) {
-    const remaining = Math.ceil((saved.endTime - Date.now()) / 1000);
-    initialSeconds = Math.max(0, remaining);
-  } else if (saved?.secondsLeft != null) {
-    initialSeconds = saved.secondsLeft;
-  }
-
-  const [mode, setMode] = useState<TimerMode>(initialMode);
-  const [secondsLeft, setSecondsLeft] = useState(initialSeconds);
-  const [isRunning, setIsRunning] = useState(saved?.isRunning ?? false);
-  const [round, setRound] = useState(initialRound);
+  const [mode, setMode] = useState<TimerMode>(initial.mode);
+  const [secondsLeft, setSecondsLeft] = useState(initial.seconds);
+  const [isRunning, setIsRunning] = useState(initial.isRunning);
+  const [round, setRound] = useState(initial.round);
   const [notified, setNotified] = useState(false);
 
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
-  const endTimeRef = useRef<number | null>(saved?.endTime ?? null);
+  const endTimeRef = useRef<number | null>(initial.endTime);
 
   const totalSeconds = modeMinutes(mode) * 60;
   const colors = modeColor(mode);

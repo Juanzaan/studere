@@ -41,6 +41,7 @@ El ciclo que funciona:
 
 ```bash
 npm run typecheck        # tsc --noEmit (OBLIGATORIO tras tocar código)
+npm run lint             # ESLint (eslint-config-next); 0 errores, los warnings quedan visibles
 npm run test -- --run    # suite unit (Vitest, fileParallelism=false)
 npx vitest run src/tests/unit/<file>   # correr un archivo puntual
 npm run test:e2e         # Playwright E2E
@@ -57,7 +58,7 @@ npm run build            # build de producción
 3. **Los agentes no generan ni rotan keys.** `CLERK_SECRET_KEY` la rota el owner desde el dashboard de Clerk. Un agente nunca inventa una key, nunca la commitea y no imprime su valor completo en logs ni en respuestas.
 4. **Commits estilo Conventional Commits** (`fix(frontend): ...`, `feat(api): ...`). Sin amend, sin force-push.
 5. **Antes de usar una librería nueva, verificar que no exista ya en `package.json`.** Seguir los patrones existentes (contexts, hooks, componentes).
-6. **Landing cerrada:** el swap ya está hecho (commit `88263fe`) — `/` sirve `public/landing-prototype.html` vía rewrite en `frontend/proxy.ts`; `app/page.tsx` solo redirige. `components/landing-page.tsx` quedó como código muerto (nadie lo importa): no resucitarlo para nuevos cambios.
+6. **Landing cerrada:** el swap ya está hecho (commit `88263fe`) — `/` sirve `public/landing-prototype.html` vía rewrite en `frontend/proxy.ts`; `app/page.tsx` solo redirige. El viejo `components/landing-page.tsx` se borró.
 7. **Presupuesto:** las sesiones de desarrollo tienen presupuesto en USD. Parar y reportar al llegar al límite, no seguir silenciosamente.
 8. **Docs a fecha en el mismo commit:** todo cambio de comportamiento o estructura actualiza en el MISMO commit los docs que lo referencian (`README.md`, `CHANGELOG.md`, `AGENTS.md`, `CODING_STANDARDS.md`, `frontend/README.md`, `frontend/e2e/README.md`). Antes de dar una tarea por terminada, grepear `*.md` por el archivo/feature tocada y verificar que nada quedó desactualizado — no copiar texto de docs viejos sin contrastarlo contra el código actual.
 
@@ -81,7 +82,7 @@ npm run build            # build de producción
 ## Git y ramas
 
 - Rama principal: `main` (regla remota: cambios vía PR; el owner puede bypassear). Workflow: rama propia → PR → merge.
-- El workflow de CI vive en `.github/workflows/ci.yml` (GitHub solo lee la raíz, no `frontend/.github/`) — CI corre tsc + vitest + build + E2E.
+- El workflow de CI vive en `.github/workflows/ci.yml` (GitHub solo lee la raíz, no `frontend/.github/`) — CI corre tsc + lint + vitest + build + E2E.
 
 ## Issues abiertas
 

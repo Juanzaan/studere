@@ -65,7 +65,7 @@ describe('integrations.ts', () => {
 
     it('should handle missing localStorage gracefully', () => {
       const originalLocalStorage = global.localStorage;
-      // @ts-ignore - Simulating SSR environment
+      // @ts-expect-error - Simulating SSR environment
       delete global.localStorage;
       try {
         expect(getConnectedIntegrations()).toEqual([]);

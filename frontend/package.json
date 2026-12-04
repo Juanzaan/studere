@@ -11,7 +11,8 @@
     "test:ui": "cross-env NODE_OPTIONS=--max-old-space-size=6144 vitest --ui",
     "test:coverage": "cross-env NODE_OPTIONS=--max-old-space-size=6144 vitest --coverage",
     "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui"
+    "test:e2e:ui": "playwright test --ui",
+    "lint": "eslint ."
   },
   "dependencies": {
     "@clerk/nextjs": "^7.11.0",
@@ -46,6 +47,8 @@
     "@vitest/ui": "^4.1.2",
     "cross-env": "^7.0.3",
     "dotenv": "^17.4.2",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.0",
     "happy-dom": "^20.8.9",
     "msw": "^2.12.14",
     "postcss": "^8.4.39",

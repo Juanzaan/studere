@@ -43,20 +43,21 @@ export function Toast({ id, type, title, message, duration = 5000, onClose }: To
 
   useSlideIn(toastRef, 'right', { distance: 24, duration: 0.2 });
 
-  // Progress bar (linear: it is a clock) and auto-close.
-  useEffect(() => {
-    const bar = progressRef.current;
-    const progress = bar ? animate(bar, { scaleX: [1, 0] }, { duration: duration / 1000, ease: "linear" }) : null;
-    const timer = setTimeout(() => handleClose(), duration);
-    return () => { clearTimeout(timer); progress?.stop(); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [duration]);
-
   const handleClose = () => {
     const el = toastRef.current;
     if (!el) return onClose(id);
     animate(el, { opacity: 0, x: 24 }, { duration: 0.15, ease: [0.23, 1, 0.32, 1] }).then(() => onClose(id));
   };
+  const closeRef = useRef(handleClose);
+  useEffect(() => { closeRef.current = handleClose; });
+
+  // Progress bar (linear: it is a clock) and auto-close.
+  useEffect(() => {
+    const bar = progressRef.current;
+    const progress = bar ? animate(bar, { scaleX: [1, 0] }, { duration: duration / 1000, ease: "linear" }) : null;
+    const timer = setTimeout(() => closeRef.current(), duration);
+    return () => { clearTimeout(timer); progress?.stop(); };
+  }, [duration]);
 
   const config = {
     success: {

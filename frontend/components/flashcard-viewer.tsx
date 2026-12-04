@@ -56,14 +56,6 @@ export function FlashcardViewer({ flashcards, sessionId, onReviewComplete, onGen
     }
   }, [flashcards.length, index]);
 
-  if (flashcards.length === 0) {
-    return (
-      <div className="rounded-panel border border-dashed border-c-border bg-c-surface p-8 text-center text-[12px] text-c-muted">
-        No hay flashcards para esta sesion.
-      </div>
-    );
-  }
-
   const safeIndex = Math.min(index, flashcards.length - 1);
   const card = flashcards[safeIndex];
   const total = flashcards.length;
@@ -101,7 +93,7 @@ export function FlashcardViewer({ flashcards, sessionId, onReviewComplete, onGen
     }
   }, [index, total, completed, sessionId, onReviewComplete]);
 
-  const progress = Math.round(((maxReached + 1) / total) * 100);
+  const progress = total ? Math.round(((maxReached + 1) / total) * 100) : 0;
 
   // The flip turns the card edge-on (120ms), swaps the face, then turns it
   // back (180ms). A second click during the first half undoes it from where
@@ -147,6 +139,14 @@ export function FlashcardViewer({ flashcards, sessionId, onReviewComplete, onGen
       animate(cardRef.current, { y: [8, 0], opacity: [0, 1] }, { duration: 0.25, ease: EASE });
     }
   }, []);
+
+  if (flashcards.length === 0) {
+    return (
+      <div className="rounded-panel border border-dashed border-c-border bg-c-surface p-8 text-center text-[12px] text-c-muted">
+        No hay flashcards para esta sesión.
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col h-full">
