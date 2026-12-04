@@ -126,6 +126,62 @@ test('scrolling mid-line clears it', async ({ page }) => {
   expect((await shown(page)).length).toBe(n);
 });
 
+test.describe('koi and the content', () => {
+  /** Centres the plan card, rests, freezes the koi and puts koi 1 in the middle of the card. */
+  async function koiOnPlan(page: Page, surface: boolean) {
+    await open(page);
+    await page.mouse.move(5, 5);
+    await page.evaluate(() => { const el = document.querySelector('#precio .plan')!; scrollTo({ top: scrollY + el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2 - innerHeight / 2, behavior: 'instant' }); });
+    // Let the profe finish inflating first: a frozen morph is neither koi nor head.
+    await expect(page.locator('html')).toHaveAttribute('data-profe', 'float', { timeout: 3000 });
+    await page.waitForTimeout(400);
+    await page.evaluate((surface) => {
+      const p = (window as any).__pond, r = document.querySelector('#precio .plan')!.getBoundingClientRect();
+      p.freeze = true; p.noSurface = !surface; p.put(1, r.left + r.width / 2, r.top + r.height / 2, 0);
+      if (surface) p.surface(1);
+    }, surface);
+    await page.waitForTimeout(80);
+  }
+  /** Pond alpha summed inside the rects of a selector, leaving out the profe's head. */
+  const alphaIn = (page: Page, sel: string) => page.evaluate((sel) => {
+    const cv = document.getElementById('pond') as HTMLCanvasElement, cx = cv.getContext('2d')!, d = cv.width / innerWidth;
+    const hd = (window as any).__pond.profe; let sum = 0;
+    document.querySelectorAll(sel).forEach((el) => {
+      const r = el.getBoundingClientRect(), x0 = Math.max(0, r.left), y0 = Math.max(0, r.top), x1 = Math.min(innerWidth, r.right), y1 = Math.min(innerHeight, r.bottom);
+      if (x1 <= x0 || y1 <= y0) return;
+      const img = cx.getImageData(x0 * d, y0 * d, (x1 - x0) * d, (y1 - y0) * d), w = img.width;
+      for (let k = 3; k < img.data.length; k += 4) {
+        const px = x0 + ((k >> 2) % w) / d, py = y0 + Math.floor((k >> 2) / w) / d;
+        if (hd.w && px >= hd.x - 8 && px <= hd.x + hd.w + 8 && py >= hd.y - 8 && py <= hd.y + hd.h + 8) continue;
+        sum += img.data[k];
+      }
+    });
+    return sum;
+  }, sel);
+
+  test('koi are not drawn over the plan card', async ({ page }) => {
+    await koiOnPlan(page, false);
+    expect(await alphaIn(page, '#precio .plan')).toBe(0);
+  });
+
+  test('surfacing never over a price or button', async ({ page }) => {
+    await koiOnPlan(page, true);
+    let seen = 0;
+    for (let i = 0; i < 11; i++) {
+      expect(await alphaIn(page, '#precio .plan .amount, #precio .plan .btn')).toBe(0);
+      seen += await alphaIn(page, '#precio .plan');
+      await page.waitForTimeout(100);
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+
+  test('koi leave a wake', async ({ page }) => {
+    await open(page);
+    await restAfterHero(page);
+    await expect.poll(() => page.evaluate(() => (window as any).__pond.wake), { timeout: 500 }).toBeGreaterThan(0);
+  });
+});
+
 /** Past the hero, then a burst of fast wheel steps. */
 async function fastScroll(page: Page) {
   await page.mouse.move(700, 450);

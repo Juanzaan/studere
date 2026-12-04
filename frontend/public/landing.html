@@ -1028,9 +1028,23 @@ section.block.pinned{padding:0;height:400vh}
   var cx=cv.getContext('2d'),C=7,W,H,dpr,cols,rows,val,col,fish=[],food=[],rings=[];
   var mouse={x:-1e4,y:-1e4,v:0,t:0,down:0},sv=0,lastY=scrollY,lastS=performance.now(),heroOut=false,inAqua=false,running=false,raf=0,last=0;
   var flags={mate:false,deckDone:false,eaten:0,scares:0,tourTaken:false},fin=null;
+  // Koi swim under the cards and never over what you read: rects of cards and text, cached per scroll/resize.
+  var clips=[],clipDirty=true,clipAt=0,sval,scol,wake=[],surf=null,nextSurf=performance.now()/1000+4,T={freeze:false,noSurface:false};
+  var CLIP_SEL='.frame,.deck,.panel,.plan,.faq details,h1,h2,h3,h4,p,li,.amount,a,button,.btn,input',CARD_SEL='.frame,.deck,.panel,.plan',HARD_SEL='a,button,.btn,.amount,input';
+  function measureClips(){clipDirty=false;clipAt=performance.now();clips=[];
+    var els=document.querySelectorAll(CLIP_SEL);
+    for(var i=0;i<els.length;i++){var el=els[i];if(el.closest('#hero'))continue;var r=el.getBoundingClientRect();
+      if(!r.width||!r.height||r.bottom<0||r.top>H||r.right<0||r.left>W)continue;
+      clips.push({l:r.left,t:r.top,r:r.right,b:r.bottom,el:el,card:el.matches(CARD_SEL),hard:el.matches(HARD_SEL)})}}
+  function inClip(x,y){for(var i=0;i<clips.length;i++){var c=clips[i];if(x>=c.l&&x<=c.r&&y>=c.t&&y<=c.b)return true}return false}
+  // Zeroes grid cells whose centre lies in a clip rect. For a surfacing koi (sf), cards and text spare its front 40%.
+  function clipGrid(g,sf){var hx,hy,R2=0;if(sf){hx=sf.trail[0];hy=sf.trail[1];var R=sf.len*C*.85*.4;R2=R*R}
+    for(var n=0;n<clips.length;n++){var c=clips[n],i0=Math.max(0,Math.ceil(c.l/C-.5)),i1=Math.min(cols-1,Math.floor(c.r/C-.5)),j0=Math.max(0,Math.ceil(c.t/C-.5)),j1=Math.min(rows-1,Math.floor(c.b/C-.5));
+      for(var j=j0;j<=j1;j++)for(var i=i0;i<=i1;i++){var k=j*cols+i;if(!g[k])continue;
+        if(sf&&!c.hard){var dx=(i+.5)*C-hx,dy=(j+.5)*C-hy;if(dx*dx+dy*dy<R2)continue}g[k]=0}}}
   var PAL={kohaku:['#B8741F','#F4EFE6'],sumi:['#2A231C','#EFC75F'],ogon:['#EFC75F','#B8741F']};
   function measure(){W=innerWidth;H=innerHeight;C=W<700?6:7;dpr=Math.min(devicePixelRatio||1,2);cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
-    cols=Math.ceil(W/C);rows=Math.ceil(H/C);val=new Float32Array(cols*rows);col=new Uint8Array(cols*rows);if(!fish.length)for(var i=0;i<base();i++)fish.push(spawn(i,true))}
+    cols=Math.ceil(W/C);rows=Math.ceil(H/C);val=new Float32Array(cols*rows);col=new Uint8Array(cols*rows);sval=new Float32Array(cols*rows);scol=new Uint8Array(cols*rows);clipDirty=true;if(!fish.length)for(var i=0;i<base();i++)fish.push(spawn(i,true))}
   function base(){return W<700?2:3}
   function want(){if(fin&&fin.hide)return 0;return inAqua?(W<700?4:7):base()}
   function spawn(i,top){var fromLeft=Math.random()<.5;
@@ -1041,6 +1055,8 @@ section.block.pinned{padding:0;height:400vh}
   function step(dt){
     var t=performance.now()/1000,k,i;
     sv*=Math.pow(.02,dt);mouse.v*=Math.pow(.05,dt);
+    for(k=wake.length-1;k>=0;k--){wake[k].life-=dt;if(wake[k].life<=0)wake.splice(k,1)}
+    if(T.freeze)return;
     var n=0;for(k=0;k<fish.length;k++)if(!fish[k].leave&&!fish[k].gold&&fish[k].mode==='swim')n++;
     if(n<want())fish.push(spawn(fish.length,false));
     else if(n>want()){for(k=fish.length-1;k>=0;k--)if(!fish[k].leave&&!fish[k].isProfe&&!fish[k].gold&&fish[k].mode==='swim'){fish[k].leave=true;break}}
@@ -1075,12 +1091,27 @@ section.block.pinned{padding:0;height:400vh}
       if(f.flee>0){f.flee-=dt;speed=f.sp*3.2}else f.a+=wrapA(desired-f.a)*Math.min(1,dt*turn);
       var sp=speed*(1+.15*Math.sin(t*3+f.seed));f.x+=Math.cos(f.a)*sp*dt;f.y+=Math.sin(f.a)*sp*dt;
       var tr=f.trail;if(!tr.length||Math.hypot(tr[0]-f.x,tr[1]-f.y)>C*.85){tr.unshift(f.x,f.y);if(tr.length>f.len*2)tr.length=f.len*2}
+      // Wake: a V behind the tail, more often when it darts, flees or turns hard.
+      var da=Math.abs(wrapA(f.a-(f.pa==null?f.a:f.pa)))/dt;f.pa=f.a;f.wt=(f.wt||0)-dt;
+      if(f.wt<=0&&tr.length>=4){f.wt=(f.dart>0||f.flee>0||da>2)?.06:.12;wake.push({x:tr[tr.length-2],y:tr[tr.length-1],a:f.a,life:.6})}
       for(k=food.length-1;k>=0;k--)if(Math.hypot(food[k].x-f.x,food[k].y-f.y)<18){rings.push({x:food[k].x,y:food[k].y,r:4,a:.8});food.splice(k,1);fedOne()}
     }
     for(k=0;k<food.length;k++){food[k].y+=14*dt;food[k].x+=Math.sin(t*2+k)*6*dt}
     for(k=rings.length-1;k>=0;k--){rings[k].r+=60*dt;rings[k].a-=dt*1.1;if(rings[k].a<=0)rings.splice(k,1)}
+    surfacing(t);
     if(hooks.after)hooks.after(dt,t);
   }
+  // Now and then one koi comes up through a card's edge for 1.2 s, never where the cursor is.
+  function surfacing(t){
+    if(surf&&(t>surf.until||fish.indexOf(surf.f)<0||surf.f.mode!=='swim')){rings.push({x:surf.f.x,y:surf.f.y,r:4,a:.6});surf=null;nextSurf=t+8}
+    if(surf||T.noSurface||t<nextSurf)return;nextSurf=t+.5;
+    var hov=document.querySelectorAll(':hover'),last=hov[hov.length-1];
+    for(var i=0;i<fish.length;i++){var f=fish[i];if(f.mode!=='swim'||f.isProfe||f.leave)continue;
+      for(var n=0;n<clips.length;n++){var c=clips[n];if(!c.card||(last&&c.el.contains(last)))continue;
+        var outer=f.x>c.l-C&&f.x<c.r+C&&f.y>c.t-C&&f.y<c.b+C,inner=f.x>c.l+C&&f.x<c.r-C&&f.y>c.t+C&&f.y<c.b-C;
+        if(outer&&!inner&&!inClipHard(f.x,f.y)){startSurf(f,t);return}}}}
+  function inClipHard(x,y){for(var i=0;i<clips.length;i++){var c=clips[i];if(c.hard&&x>=c.l&&x<=c.r&&y>=c.t&&y<=c.b)return true}return false}
+  function startSurf(f,t){surf={f:f,until:t+1.2};rings.push({x:f.x,y:f.y,r:4,a:.6})}
   // At 7 bites a second gold koi joins the profe, quietly; it never leaves.
   function fedOne(){flags.eaten++;if(flags.eaten===7){var g=spawn(fish.length,false);g.kind='ogon';g.gold=true;g.len=17;fish.push(g)}}
 
@@ -1113,12 +1144,19 @@ section.block.pinned{padding:0;height:400vh}
   var COLS=[];
   function paint(){
     val.fill(0);COLS.length=0;
-    for(var i=0;i<fish.length;i++)if(fish[i].mode==='swim')drawFish(fish[i],val,col,COLS);
+    if(clipDirty||performance.now()-clipAt>1000)measureClips();
+    for(var i=0;i<fish.length;i++)if(fish[i].mode==='swim'&&(!surf||fish[i]!==surf.f))drawFish(fish[i],val,col,COLS);
+    clipGrid(val,null);
+    if(surf){sval.fill(0);drawFish(surf.f,sval,scol,COLS);clipGrid(sval,surf.f);for(var q=0;q<val.length;q++)if(sval[q]>val[q]){val[q]=sval[q];col[q]=scol[q]}}
     cx.clearRect(0,0,W,H);
     for(var c=0;c<COLS.length;c++){cx.fillStyle=COLS[c];
       for(var lv=0;lv<2;lv++){cx.globalAlpha=lv?.92:.6;cx.beginPath();var any=false;
         for(var k=0;k<val.length;k++){var v=val[k];if(!v||col[k]!==c||(lv?v<.9:v>=.9))continue;cx.rect((k%cols)*C+.5,(k/cols|0)*C+.5,C-1,C-1);any=true}
         if(any)cx.fill()}}
+    cx.fillStyle='#8A590B';
+    for(var w=0;w<wake.length;w++){var e=wake[w];cx.globalAlpha=e.life/.6*.35;
+      for(var sd=-1;sd<=1;sd+=2){var ang=e.a+Math.PI+sd*.5;for(var m=1;m<=3;m++){var wx=e.x+Math.cos(ang)*C*m,wy=e.y+Math.sin(ang)*C*m;
+        if(!inClip(wx,wy))cx.fillRect((wx/C|0)*C+1,(wy/C|0)*C+1,C-2,C-2)}}}
     cx.globalAlpha=1;if(hooks.paint)hooks.paint();
     cx.fillStyle='#B8741F';
     for(k=0;k<food.length;k++)cx.fillRect((food[k].x/C|0)*C+1,(food[k].y/C|0)*C+1,C-2,C-2);
@@ -1140,7 +1178,7 @@ section.block.pinned{padding:0;height:400vh}
   var aq=document.getElementById('acuario');if(aq)new IntersectionObserver(function(e){inAqua=e[0].isIntersecting}).observe(aq);
   addEventListener('scroll',function(){var now=performance.now(),dy=scrollY-lastY,dts=Math.max(8,now-lastS);lastY=scrollY;lastS=now;
     var v=dy/dts*1000;sv=sv*.6+v*.4;if(hooks.scroll)hooks.scroll(dy,v);
-    food.forEach(function(p){p.y-=dy});rings.forEach(function(r){r.y-=dy})},{passive:true});
+    food.forEach(function(p){p.y-=dy});rings.forEach(function(r){r.y-=dy});wake.forEach(function(w){w.y-=dy});clipDirty=true},{passive:true});
   addEventListener('pointermove',function(e){if(e.pointerType!=='mouse')return;var now=performance.now(),d=Math.hypot(e.clientX-mouse.x,e.clientY-mouse.y),dts=Math.max(8,now-mouse.t);
     if(mouse.x>-1e3)mouse.v=Math.max(mouse.v*.7,d/dts*1000);mouse.x=e.clientX;mouse.y=e.clientY;mouse.t=now},{passive:true});
   document.addEventListener('pointerleave',function(){mouse.x=mouse.y=-1e4});
@@ -1160,7 +1198,9 @@ section.block.pinned{padding:0;height:400vh}
   document.addEventListener('visibilitychange',sync);
   var rt;addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(measure,150)});
   // Read-only view for tests and curious people in the console; flags stay live.
-  Object.defineProperty(window,'__pond',{get:function(){return {running:running,fish:fish.map(function(f){return {x:f.x,y:f.y,mode:f.mode,kind:f.kind,gold:!!f.gold}}),feed:function(n){for(var i=0;i<n;i++)fedOne()},profe:hooks.profeView?hooks.profeView():null,flags:flags,pickFinale:pickFinale}}});
+  Object.defineProperty(window,'__pond',{get:function(){var v={wake:wake.length,put:function(i,x,y,a){var f=fish[i];f.x=x;f.y=y;f.a=a;makeTrail(f)},surface:function(i){startSurf(fish[i],performance.now()/1000)}};
+    Object.defineProperties(v,{freeze:{get:function(){return T.freeze},set:function(x){T.freeze=x}},noSurface:{get:function(){return T.noSurface},set:function(x){T.noSurface=x}}});
+    return Object.assign(v,{running:running,fish:fish.map(function(f){return {x:f.x,y:f.y,mode:f.mode,kind:f.kind,gold:!!f.gold}}),feed:function(n){for(var i=0;i<n;i++)fedOne()},profe:hooks.profeView?hooks.profeView():null,flags:flags,pickFinale:pickFinale})}});
   // ---------- El profe: the gold koi; when you stop he inflates into a balloon head with a mortarboard ----------
   // "Cabeza B": the koi's tail hangs below as the balloon's string (rows 10-13).
   var HC={k:'#1F1A15',b:'#B8741F',y:'#EFC75F',d:'#8A590B'};
@@ -1183,12 +1223,19 @@ section.block.pinned{padding:0;height:400vh}
   function perch(el){var hw=HW*C,hh=HH*C,g=(W-1120)/2,cand=[];
     var btns=[].slice.call(document.querySelectorAll('a.btn, button, .btn')).map(function(b){return b.getBoundingClientRect()}).filter(function(r){return r.width&&r.bottom>0&&r.top<H});
     function clamp(p){return {x:Math.max(8,Math.min(W-hw-8,p.x)),y:Math.max(80,Math.min(H-hh-16,p.y))}}
-    function hits(p){var m=8,a=0;btns.forEach(function(r){var ix=Math.min(p.x+hw+m,r.right)-Math.max(p.x-m,r.left),iy=Math.min(p.y+hh+m,r.bottom)-Math.max(p.y-m,r.top);if(ix>0&&iy>0)a+=ix*iy});return a}
+    measureClips();var soft=clips.filter(function(c){return !c.hard}).map(function(c){return {left:c.l,right:c.r,top:c.t,bottom:c.b}});
+    function area(p,r,m){var ix=Math.min(p.x+hw+m,r.right)-Math.max(p.x-m,r.left),iy=Math.min(p.y+hh+m,r.bottom)-Math.max(p.y-m,r.top);return ix>0&&iy>0?ix*iy:0}
+    // A button under the head is far worse than a card or a line of text.
+    // The line sits beside the head on the inward side and counts too, at half weight.
+    function lineBox(p){var lx=p.x+hw/2<W/2?p.x+hw+8:p.x-248;return {x:lx,y:p.y+C*3}}
+    function larea(p,r){var q=lineBox(p),ix=Math.min(q.x+240,r.right)-Math.max(q.x,r.left),iy=Math.min(q.y+60,r.bottom)-Math.max(q.y,r.top);return ix>0&&iy>0?ix*iy:0}
+    function hits(p){var a=0;btns.forEach(function(r){a+=area(p,r,8)*100+larea(p,r)*100});soft.forEach(function(r){a+=area(p,r,0)+larea(p,r)*.5});return a}
     // Phones have no free margin: a bottom corner covers the least of what you read.
     if(el&&W>=700){var b=el.getBoundingClientRect(),mid=(b.top+b.bottom)/2;
       if(W>=1360&&g>=hw*1.2){var right=(b.left+b.right)/2>W/2;cand.push({x:right?W-g/2-hw/2:g/2-hw/2,y:mid-hh/2})}
       cand.push({x:b.right-hw,y:b.top-hh-8},{x:b.left,y:b.top-hh-8})}
-    cand.push({x:12,y:H-hh-16},{x:W-hw-12,y:H-hh-16},{x:12,y:80},{x:W-hw-12,y:80});
+    var my=el?(function(b){return (b.top+b.bottom)/2-hh/2})(el.getBoundingClientRect()):H/2-hh/2;
+    cand.push({x:W-hw-8,y:my},{x:8,y:my},{x:12,y:H-hh-16},{x:W-hw-12,y:H-hh-16},{x:12,y:80},{x:W-hw-12,y:80});
     var best=null,ba=1e18;for(var k=0;k<cand.length;k++){var p=clamp(cand[k]),a=hits(p);if(!a)return p;if(a<ba){ba=a;best=p}}
     return best}
   function profeView(){var head=P.mode!=='koi';return {x:head?P.x:prof.x,y:head?P.y:prof.y,w:head?HW*C:0,h:head?HH*C:0,mode:P.mode}}
