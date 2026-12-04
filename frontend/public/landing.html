@@ -91,6 +91,25 @@ p{margin:0}
 
 /* Product frame: built like the app, not a picture of it. */
 .hero-frame{margin:0}
+
+/* Living board: the hero is a dark board with a dot grid; pixel "ideas" swim across it and the cursor is a highlighter. */
+.hero{position:relative;overflow:hidden;background-color:#1A1714;background-image:radial-gradient(rgba(242,230,212,.14) 1px,transparent 1.2px);background-size:9px 9px;background-position:4.5px 4.5px;color:#F2E6D4;min-height:min(860px,calc(100svh - 68px));display:flex;align-items:center}
+.hero > .wrap{position:relative;z-index:1;width:100%}
+.field{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0}
+.hero h1{color:#F7EEDF}
+.hero .lede{color:#C9BEAF}
+.hero .lede strong{color:#F7EEDF}
+.hero .hl{color:var(--ink);padding:0 .08em}
+.hero .hl::before{bottom:.02em;height:.98em;left:-.04em;right:-.06em;border-radius:.12em;transform:skew(-6deg)}
+.hero .btn-ink{background:var(--marker);color:var(--ink)}
+@media (hover:hover) and (pointer:fine){.hero .btn-ink:hover{background:#F5D57A}}
+.hero .btn-ghost{color:#F2E6D4;border-color:rgba(242,230,212,.3)}
+@media (hover:hover) and (pointer:fine){.hero .btn-ghost:hover{background:rgba(242,230,212,.08)}}
+.hero .fine{color:#A89B8C}
+.hero .frame{color:var(--ink);box-shadow:0 1px 0 rgba(0,0,0,.2),0 40px 80px -30px rgba(0,0,0,.7)}
+.hero-hint{position:absolute;z-index:1;left:50%;bottom:20px;transform:translateX(-50%);font-size:13px;color:#8C7F70;white-space:nowrap;pointer-events:none}
+.no-js .hero-hint{display:none}
+@media (hover:none){.hero-hint{display:none}}
 .frame{background:var(--sheet);border:1px solid var(--rule);border-radius:16px;box-shadow:0 1px 0 rgba(31,26,21,.04),0 24px 48px -28px rgba(31,26,21,.28)}
 .frame-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;padding:18px 22px;border-bottom:1px solid var(--rule)}
 .frame-title{font:400 20px/1.3 var(--serif);letter-spacing:-.01em}
@@ -279,7 +298,7 @@ footer .wordmark .w::before{background:#6B5221}
   .nav-cta{gap:14px}
   .nav-cta .signin{font-size:14px}
   .nav .btn{height:38px;padding:0 12px;font-size:14px}
-  .hero{padding:28px 0 72px}
+  .hero{padding:32px 0 56px;min-height:0}
   .hero h1{font-size:40px}
   .hero .lede{font-size:17px;margin-top:16px}
   .hero-actions{margin-top:24px}
@@ -350,9 +369,10 @@ footer .wordmark .w::before{background:#6B5221}
 </header>
 
 <main id="main">
-  <section class="hero" aria-labelledby="hero-title">
+  <section class="hero" id="hero" aria-labelledby="hero-title">
+    <canvas class="field" id="field" aria-hidden="true"></canvas>
     <div class="wrap">
-      <div>
+      <div class="hero-copy">
         <h1 id="hero-title">Grabá la clase.<br>Nosotros hacemos <span class="hl-wrap"><span class="hl">los apuntes</span></span>.</h1>
         <p class="lede">Subí el audio, un video, tus apuntes o una foto del pizarrón. Studere arma el resumen, las flashcards, el mapa mental y el quiz, y <strong>Stude te responde citando el minuto de la clase</strong>.</p>
         <div class="hero-actions">
@@ -385,6 +405,7 @@ footer .wordmark .w::before{background:#6B5221}
         </div>
       </figure>
     </div>
+    <p class="hero-hint" aria-hidden="true">Pasá el mouse: resaltá el pizarrón. Hacé click y se dispersan.</p>
   </section>
 
   <section class="inputs" aria-labelledby="inputs-title">
@@ -620,6 +641,86 @@ footer .wordmark .w::before{background:#6B5221}
 
   var hc=document.getElementById('heroCite'),hl=document.getElementById('l1240');
   hc.addEventListener('click',function(e){e.preventDefault();hl.classList.remove('replay');void hl.offsetWidth;hl.classList.add('replay')});
+
+  // Living board. Pixel "ideas" swim like koi on a dot grid; the cursor highlights cells.
+  (function(){
+    var cv=document.getElementById('field'),hero=document.getElementById('hero');
+    if(!cv||!cv.getContext)return;
+    var cx=cv.getContext('2d'),copy=hero.querySelector('.hero-copy'),frame=hero.querySelector('.hero-frame');
+    var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var CELL=12,cols,rows,W,H,dpr,inten,col,fish=[],rects=[],mouse={x:-1e4,y:-1e4,on:false,t:0},running=false,visible=true,raf=0,last=0;
+    var COLORS=['#F2E6D4','#EFC75F','#8C7F70'];
+    function measure(){
+      var r=hero.getBoundingClientRect();W=r.width;H=r.height;dpr=Math.min(devicePixelRatio||1,2);
+      CELL=W<700?8:9;hero.style.backgroundSize=CELL+'px '+CELL+'px';hero.style.backgroundPosition=(CELL/2)+'px '+(CELL/2)+'px';cols=Math.ceil(W/CELL);rows=Math.ceil(H/CELL);
+      cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
+      inten=new Float32Array(cols*rows);col=new Uint8Array(cols*rows);
+      rects=[copy,frame].map(function(el){var b=el.getBoundingClientRect();return {x:b.left-r.left-24,y:b.top-r.top-24,w:b.width+48,h:b.height+48}});
+      var n=W<700?6:W<1100?10:14;
+      while(fish.length<n)fish.push(spawn());fish.length=n;
+    }
+    function spawn(){
+      var a=Math.random()*6.283,sp=55+Math.random()*45,len=16+Math.random()*14|0;
+      return {x:Math.random()*W,y:Math.random()*H,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,sp:sp,len:len,r:.9+len/18,koi:Math.random()<.6,dim:Math.random()<.2,trail:[],ph:Math.random()*6.283};
+    }
+    function inRect(x,y){for(var i=0;i<rects.length;i++){var q=rects[i];if(x>q.x&&x<q.x+q.w&&y>q.y&&y<q.y+q.h)return q}return null}
+    function step(dt){
+      for(var i=0;i<fish.length;i++){
+        var f=fish[i],ax=0,ay=0,n=0,cxs=0,cys=0,avx=0,avy=0;
+        for(var j=0;j<fish.length;j++){if(i===j)continue;var g=fish[j],dx=g.x-f.x,dy=g.y-f.y,d2=dx*dx+dy*dy;
+          if(d2<220*220){n++;cxs+=g.x;cys+=g.y;avx+=g.vx;avy+=g.vy;if(d2<60*60){ax-=dx/(d2+1)*900;ay-=dy/(d2+1)*900}}}
+        if(n){ax+=(cxs/n-f.x)*.15+(avx/n-f.vx)*.25;ay+=(cys/n-f.y)*.15+(avy/n-f.vy)*.25}
+        f.ph+=dt*2;ax+=Math.cos(f.ph)*30;ay+=Math.sin(f.ph*.7)*30;
+        if(mouse.on){var mx=mouse.x-f.x,my=mouse.y-f.y,md=Math.sqrt(mx*mx+my*my)+1;
+          if(mouse.t>0){ax-=mx/md*900;ay-=my/md*900}else if(md<260){ax+=mx/md*70;ay+=my/md*70}}
+        var q=inRect(f.x,f.y);if(q){var ox=f.x-(q.x+q.w/2),oy=f.y-(q.y+q.h/2);ax+=ox/(Math.abs(ox)+1)*260;ay+=oy/(Math.abs(oy)+1)*120}
+        f.vx+=ax*dt;f.vy+=ay*dt;var s=Math.sqrt(f.vx*f.vx+f.vy*f.vy)||1,max=f.sp*(mouse.t>0?2.4:1),min=f.sp*.6;
+        if(s>max){f.vx*=max/s;f.vy*=max/s}else if(s<min){f.vx*=min/s;f.vy*=min/s}
+        f.x+=f.vx*dt;f.y+=f.vy*dt;
+        var m=80;if(f.x<-m){f.x=W+m;f.trail=[]}else if(f.x>W+m){f.x=-m;f.trail=[]}if(f.y<-m){f.y=H+m;f.trail=[]}else if(f.y>H+m){f.y=-m;f.trail=[]}
+        var t0=f.trail;if(!t0.length||Math.abs(t0[0]-f.x)+Math.abs(t0[1]-f.y)>CELL*.5){t0.unshift(f.x,f.y);if(t0.length>f.len*2)t0.length=f.len*2}
+      }
+      if(mouse.t>0)mouse.t-=dt;
+    }
+    function stamp(x,y,r,c,v){
+      var ci=x/CELL|0,cj=y/CELL|0,R=Math.ceil(r);
+      for(var j=cj-R;j<=cj+R;j++){if(j<0||j>=rows)continue;for(var i=ci-R;i<=ci+R;i++){if(i<0||i>=cols)continue;
+        var dx=i-x/CELL+.5,dy=j-y/CELL+.5;if(dx*dx+dy*dy>r*r)continue;var k=j*cols+i;if(inten[k]<v){inten[k]=v;col[k]=c}}}
+    }
+    function paint(){
+      for(var k=0;k<inten.length;k++)inten[k]*=.86;
+      for(var i=0;i<fish.length;i++){var f=fish[i],t=f.trail,L=t.length/2;
+        if(L<4)continue;var hx=t[0],hy=t[1];
+        stamp(hx,hy,f.r*.55,0,f.dim?.55:1);
+        for(var p=0;p<L;p++){var u=p/(L-1),prof=u<.25?.55+.45*u/.25:1-.82*(u-.25)/.75;
+          var c=f.dim?2:(f.koi&&((u>.2&&u<.42)||(u>.58&&u<.7))?1:0);stamp(t[p*2],t[p*2+1],f.r*prof,c,f.dim?.55:1);
+          if(p===Math.round(L*.3)&&p+1<L){var dx=t[p*2]-t[p*2+2],dy=t[p*2+1]-t[p*2+3],dl=Math.sqrt(dx*dx+dy*dy)||1,nx=-dy/dl,ny=dx/dl,o=f.r*CELL*1.05;
+            stamp(t[p*2]+nx*o-dx/dl*CELL,t[p*2+1]+ny*o-dy/dl*CELL,f.r*.45,c,f.dim?.4:.75);stamp(t[p*2]-nx*o-dx/dl*CELL,t[p*2+1]-ny*o-dy/dl*CELL,f.r*.45,c,f.dim?.4:.75)}}
+        var e=(L-1)*2,ex=t[e],ey=t[e+1],bx=t[e-2],by=t[e-1],tx=ex-bx,ty=ey-by,tl=Math.sqrt(tx*tx+ty*ty)||1,px=-ty/tl,py=tx/tl,sw=Math.sin(f.ph*3)*.4;
+        for(var q=1;q<=2;q++){stamp(ex+tx/tl*q*CELL*.8+px*q*CELL*(.7+sw),ey+ty/tl*q*CELL*.8+py*q*CELL*(.7+sw),.75,f.dim?2:0,f.dim?.4:.8);
+          stamp(ex+tx/tl*q*CELL*.8-px*q*CELL*(.7-sw),ey+ty/tl*q*CELL*.8-py*q*CELL*(.7-sw),.75,f.dim?2:0,f.dim?.4:.8)}}
+      if(mouse.on&&mouse.x>-1e3)stamp(mouse.x,mouse.y,3.2,1,.7);
+      cx.clearRect(0,0,W,H);
+      var pad=1,sz=CELL-pad*2;
+      for(var c=0;c<3;c++){cx.fillStyle=COLORS[c];
+        for(var lv=1;lv<=5;lv++){var lo=lv/5-.2,hi=lv/5;cx.globalAlpha=hi*.92;cx.beginPath();var any=false;
+          for(var k=0;k<inten.length;k++){var v=inten[k];if(v<=lo||v>hi||col[k]!==c||v<.04)continue;
+            var x=(k%cols)*CELL,y=(k/cols|0)*CELL;if(inRect(x,y))continue;cx.rect(x+pad,y+pad,sz,sz);any=true}
+          if(any)cx.fill()}}
+      cx.globalAlpha=1;
+    }
+    function loop(ts){raf=0;if(!running)return;var dt=Math.min(.033,(ts-last)/1000||.016);last=ts;step(dt);paint();raf=requestAnimationFrame(loop)}
+    function start(){if(running||reduce||!visible||document.hidden)return;running=true;last=performance.now();raf=requestAnimationFrame(loop)}
+    function stop(){running=false;if(raf)cancelAnimationFrame(raf);raf=0}
+    measure();
+    if(reduce){for(var i=0;i<90;i++){step(.033);if(i%3===0)paint()}paint()}else start();
+    new IntersectionObserver(function(e){visible=e[0].isIntersecting;visible?start():stop()}).observe(hero);
+    document.addEventListener('visibilitychange',function(){document.hidden?stop():start()});
+    var rt;addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(function(){measure();if(reduce)paint()},150)});
+    hero.addEventListener('pointermove',function(e){var b=hero.getBoundingClientRect();mouse.x=e.clientX-b.left;mouse.y=e.clientY-b.top;mouse.on=true});
+    hero.addEventListener('pointerleave',function(){mouse.on=false;mouse.x=mouse.y=-1e4});
+    hero.addEventListener('pointerdown',function(e){if(e.target.closest('a,button,figure'))return;mouse.t=.9});
+  })();
 
   // Flashcard
   var card=document.getElementById('card'),rate=document.getElementById('rate'),hint=document.getElementById('cardHint');
