@@ -69,7 +69,7 @@ export const privacyEn: LegalDoc = {
       id: "retention",
       heading: "7. Data retention",
       paragraphs: [
-        "Study data remains on the User's device until the User deletes it or clears browser data. Content sent for AI processing is kept only as long as needed to complete processing, and the backend cache is transient and content-addressed (it does not contain User identity).",
+        "Study data remains on the User's device until the User deletes it or clears browser data. Content sent for AI processing is kept only as long as needed to complete processing, and the server may keep the result for a short time (up to 24 hours for a transcription, 2 hours for generated material and 1 hour for a Stude answer), identified only by a fingerprint of the content and with no account data, so the same content is not processed twice. Whiteboard photos and their text are not kept.",
         "Account data is kept while the account is active and removed when the User cancels it, in line with Clerk's retention periods.",
       ],
     },
@@ -92,7 +92,7 @@ export const privacyEn: LegalDoc = {
       id: "minors",
       heading: "10. Minors",
       paragraphs: [
-        "The Service is intended for people over 18. Minors under 18 may only use it under the supervision of a responsible adult.",
+        "If you are under 18, you may use Studere only with the supervision and authorization of a parent or legal guardian, as the Terms say. We do not ask for your age or your parents' details: that authorization stays between you.",
       ],
     },
     {

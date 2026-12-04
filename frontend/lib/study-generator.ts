@@ -11,6 +11,7 @@
  * path in `api.ts` replaces these outputs when available.
  */
 
+import { splitSentences } from "@/lib/sentences";
 import { SessionDraftInput, StudySession } from "@/lib/types";
 import { createActionItems, createInsights, createMindMap, createWelcomeChat } from "@/lib/session-utils";
 
@@ -80,12 +81,6 @@ function buildFallbackTranscript(title: string, course: string, fileName?: strin
   ].join(" ");
 }
 
-function splitSentences(text: string) {
-  return text
-    .split(/(?<=[.!?])\s+|\n+/)
-    .map((sentence) => sentence.trim())
-    .filter(Boolean);
-}
 
 function formatTimestamp(totalSeconds: number) {
   const minutes = Math.floor(totalSeconds / 60);
@@ -117,7 +112,13 @@ function buildTranscript(text: string, segments?: { start: number; text: string 
   }
   return splitSentences(text)
     // Text read from a board photo is Markdown; the transcript shows plain lines.
-    .map((sentence) => sentence.replace(/^(#{1,6}|[-*+]|\d+\.)\s+/, "").trim())
+    .map((sentence) => sentence
+      .replace(/^(#{1,6}|[-*+>]|\d+\.)\s+/, "")
+      // Inline emphasis and code marks would show as raw asterisks.
+      .replace(/(\*\*|__)(.+?)\1/g, "$2")
+      .replace(/(^|[^*\w])\*(?!\s)(.+?)\*(?!\w)/g, "$1$2")
+      .replace(/`([^`]+)`/g, "$1")
+      .trim())
     .filter(Boolean)
     .map((sentence, index) => ({
       id: `seg-${index + 1}`,
@@ -223,7 +224,7 @@ export function generateFlashcards(
   // From transcript sentences: comprehension questions
   const usedSentences = new Set<number>();
   const templateQ = [
-    (s: string) => ({ question: `Explica con tus palabras: "${s.length > 80 ? s.slice(0, 77) + "..." : s}"`, answer: s }),
+    (s: string) => ({ question: `Explicá con tus palabras: "${s.length > 80 ? s.slice(0, 77) + "..." : s}"`, answer: s }),
     (s: string) => ({ question: `¿Qué quiere decir este fragmento? "${s.length > 80 ? s.slice(0, 77) + "..." : s}"`, answer: s }),
     (s: string) => ({ question: `Completa el concepto: "${s.slice(0, Math.floor(s.length * 0.4))}..."`, answer: s }),
     (s: string) => ({ question: `Relaciona este punto con el tema central: "${s.length > 80 ? s.slice(0, 77) + "..." : s}"`, answer: s }),
@@ -317,7 +318,11 @@ export function createStudySession(input: SessionDraftInput): StudySession {
   const flashcards = generateFlashcards(keyConcepts, sentences);
   const quiz = generateQuiz(summary, keyConcepts, sentences);
   const wordCount = baseText.split(/\s+/).filter(Boolean).length;
-  const estimatedDurationMinutes = Math.max(5, Math.round(wordCount / 110));
+  // A timed transcript knows how long the class was; otherwise a spoken-pace estimate.
+  const lastStart = input.segments?.length ? input.segments[input.segments.length - 1].start : 0;
+  const estimatedDurationMinutes = timed
+    ? Math.max(1, Math.ceil(lastStart / 60))
+    : Math.max(1, Math.round(wordCount / 110));
   const kind = input.fileType?.startsWith("video") ? "video" : input.fileType?.startsWith("audio") ? "audio" : "text";
 
   // Date.now() alone can collide (same title + same ms → upsert silently
@@ -346,7 +351,7 @@ export function createStudySession(input: SessionDraftInput): StudySession {
       estimatedDurationMinutes
     },
     studyMetrics: {
-      completionRate: 33,
+      completionRate: 0,
       quizAccuracy: 0,
       reviewCount: 0
     }

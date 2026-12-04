@@ -10,12 +10,26 @@ All notable changes to the Studere project will be documented in this file.
 - **Session from a photo of the whiteboard.** The composer takes an image; the browser downscales it to a 1600 px JPEG and `/api/read-board` reads it with the vision model into Markdown (formulas in LaTeX, `[ilegible]` for what it cannot read), which becomes the class text. Daily quota `board` (20 per user, 40 per IP).
 
 ### Fixed
+- **From testing with student personas** (a high-school student sending board photos, a law student using only the keyboard, an engineering student on a phone):
+  - Stude's chat fits the screen: full screen on phones, inside the window at 200 % zoom; the text box gets focus when it opens and keeps it after each answer (an effect that re-ran on every render pulled it out); tapping a minute on a phone folds the chat so the transcript shows; 16 px text box so iOS does not zoom.
+  - Recording: the 30-minute limit is shown before and during recording and the recording stops there by itself; the screen stays on; leaving the page asks first; when transcription fails the recording can be downloaded instead of being lost. Recordings are titled "Grabación del 4/12, 01:57".
+  - A .txt file and typed notes are both sent to the AI (the file was dropped when there were notes).
+  - Errors from the browser ("Failed to fetch", "The source image could not be decoded.") are shown in Spanish with what to do next (`lib/friendly-error.ts`).
+  - Numbers the app could not back up: photo and text sessions no longer show a duration ("5 min"), a timed recording shows its real length, readiness starts at 0 % instead of 33 %, and Insights counts the AI's concepts, not the local ones.
+  - Task ids no longer collide for long session ids (one of three tasks was hidden).
+  - The local fallback no longer cuts sentences at "art.", "inc.", "Dra." or before a number (`lib/sentences.ts`).
+  - Flashcards: "Deck completo" only after every card was shown (going back from the first card counted as finishing); progress counts answers seen; swipe and arrow keys move between cards; rating keeps focus on the deck; rating buttons are 44 px on phones.
+  - Markdown export keeps the summary's Markdown and lists quiz options; the CSV has a BOM, ";" and Spanish headers so Excel in Uruguay reads it.
+  - The closed menu drawer can no longer take keyboard focus (`inert`); in the tutorial, Enter on "Saltar" skips and Tab stays in the card.
+  - The greeting no longer causes a hydration error at night; the progress steps say "Leyendo la foto del pizarrón" for photos and scroll into view; inline Markdown no longer shows as asterisks in "Texto de la clase"; Stude's welcome skips tables and quotes.
+  - Copy: voseo throughout ("Vos", "Escribí", "Explicá", "Destacar", "Probalo 7 días gratis"), "te quedan 9 de 10", the quota reset in local time, and no Ctrl+K or profile in the mobile tutorial.
 - The transcript no longer invents speakers ("Profesor"/"Clase" alternating) or minutes (sentence number times 68 s); speech-to-text does not tell speakers apart, and only a timed transcription shows minutes (`transcriptTimed`).
 - "Stude está pensando…" stayed on after the answer arrived in development and on any effect replay: the popup's mounted flag was never set back to true.
 - Creating a session or chatting no longer waits forever when Clerk's script does not load: the token wait is capped at 5 s and the request goes ahead with the session cookie (`lib/session-token.ts`).
 - Stude's welcome message no longer shows the summary's Markdown headings.
 
 ### Legal
+- Whiteboard photos and their text are no longer cached on the server, as the privacy policy says; the policy now states how long other results are cached (24 h, 2 h, 1 h). The rule for minors is the same in the Terms and the Privacy Policy (supervision and authorization of a parent or guardian). The upload form says where the content goes, and the sidebar links Privacidad and Términos. English legal pages are marked `lang="en"` and dates read "4 de diciembre de 2026".
 - Landing: removed the invented testimonials and usage numbers (hours transcribed, flashcards generated, "99% precisión") and the "78% de la clase" demo line; the stats strip now states facts about the product. The price reads "USD 12" (a bare "$" means pesos in Uruguay and Argentina) and the "no training" promise is about Studere itself, with a link to the privacy policy.
 - Landing: fonts and GSAP are served from the site (`public/fonts`, `public/vendor`) instead of Google Fonts and jsDelivr, so a visit sends no request to a third party.
 - Integrations are all marked "Próximamente" with no connect button; the old button marked an integration "Conectada" without connecting anything. Próximos no longer offers calendar buttons.

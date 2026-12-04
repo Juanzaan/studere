@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePageEntrance } from "@/src/shared/hooks/useAnimations";
 import { UsageCard } from "@/components/usage-chip";
@@ -36,7 +36,7 @@ const QUICK_ACTIONS: Array<{
   primary: boolean;
 }> = [
   { mode: "record", label: "Grabar audio", sublabel: "Mic del dispositivo", icon: IconRecord, primary: false },
-  { mode: "upload", label: "Subir y transcribir", sublabel: "MP3, MP4, WAV…", icon: IconUpload, primary: true },
+  { mode: "upload", label: "Subir y transcribir", sublabel: "Audio, video, texto o foto", icon: IconUpload, primary: true },
 ];
 
 const RECORD_FILTERS: { key: RecordFilter; label: string }[] = [
@@ -51,6 +51,12 @@ function greetingByHour() {
   if (hour < 12) return "Buenos días";
   if (hour < 18) return "Buenas tardes";
   return "Buenas noches";
+}
+
+const noSubscribe = () => () => {};
+/** The greeting depends on the visitor's clock, which the server does not know. */
+function useGreeting() {
+  return useSyncExternalStore(noSubscribe, greetingByHour, () => "Hola");
 }
 
 /**
@@ -69,6 +75,7 @@ function greetingByHour() {
  */
 export function DashboardHome() {
   const rootRef = useRef<HTMLDivElement>(null);
+  const greeting = useGreeting();
 
   const [sessions, setSessions] = useState<StudySession[]>([]);
   const [quizAttemptsCount, setQuizAttemptsCount] = useState(0);
@@ -141,7 +148,7 @@ export function DashboardHome() {
       {/* HERO */}
       <section className="space-y-4 pt-1">
         <div>
-          <h1 data-enter="lead" className="font-serif text-[28px] font-medium leading-tight tracking-[-0.01em] text-c-text">{greetingByHour()}</h1>
+          <h1 data-enter="lead" className="font-serif text-[28px] font-medium leading-tight tracking-[-0.01em] text-c-text">{greeting}</h1>
           <p data-enter="support" className="mt-1 text-[12px] text-c-muted">Convirtamos la clase de hoy en material de estudio.</p>
         </div>
         <div data-enter="support" className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">

@@ -9,13 +9,11 @@
  * Used as fallback when the chat endpoint is unreachable or not configured.
  */
 
+import { firstSentence } from "@/lib/sentences";
 import { segmentTime } from "@/lib/transcript-excerpt";
 import { StudySession } from "@/lib/types";
 
 /** Extract the first sentence from a text block. */
-function firstSentence(value: string) {
-  return value.split(/(?<=[.!?])\s+/)[0]?.trim() || value.trim();
-}
 
 /** Split a summary into paragraphs by double newlines. */
 function summaryParagraphs(summary: string): string[] {
@@ -204,7 +202,7 @@ function buildTaskSuggestions(session: StudySession): string {
     parts.push("");
   }
   if (session.keyConcepts.length >= 3) {
-    parts.push(`3. Creá un mapa mental propio en papel conectando ${session.keyConcepts.slice(0, 3).map((c) => `"${c.term}"`).join(", ")}. La organización visual que hacés vos misma es más valiosa que la que te da cualquier resumen.`);
+    parts.push(`3. Creá un mapa mental propio en papel conectando ${session.keyConcepts.slice(0, 3).map((c) => `"${c.term}"`).join(", ")}. La organización visual que hacés por tu cuenta es más valiosa que la que te da cualquier resumen.`);
     parts.push("");
   }
 
@@ -384,7 +382,7 @@ export function buildBrainReply(session: StudySession, message: string, allSessi
 
   if (matches.length > 0) {
     const parts = [`**Fragmentos relevantes del transcript**`, ""];
-    parts.push(`Encontré ${matches.length} parte(s) del transcript que podrían responder tu pregunta. Te los muestro tal cual aparecen para que tengas el contexto original:`);
+    parts.push(`Encontré ${matches.length === 1 ? "una parte" : `${matches.length} partes`} de la clase que podrían responder tu pregunta. Te las muestro tal cual aparecen:`);
     parts.push("");
     matches.forEach((seg) => {
       const time = segmentTime(session, seg);

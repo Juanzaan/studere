@@ -18,6 +18,7 @@ import { segmentTime, timestampSeconds } from "@/lib/transcript-excerpt";
 import { Highlight } from "@/src/shared/components/Highlight";
 
 import Md from "@/components/lazy-md";
+import { sessionDurationLabel } from "@/lib/session-utils";
 
 /**
  * Summary panel — displays the AI-generated Markdown summary and the full
@@ -101,7 +102,7 @@ export function SummaryPanel({
             {session.sourceFileName}
           </span>
           <span className="text-[11px] text-c-muted">
-            {session.stats.estimatedDurationMinutes} min · {session.stats.wordCount} palabras
+            {[sessionDurationLabel(session), `${session.stats.wordCount} palabras`].filter(Boolean).join(" · ")}
           </span>
         </div>
       )}

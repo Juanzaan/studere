@@ -81,7 +81,7 @@ describe('SessionHeader', () => {
       />
     );
 
-    const starButton = screen.getByText('Marcar');
+    const starButton = screen.getByText('Destacar');
     fireEvent.click(starButton);
     expect(onToggleStarred).toHaveBeenCalledTimes(1);
 

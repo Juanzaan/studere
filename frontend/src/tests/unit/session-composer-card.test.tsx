@@ -463,7 +463,8 @@ describe("SessionComposerCard error handling", () => {
     await waitFor(() => {
       expect(mockToast.error).toHaveBeenCalledWith(
         expect.stringContaining("Error al transcribir audio"),
-        expect.stringContaining("Network error"),
+        // English network errors are not shown as they come.
+        expect.stringContaining("Probá de nuevo"),
       );
     });
 
@@ -492,8 +493,8 @@ describe("SessionComposerCard error handling", () => {
 
     await waitFor(() => {
       expect(mockToast.warning).toHaveBeenCalledWith(
-        expect.stringContaining("Generación con IA falló"),
-        expect.stringContaining("AI service unavailable"),
+        expect.stringContaining("La IA no respondió"),
+        expect.stringContaining("Armamos el material"),
       );
     });
 

@@ -46,9 +46,16 @@ export function FlashcardViewer({ flashcards, sessionId, onReviewComplete, onGen
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [completed, setCompleted] = useState(false);
-  const [maxReached, setMaxReached] = useState(0);
+  // Cards whose answer was shown: the progress counts these, not cards passed.
+  const [revealed, setRevealed] = useState<Set<number>>(() => new Set());
   const cardRef = useRef<HTMLDivElement>(null);
+  const cardButtonRef = useRef<HTMLButtonElement>(null);
   const prevIndexRef = useRef(0);
+  // Cards shown at least once; the deck is complete only after all of them.
+  const visitedRef = useRef<Set<number>>(new Set([0]));
+  const movedForwardRef = useRef(false);
+  const swipeRef = useRef<{ x: number; y: number } | null>(null);
+  const swipedRef = useRef(false);
 
   useEffect(() => {
     if (index >= flashcards.length && flashcards.length > 0) {
@@ -61,27 +68,31 @@ export function FlashcardViewer({ flashcards, sessionId, onReviewComplete, onGen
   const total = flashcards.length;
 
   function prev() {
+    movedForwardRef.current = false;
     setFlipped(false);
     setIndex((i) => (i > 0 ? i - 1 : total - 1));
   }
 
   function next() {
+    movedForwardRef.current = true;
     setFlipped(false);
     // Updater must stay pure — side effects (analytics, completion, progress)
     // are handled in the effects below, which dedupe via `completed`.
     setIndex((i) => (i < total - 1 ? i + 1 : 0));
   }
 
-  // Track max card reached (for the progress bar) + deck completion.
-  // Completion fires when navigating forward PAST the last card.
+  // Deck completion: moving forward past the last card after every card was
+  // shown. Going back from the first card to the last does not count.
   useEffect(() => {
     const prev = prevIndexRef.current;
     prevIndexRef.current = index;
-    setMaxReached((m) => Math.max(m, index));
+    visitedRef.current.add(index);
 
-    if (prev === total - 1 && index === 0 && !completed && total > 0) {
+    if (
+      movedForwardRef.current && prev === total - 1 && index === 0 && !completed && total > 0
+      && visitedRef.current.size >= total
+    ) {
       setCompleted(true);
-      setMaxReached(total - 1);
       if (sessionId) {
         saveFlashcardAttempt({
           sessionId,
@@ -93,7 +104,7 @@ export function FlashcardViewer({ flashcards, sessionId, onReviewComplete, onGen
     }
   }, [index, total, completed, sessionId, onReviewComplete]);
 
-  const progress = total ? Math.round(((maxReached + 1) / total) * 100) : 0;
+  const progress = total ? Math.round((Math.min(revealed.size, total) / total) * 100) : 0;
 
   // The flip turns the card edge-on (120ms), swaps the face, then turns it
   // back (180ms). A second click during the first half undoes it from where
@@ -101,7 +112,11 @@ export function FlashcardViewer({ flashcards, sessionId, onReviewComplete, onGen
   const flip = useRef<{ anim: AnimationPlaybackControls; firstHalf: boolean } | null>(null);
   const handleFlip = () => {
     const el = cardRef.current;
-    if (!el) { setFlipped((f) => !f); return; }
+    if (!el) {
+      setRevealed((set) => (set.has(safeIndex) ? set : new Set(set).add(safeIndex)));
+      setFlipped((f) => !f);
+      return;
+    }
     const running = flip.current;
     if (running?.firstHalf) {
       running.anim.stop();
@@ -113,6 +128,7 @@ export function FlashcardViewer({ flashcards, sessionId, onReviewComplete, onGen
     const first = animate(el, { rotateY: [0, 90] }, { duration: 0.12, ease: "easeOut" });
     const state = { anim: first, firstHalf: true };
     flip.current = state;
+    setRevealed((set) => (set.has(safeIndex) ? set : new Set(set).add(safeIndex)));
     first.then(() => {
       if (flip.current !== state) return;
       setFlipped((f) => !f);
@@ -169,38 +185,61 @@ export function FlashcardViewer({ flashcards, sessionId, onReviewComplete, onGen
       )}
 
       {/* Card */}
-      <div className="flex flex-1 items-center justify-center py-8" style={{ perspective: "1000px" }}>
+      <div className="flex flex-1 items-center justify-center py-4 sm:py-8" style={{ perspective: "1000px" }}>
         <button
-          onClick={handleFlip}
+          ref={cardButtonRef}
+          onClick={() => {
+            // A swipe ends in a click; it already moved the deck.
+            if (swipedRef.current) { swipedRef.current = false; return; }
+            handleFlip();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowRight") { e.preventDefault(); handleNext(); }
+            if (e.key === "ArrowLeft") { e.preventDefault(); handlePrev(); }
+          }}
+          onPointerDown={(e) => { swipeRef.current = { x: e.clientX, y: e.clientY }; }}
+          onPointerUp={(e) => {
+            const start = swipeRef.current;
+            swipeRef.current = null;
+            if (!start) return;
+            const dx = e.clientX - start.x;
+            if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.clientY - start.y) * 1.5) {
+              swipedRef.current = true;
+              if (dx < 0) handleNext(); else handlePrev();
+            }
+          }}
+          style={{ touchAction: "pan-y" }}
           data-no-press
           className="group relative w-full max-w-xl cursor-pointer"
           aria-label={flipped ? "Ver pregunta" : "Ver respuesta"}
         >
           <div
             ref={cardRef}
-            className="relative min-h-[280px] w-full rounded-panel border border-c-border bg-c-surface-2 p-8 flex flex-col items-center justify-center transition-[border-color,box-shadow] duration-150 hover:border-c-blue-border hover:shadow-xs"
+            className="relative min-h-[200px] w-full rounded-panel border border-c-border bg-c-surface-2 p-6 sm:min-h-[280px] sm:p-8 flex flex-col items-center justify-center transition-[border-color,box-shadow] duration-150 hover:border-c-blue-border hover:shadow-xs"
             style={{ transformStyle: "preserve-3d" }}
           >
             <p className="mb-4 text-[9px] font-semibold uppercase tracking-widest text-c-muted">{flipped ? "RESPUESTA" : "PREGUNTA"}</p>
             <div className="text-[15px] font-medium text-c-text text-center leading-relaxed">
               <Md compact>{flipped ? card.answer : card.question}</Md>
             </div>
-            {!flipped && <p className="mt-6 text-[10px] text-c-muted">Click para voltear</p>}
+            {!flipped && <p className="mt-6 text-[10px] text-c-muted">Tocá la tarjeta para darla vuelta · deslizá para pasar</p>}
           </div>
         </button>
       </div>
 
       {/* Confidence rating — show only when flipped */}
       {flipped && onConfidence && (
-        <div className="flex items-center justify-center gap-2 mt-4">
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2" role="group" aria-label="¿Qué tan bien la sabías?">
           {CONFIDENCE_BUTTONS.map((btn) => (
             <button
               key={btn.value}
               onClick={() => {
                 onConfidence(safeIndex, btn.value);
-                next();
+                handleNext();
+                // Keep the keyboard on the deck: focus the next card.
+                cardButtonRef.current?.focus();
               }}
-              className={`rounded-btn border text-[11px] px-3 py-1.5 transition ${btn.color}`}
+              className={`min-h-11 rounded-btn border px-3 py-1.5 text-[12px] transition sm:min-h-0 sm:text-[11px] ${btn.color}`}
             >
               {btn.label}
             </button>
@@ -222,7 +261,9 @@ export function FlashcardViewer({ flashcards, sessionId, onReviewComplete, onGen
             setFlipped(false);
             setIndex(0);
             setCompleted(false);
-            setMaxReached(0);
+            setRevealed(new Set());
+            visitedRef.current = new Set([0]);
+            movedForwardRef.current = false;
             prevIndexRef.current = 0;
           }}
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-btn border border-c-border text-[11px] text-c-muted hover:bg-c-surface-2"

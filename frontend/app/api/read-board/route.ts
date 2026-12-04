@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { chatCompletion, isVisionConfigured } from "@/lib/server/ai";
-import { cacheGet, cacheKey, cacheSet } from "@/lib/server/cache";
 import { chargeQuota, jsonError, readJson, requireCaller } from "@/lib/server/http";
 import { READ_BOARD_PROMPT } from "@/lib/server/prompts";
 
@@ -31,10 +30,8 @@ export async function POST(request: Request) {
     return jsonError(400, "La foto tiene que ser JPG, PNG o WEBP de hasta 3 MB.");
   }
 
-  const key = cacheKey("board", match[2]);
-  const cached = cacheGet<string>(key);
-  if (cached) return NextResponse.json({ text: cached, cached: true });
-
+  // Not cached: the photo and what it says are processed and dropped, as the
+  // privacy policy states (a board photo can show classmates or the teacher).
   const refused = await chargeQuota("board", caller);
   if (refused) return refused;
 
@@ -55,7 +52,6 @@ export async function POST(request: Request) {
     if (raw.trim() === "NO_CONTENT") {
       return jsonError(422, "No encontramos texto de clase en la foto. Probá con una foto más cerca y con luz.");
     }
-    cacheSet(key, raw, 24 * 3600);
     return NextResponse.json({ text: raw, cached: false });
   } catch (error) {
     console.error("[read-board]", error);

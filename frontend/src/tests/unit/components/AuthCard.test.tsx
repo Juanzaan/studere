@@ -32,7 +32,7 @@ function fillSignUp() {
 }
 
 function submitSignUp() {
-  fireEvent.click(screen.getByRole('button', { name: /Empezar trial/ }));
+  fireEvent.click(screen.getByRole('button', { name: /Probalo 7 días gratis/ }));
 }
 
 /** Advance past the deadline and let the rejection propagate through React. */
@@ -63,7 +63,7 @@ describe('AuthCard — stuck Clerk requests', () => {
     submitSignUp();
 
     // Mid-flight: spinner on, no message yet.
-    expect(screen.getByRole('button', { name: /Empezar trial/ })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /Probalo 7 días gratis/ })).toHaveAttribute(
       'aria-busy',
       'true',
     );
@@ -82,7 +82,7 @@ describe('AuthCard — stuck Clerk requests', () => {
     submitSignUp();
     await passDeadline();
 
-    const button = screen.getByRole('button', { name: /Empezar trial/ });
+    const button = screen.getByRole('button', { name: /Probalo 7 días gratis/ });
     expect(button).not.toHaveAttribute('aria-busy');
     expect(button).not.toBeDisabled();
 

@@ -7,16 +7,23 @@ interface LegalDocPageProps {
   backLabel: string;
 }
 
+/** "2026-12-04" as "4 de diciembre de 2026" / "4 December 2026". */
+function formatLegalDate(iso: string, lang: "es" | "en") {
+  const date = new Date(`${iso}T12:00:00Z`);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleDateString(lang === "es" ? "es-UY" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+}
+
 export function LegalDocPage({ doc, otherLang, backHref, backLabel }: LegalDocPageProps) {
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">
+    <main lang={doc.lang} className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">
       <header className="mb-8">
         <a href={backHref} className="text-[13px] text-c-muted transition-colors hover:text-c-text">
           ← {backLabel}
         </a>
         <h1 className="mt-3 text-2xl font-semibold text-c-text">{doc.title}</h1>
         <p className="mt-1 text-[12px] text-c-muted">
-          {doc.updatedLabel}: {doc.updated}
+          {doc.updatedLabel}: {formatLegalDate(doc.updated, doc.lang)}
         </p>
         <a
           href={otherLang.href}

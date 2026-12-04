@@ -69,7 +69,7 @@ export const privacyEs: LegalDoc = {
       id: "retention",
       heading: "7. Conservación de los datos",
       paragraphs: [
-        "Los datos de estudio permanecen en el dispositivo del Usuario hasta que este los elimine o borre los datos del navegador. El contenido enviado para procesamiento con IA se conserva solo el tiempo necesario para completar el procesamiento, y el caché del backend es transitorio y con contenido direccionado (no contiene identidad del Usuario).",
+        "Los datos de estudio permanecen en el dispositivo del Usuario hasta que este los elimine o borre los datos del navegador. El contenido enviado para procesamiento con IA se conserva solo el tiempo necesario para completar el procesamiento, y el servidor puede guardar por un tiempo corto el resultado (hasta 24 horas una transcripción, 2 horas un material generado y 1 hora una respuesta de Stude), identificado solo por una huella del contenido y sin datos de la cuenta, para no procesar dos veces lo mismo. Las fotos del pizarrón y su texto no se guardan.",
         "Los datos de cuenta se conservan mientras la cuenta esté activa y se eliminan cuando el Usuario la cancela, conforme a los plazos de Clerk.",
       ],
     },
@@ -92,7 +92,7 @@ export const privacyEs: LegalDoc = {
       id: "minors",
       heading: "10. Menores",
       paragraphs: [
-        "El Servicio está dirigido a personas mayores de 18 años. Los menores de 18 solo pueden usarlo bajo supervisión de un adulto responsable.",
+        "Si tenés menos de 18 años, podés usar Studere solo con la supervisión y la autorización de tu padre, madre o tutor legal, igual que dicen los Términos. No pedimos tu edad ni datos de tus padres: esa autorización queda entre ustedes.",
       ],
     },
     {

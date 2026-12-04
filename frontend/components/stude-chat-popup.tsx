@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { sessionToken } from "@/lib/session-token";
 import { useUser, useAuth } from "@clerk/nextjs";
-import { Copy, GripVertical, Loader2, Minus, X } from "lucide-react";
+import { ArrowUp, Copy, GripVertical, Loader2, Minus, X } from "lucide-react";
 import { IconStude } from "@/components/brand/icons";
+import { friendlyError } from "@/lib/friendly-error";
+import { SEEK_EVENT } from "@/lib/transcript-excerpt";
 import { BRAIN_PROMPT_TEMPLATES, buildBrainReply, createChatMessage } from "@/lib/session-utils";
 import { sendStudeChat } from "@/lib/api";
 import { getSessions } from "@/lib/storage";
@@ -94,6 +96,19 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
     setPos({ x: Math.max(40, window.innerWidth - DEFAULT_W - 40), y: 100 });
   }, []);
   const [size, setSize] = useState({ w: DEFAULT_W, h: DEFAULT_H });
+  // The window it has to fit in: a phone or 200% zoom is smaller than the default chat.
+  const [viewport, setViewport] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    const measure = () => setViewport({ w: window.innerWidth, h: window.innerHeight });
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
   const dragRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
   const resizeRef = useRef<{ startX: number; startY: number; origW: number; origH: number } | null>(null);
 
@@ -106,13 +121,14 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
     // Guardar foco anterior
     previousFocusRef.current = document.activeElement as HTMLElement;
     
-    // Focus al popup al montar
-    popupRef.current?.focus();
+    // Start where the user will type. Runs once: re-running on every parent
+    // render pulled focus out of the text box after each answer.
+    (inputRef.current ?? popupRef.current)?.focus();
 
     // Handler para Escape key
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onClose();
+        onCloseRef.current();
       }
       
       // Focus trap
@@ -139,7 +155,7 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
       // Retornar foco al elemento anterior
       previousFocusRef.current?.focus();
     };
-  }, [onClose]);
+  }, []);
 
   // Auto-send the initial message on mount, and ALSO when a NEW
   // initialMessage arrives while the popup is already open (e.g. the user
@@ -255,8 +271,7 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
         chatHistory: withUser.slice(-16).map((m) => ({ role: m.role, content: m.content })),
       }, token || undefined);
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Error desconocido";
-      toast.warning("Chat con IA no disponible", `${errorMessage}. Usando respuestas locales.`);
+      toast.warning("Stude no pudo usar la IA", `${friendlyError(error)} Te respondo con lo que hay en tus apuntes.`);
       // Fallback to local heuristics
       const allSessions = getSessions();
       reply = buildBrainReply(session, message, allSessions);
@@ -288,6 +303,28 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
     setInput("");
   }
 
+  // On a phone the chat takes the whole screen; elsewhere it stays inside the window.
+  const compact = viewport !== null && viewport.w < 640;
+  // Tapping a minute on a phone: fold the chat so the highlighted block shows.
+  useEffect(() => {
+    if (!compact) return;
+    const onSeek = () => setMinimized(true);
+    window.addEventListener(SEEK_EVENT, onSeek);
+    return () => window.removeEventListener(SEEK_EVENT, onSeek);
+  }, [compact]);
+  const placement = (() => {
+    if (!viewport) return { left: pos.x, top: pos.y, width: size.w, height: size.h };
+    if (compact) return { left: 0, top: 0, width: viewport.w, height: viewport.h };
+    const width = Math.min(size.w, viewport.w - 16);
+    const height = Math.min(size.h, viewport.h - 16);
+    return {
+      left: Math.min(Math.max(8, pos.x), viewport.w - width - 8),
+      top: Math.min(Math.max(8, pos.y), viewport.h - height - 8),
+      width,
+      height,
+    };
+  })();
+
   return (
     <div
       ref={popupRef}
@@ -295,12 +332,10 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
       aria-modal="true"
       aria-label="Chat con Stude IA"
       tabIndex={-1}
-      className="animate-popup-in fixed z-50 flex flex-col overflow-hidden rounded-panel border border-c-border bg-c-surface shadow-card"
+      className={`animate-popup-in fixed z-50 flex flex-col overflow-hidden bg-c-surface ${compact ? "" : "rounded-panel border border-c-border shadow-card"}`}
       style={{
-        left: pos.x,
-        top: pos.y,
-        width: size.w,
-        height: minimized ? 52 : size.h,
+        ...placement,
+        height: minimized ? 52 : placement.height,
         transition: minimized ? "height 200ms cubic-bezier(0.23, 1, 0.32, 1)" : undefined,
       }}
     >
@@ -385,6 +420,7 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
           <form onSubmit={handleSubmit} className="flex items-end gap-2 border-t border-c-border p-3">
             <label htmlFor="stude-chat-input" className="sr-only">Mensaje para Stude</label>
             <textarea
+              ref={inputRef}
               id="stude-chat-input"
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -396,7 +432,7 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
               }}
               rows={2}
               placeholder="Preguntale a Stude..."
-              className="flex-1 resize-none rounded-input border border-c-border bg-c-surface-2 px-3 py-2 text-[12px] leading-5 text-c-text outline-hidden placeholder:text-c-muted focus:border-c-blue-border"
+              className="flex-1 resize-none rounded-input border border-c-border bg-c-surface-2 px-3 py-2 text-[16px] leading-5 sm:text-[12px] text-c-text outline-hidden placeholder:text-c-muted focus:border-c-blue-border"
             />
             <button
               type="submit"
@@ -404,17 +440,17 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
               aria-label="Enviar mensaje"
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-btn bg-c-blue text-c-on-blue transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <IconStude className="h-4 w-4" />
+              <ArrowUp className="h-4 w-4" />
             </button>
           </form>
 
           {/* Resize handle */}
-          <div
+          {!compact && <div
             onMouseDown={onResizeStart}
             className="absolute bottom-0 right-0 flex h-5 w-5 cursor-se-resize items-center justify-center text-c-border"
           >
             <GripVertical className="h-3 w-3 -rotate-45" />
-          </div>
+          </div>}
         </>
       )}
     </div>

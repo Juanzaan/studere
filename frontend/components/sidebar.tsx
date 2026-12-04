@@ -61,6 +61,15 @@ export function Sidebar() {
   const sessions = useMemo(() => stored ?? [], [stored]);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
+  // Below lg the sidebar is a drawer: when closed it must not take focus.
+  const [isDrawer, setIsDrawer] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 1023.98px)");
+    const sync = () => setIsDrawer(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
   const [collapsed, setCollapsed] = useState(false);
 
   const { restartTutorial } = useTutorialContext();
@@ -116,6 +125,7 @@ export function Sidebar() {
       {/* Sidebar */}
       <aside
         aria-label="Navegación principal"
+        inert={isDrawer && !open}
         className={`fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col border-r border-c-border bg-c-surface transition-[width] duration-200 ease-out-strong lg:sticky lg:top-0 lg:h-screen ${
           collapsed ? "w-[52px]" : "w-[280px] lg:w-[224px]"
         } ${open ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
@@ -278,6 +288,13 @@ export function Sidebar() {
             <IconIntegrations className="h-[16px] w-[16px] lg:h-[14px] lg:w-[14px] shrink-0" />
             {!collapsed && <span className="text-[13px] lg:text-[12px]">Integraciones</span>}
           </Link>
+          {!collapsed && (
+            <p className="px-[10px] pb-[4px] pt-[6px] text-[11px] text-c-muted">
+              <Link href="/privacy" className="underline-offset-2 hover:text-c-text hover:underline">Privacidad</Link>
+              <span aria-hidden="true"> · </span>
+              <Link href="/terms" className="underline-offset-2 hover:text-c-text hover:underline">Términos</Link>
+            </p>
+          )}
         </div>
       </aside>
     </>

@@ -114,7 +114,7 @@ export function TasksPanel({
               <textarea
                 value={exerciseInput[item.id] || ""}
                 onChange={(e) => onExerciseInputChange(item.id, e.target.value)}
-                placeholder="Escribe tu respuesta aquí..."
+                placeholder="Escribí tu respuesta acá..."
                 className="w-full rounded-input border border-c-border bg-c-surface-2 p-3 text-[12px] text-c-text outline-hidden focus:border-c-blue-border"
                 rows={3}
               />

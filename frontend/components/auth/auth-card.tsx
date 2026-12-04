@@ -384,7 +384,7 @@ export function AuthCard({ initialMode }: { initialMode: Mode }) {
             {/* Clerk bot protection mounts here in custom flows. */}
             <div id="clerk-captcha" />
             <SubmitButton loading={busyAction === "form"} disabled={!ready || busy}>
-              Empezar trial de 7 días →
+              Probalo 7 días gratis →
             </SubmitButton>
             <p className={styles.trialNote}>Sin tarjeta para empezar · cancelás cuando quieras</p>
           </form>

@@ -11,7 +11,8 @@ import { createStudySession } from "@/lib/study-generator";
 import { generateStudySession, readBoardPhoto, transcribeAudio } from "@/lib/api";
 import { upsertSession } from "@/lib/storage";
 import { StudySession } from "@/lib/types";
-import { createWelcomeChat, createMindMap } from "@/lib/session-utils";
+import { createInsights, createWelcomeChat, createMindMap } from "@/lib/session-utils";
+import { friendlyError } from "@/lib/friendly-error";
 import { validateAudioFile, getProcessingDescription, getAudioSizeLabel } from "@/lib/audio-validation";
 import { useToastContext } from "@/components/toast-provider";
 import { SessionSkeleton } from "@/components/session-skeleton";
@@ -26,6 +27,12 @@ import { SessionSkeleton } from "@/components/session-skeleton";
  * - screen: Screen recording for tutorials and demos
  */
 type ComposerMode = "upload" | "record" | "online" | "url" | "screen";
+
+/** "~1 minuto", "~3 minutos" or "2 a 4 minutos". */
+function formatEta({ min, max }: { min: number; max: number }) {
+  if (min === max) return `~${min} ${min === 1 ? "minuto" : "minutos"}`;
+  return `${min} a ${max} minutos`;
+}
 
 const MODE_COPY: Record<ComposerMode, { label: string; hint: string; icon: ComponentType<{ className?: string }>; templateId: StudySession["templateId"] }> = {
   upload: {
@@ -145,7 +152,8 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
           fileText = await readOptionalText(file);
         }
       }
-      let rawText = notes.trim() || fileText;
+      // Typed notes first, then the attached text: both reach the AI.
+      let rawText = [notes.trim(), fileText.trim()].filter(Boolean).join("\n\n");
       // Timed segments from a transcription; they keep the class minutes.
       let segments: { start: number; text: string }[] | undefined;
 
@@ -175,8 +183,8 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
       if (audioValidation && audioValidation.requiresConfirmation) {
         const confirmed = window.confirm(
           `${audioValidation.message}\n\n` +
-          `Tiempo estimado: ${audioValidation.estimatedProcessingTime.min}-${audioValidation.estimatedProcessingTime.max} minutos.\n\n` +
-          `¿Deseas continuar?`
+          `Tiempo estimado: ${formatEta(audioValidation.estimatedProcessingTime)}.\n\n` +
+          `¿Querés seguir?`
         );
         if (!confirmed) {
           setIsCreating(false);
@@ -198,8 +206,7 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
             toast.warning("Transcripción muy corta", "El audio no generó suficiente texto. Continuando con datos locales.");
           }
         } catch (transcribeError) {
-          const errorMessage = transcribeError instanceof Error ? transcribeError.message : "Error desconocido";
-          toast.error("Error al transcribir audio", errorMessage);
+          toast.error("Error al transcribir audio", friendlyError(transcribeError));
           setAiStatus("idle");
           setProgressMsg("");
           setIsCreating(false);
@@ -216,8 +223,7 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
           const boardText = await readBoardPhoto(file, token || undefined);
           rawText = [notes.trim(), boardText].filter(Boolean).join("\n\n");
         } catch (photoError) {
-          const errorMessage = photoError instanceof Error ? photoError.message : "Error desconocido";
-          toast.error("No se pudo leer la foto", errorMessage);
+          toast.error("No se pudo leer la foto", friendlyError(photoError));
           setAiStatus("idle");
           setProgressMsg("");
           setIsCreating(false);
@@ -255,7 +261,8 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
           session.flashcards = ai.flashcards.length > 0 ? ai.flashcards : session.flashcards;
           session.quiz = ai.quiz.length > 0 ? ai.quiz : session.quiz;
           session.actionItems = ai.actionItems.length > 0 ? ai.actionItems : session.actionItems;
-          session.insights = ai.insights.length > 0 ? ai.insights : session.insights;
+          // The local insights counted the local concepts; count what the AI made.
+          session.insights = ai.insights.length > 0 ? ai.insights : createInsights(session);
           if (ai.mindMap?.children?.length) session.mindMap = ai.mindMap;
 
           // Rebuild derived fields from AI content
@@ -266,8 +273,7 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
 
           setAiStatus("success");
         } catch (aiError) {
-          const errorMessage = aiError instanceof Error ? aiError.message : "Error desconocido";
-          toast.warning("Generación con IA falló", `${errorMessage}. Usando contenido local.`);
+          toast.warning("La IA no respondió", `${friendlyError(aiError)} Armamos el material con lo que hay en el navegador.`);
           setAiStatus("fallback");
         }
       }
@@ -282,8 +288,7 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
       onCreated?.();
       router.push(`/sessions/${session.id}`);
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Error desconocido";
-      toast.error("Error al crear sesión", errorMessage);
+      toast.error("No se pudo crear la sesión", friendlyError(error));
       setAiStatus("idle");
       setProgressMsg("");
       setIsCreating(false);
@@ -315,7 +320,7 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
   return (
     <section ref={cardRef} data-tutorial="composer" className="relative rounded-panel border border-c-border bg-c-surface p-5">
       {(aiStatus === "transcribing" || aiStatus === "generating") ? (
-        <SessionSkeleton phase={aiStatus} progressMsg={progressMsg} />
+        <SessionSkeleton phase={aiStatus} progressMsg={progressMsg} source={file?.type.startsWith("image/") ? "photo" : file && (file.type.startsWith("audio/") || file.type.startsWith("video/")) ? "audio" : "text"} />
       ) : (
       <>
       {isCreating && (
@@ -389,14 +394,18 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-[12px] font-medium text-c-text">
-                  {file ? "Archivo listo" : "Arrastrá un archivo o hacé click para subir"}
+                  {file ? "Archivo listo" : "Elegí un archivo o sacá una foto del pizarrón"}
                 </p>
                 <p className="mt-1 text-[11px] text-c-muted">
-                  Audio, video, una foto del pizarrón o de tus apuntes, `.txt` o `.md`.
+                  Audio, video, una foto del pizarrón o de tus apuntes, o un archivo .txt o .md.
                 </p>
               </div>
             </div>
           </label>
+          <p className="mt-2 text-[11px] leading-relaxed text-c-muted">
+            Con la IA activada, lo que subís se manda a un proveedor de IA para procesarlo y no se usa para entrenar modelos. La foto no se guarda en el servidor; tus sesiones quedan en este navegador.{" "}
+            <a href="/privacy" target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-c-text">Privacidad</a>
+          </p>
 
           {file && (
             <>
@@ -448,7 +457,7 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
                       : audioValidation.category === "medium" ? "text-c-blue"
                       : "text-c-amber"
                   } opacity-70`}>
-                    Tiempo estimado: {audioValidation.estimatedProcessingTime.min}-{audioValidation.estimatedProcessingTime.max} minutos
+                    Tiempo estimado: {formatEta(audioValidation.estimatedProcessingTime)}
                   </p>
                 </div>
               )}

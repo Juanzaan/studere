@@ -213,7 +213,7 @@ export function quotaMessage(result: Extract<QuotaResult, { ok: false }>): strin
   if (result.scope === "ip") {
     return "Se alcanzó el límite diario de la demo desde esta red. Volvé a probar mañana.";
   }
-  return "Llegaste al límite diario de la demo para esta función. Se renueva a medianoche (UTC).";
+  return "Llegaste al límite diario de la demo para esta función. Se renueva todos los días a las 00:00 UTC (21:00 en Uruguay).";
 }
 
 /** Test hook: wipe the in-memory counters. */

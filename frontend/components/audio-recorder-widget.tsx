@@ -6,11 +6,16 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 import { MicOff, Square, Loader2 } from "lucide-react";
 import { IconRecord } from "@/components/brand/icons";
+import { friendlyError } from "@/lib/friendly-error";
+import { AUDIO_LIMITS } from "@/lib/constants";
+
+/** The longest recording the demo transcribes; recording stops on its own there. */
+const MAX_RECORDING_SECONDS = AUDIO_LIMITS.MAX_DURATION_MIN * 60;
 import { startAudioCapture, stopAudioCapture, cancelAudioCapture, isRecording } from "@/lib/audio-capture";
 import { createStudySession } from "@/lib/study-generator";
 import { transcribeAudio, generateStudySession } from "@/lib/api";
 import { upsertSession } from "@/lib/storage";
-import { createWelcomeChat, createMindMap } from "@/lib/session-utils";
+import { createInsights, createWelcomeChat, createMindMap } from "@/lib/session-utils";
 import { useToastContext } from "@/components/toast-provider";
 import { SessionSkeleton } from "@/components/session-skeleton";
 
@@ -32,6 +37,42 @@ export function AudioRecorderWidget() {
   const [course, setCourse] = useState("");
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const busyRef = useRef(false);
+  // The last recording, kept so a failed transcription never loses the class.
+  const [savedAudio, setSavedAudio] = useState<{ url: string; name: string } | null>(null);
+  const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (savedAudio) URL.revokeObjectURL(savedAudio.url);
+    };
+  }, [savedAudio]);
+
+  // While recording: keep the screen on, warn before closing the tab, and ask
+  // before following a link inside the app (that would stop the recording).
+  useEffect(() => {
+    if (state !== "recording") return;
+    const nav = navigator as Navigator & { wakeLock?: { request: (type: "screen") => Promise<{ release: () => Promise<void> }> } };
+    nav.wakeLock?.request("screen").then((lock) => { wakeLockRef.current = lock; }).catch(() => {});
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+    };
+    const onLinkClick = (e: MouseEvent) => {
+      const link = (e.target as HTMLElement | null)?.closest?.("a[href]");
+      if (!link) return;
+      if (!window.confirm("Estás grabando. Si salís de esta página se pierde la grabación. ¿Salir igual?")) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    document.addEventListener("click", onLinkClick, true);
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      document.removeEventListener("click", onLinkClick, true);
+      wakeLockRef.current?.release().catch(() => {});
+      wakeLockRef.current = null;
+    };
+  }, [state]);
 
   useEffect(() => {
     return () => {
@@ -51,8 +92,12 @@ export function AudioRecorderWidget() {
       intervalRef.current = setInterval(() => {
         setElapsed((prev) => prev + 1);
       }, 1000);
+      setSavedAudio((prev) => {
+        if (prev) URL.revokeObjectURL(prev.url);
+        return null;
+      });
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "No se pudo acceder al micrófono";
+      const errorMessage = friendlyError(err);
       setState("error");
       setErrorMsg(errorMessage);
       toast.error("Error de grabación", errorMessage);
@@ -73,7 +118,13 @@ export function AudioRecorderWidget() {
       setState("transcribing");
 
       const result = await stopAudioCapture();
-      const fileName = `recording-${Date.now()}.webm`;
+      const stamp = new Date();
+      const ext = result.mimeType.includes("mp4") ? "m4a" : result.mimeType.includes("ogg") ? "ogg" : "webm";
+      const fileName = `grabacion-${stamp.toISOString().slice(0, 16).replace(/[:T]/g, "-")}.${ext}`;
+      setSavedAudio((prev) => {
+        if (prev) URL.revokeObjectURL(prev.url);
+        return { url: URL.createObjectURL(result.blob), name: fileName };
+      });
 
       // Step 1: Transcribe audio with Whisper
       let rawText = "";
@@ -88,8 +139,8 @@ export function AudioRecorderWidget() {
           toast.warning("Transcripción muy corta", "El audio no generó suficiente texto.");
         }
       } catch (transcribeErr) {
-        const errorMessage = transcribeErr instanceof Error ? transcribeErr.message : "Error desconocido";
-        toast.error("Error al transcribir audio", errorMessage);
+        const errorMessage = `${friendlyError(transcribeErr)} Tu grabación no se perdió: descargala y subila de nuevo cuando quieras.`;
+        toast.error("No se pudo transcribir la grabación", errorMessage);
         setState("error");
         setErrorMsg(errorMessage);
         return;
@@ -97,7 +148,7 @@ export function AudioRecorderWidget() {
 
       // Step 2: Create local session with transcript
       const session = createStudySession({
-        title: `Audio recording — ${new Date().toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}`,
+        title: `Grabación del ${stamp.toLocaleDateString("es-UY", { day: "numeric", month: "numeric" })}, ${stamp.toLocaleTimeString("es-UY", { hour: "2-digit", minute: "2-digit", hour12: false })}`,
         course: course.trim(),
         fileName,
         fileType: result.mimeType,
@@ -116,13 +167,12 @@ export function AudioRecorderWidget() {
           if (ai.flashcards.length > 0) session.flashcards = ai.flashcards;
           if (ai.quiz.length > 0) session.quiz = ai.quiz;
           if (ai.actionItems.length > 0) session.actionItems = ai.actionItems;
-          if (ai.insights.length > 0) session.insights = ai.insights;
+          session.insights = ai.insights.length > 0 ? ai.insights : createInsights(session);
           if (ai.mindMap?.children?.length) session.mindMap = ai.mindMap;
           if (!session.mindMap?.children?.length) session.mindMap = createMindMap(session);
           session.chatHistory = createWelcomeChat(session);
         } catch (aiErr) {
-          const errorMessage = aiErr instanceof Error ? aiErr.message : "Error desconocido";
-          toast.warning("Generación con IA falló", `${errorMessage}. Usando contenido local.`);
+          toast.warning("La IA no respondió", `${friendlyError(aiErr)} Armamos el material con lo que hay en el navegador.`);
         }
       }
 
@@ -136,14 +186,22 @@ export function AudioRecorderWidget() {
       toast.success("Grabación procesada", "Tu sesión está lista para estudiar.");
       router.push(`/sessions/${session.id}`);
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "Error en la grabación";
+      const errorMessage = friendlyError(err);
       setState("error");
       setErrorMsg(errorMessage);
-      toast.error("Error procesando grabación", errorMessage);
+      toast.error("No se pudo procesar la grabación", errorMessage);
     } finally {
       busyRef.current = false;
     }
   }, [router, course, toast]);
+
+  // At the demo's limit the recording stops by itself and goes on to transcription.
+  useEffect(() => {
+    if (state === "recording" && elapsed >= MAX_RECORDING_SECONDS) {
+      toast.info("Llegaste al máximo de la grabación", `Se cortó a los ${AUDIO_LIMITS.MAX_DURATION_MIN} min y la estamos procesando. Para seguir, empezá otra grabación.`);
+      void stopRecording();
+    }
+  }, [state, elapsed, stopRecording, toast]);
 
   const cancel = useCallback(() => {
     if (intervalRef.current) {
@@ -183,8 +241,8 @@ export function AudioRecorderWidget() {
              role={state === "recording" ? "timer" : undefined}
              aria-label={state === "recording" ? `Tiempo de grabación: ${formatTime(elapsed)}` : undefined}
           >
-            {state === "idle" && "Grabá desde el micrófono. Antes de grabar una clase, pedile permiso al docente: su voz y la de tus compañeros son datos personales."}
-            {state === "recording" && formatTime(elapsed)}
+            {state === "idle" && `Grabá desde el micrófono, hasta ${AUDIO_LIMITS.MAX_DURATION_MIN} min por grabación. Dejá esta página abierta mientras grabás. Antes de grabar una clase, pedile permiso al docente: su voz y la de tus compañeros son datos personales.`}
+            {state === "recording" && <>{formatTime(elapsed)}<span className="ml-1 text-[11px] font-normal text-c-muted">/ {formatTime(MAX_RECORDING_SECONDS)}</span></>}
             {state === "error" && errorMsg}
           </p>
         </div>
@@ -234,6 +292,15 @@ export function AudioRecorderWidget() {
           </>
         )}
 
+        {state === "error" && savedAudio && (
+          <a
+            href={savedAudio.url}
+            download={savedAudio.name}
+            className="inline-flex h-9 items-center gap-2 rounded-btn bg-c-blue px-4 text-[12px] font-medium text-c-on-blue transition hover:opacity-90"
+          >
+            Descargar grabación
+          </a>
+        )}
         {state === "error" && (
           <button
             onClick={() => { setState("idle"); setErrorMsg(""); }}

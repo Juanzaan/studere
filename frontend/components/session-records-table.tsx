@@ -6,6 +6,7 @@ import { animate } from "motion";
 import { Star } from "lucide-react";
 import { StudySession } from "@/lib/types";
 import { IllustrationScene } from "@/components/illustration-scene";
+import { sessionDurationLabel } from "@/lib/session-utils";
 
 
 /**
@@ -120,13 +121,13 @@ export const SessionRecordsTable = memo(function SessionRecordsTable({ sessions,
                       <p className="truncate text-[10px] text-c-muted" title={session.course || undefined}>{session.course || "Sin materia"}</p>
                       {/* Mobile-only compact meta: duration · date */}
                       <p className="mt-0.5 truncate text-[10px] text-c-muted md:hidden">
-                        {session.stats.estimatedDurationMinutes} min · {new Date(session.createdAt).toLocaleDateString("es-AR", { day: "numeric", month: "short" })}
+                        {[sessionDurationLabel(session), new Date(session.createdAt).toLocaleDateString("es-AR", { day: "numeric", month: "short" })].filter(Boolean).join(" · ")}
                       </p>
                     </div>
                   </Link>
                 </td>
                 <td className="hidden px-4 py-3.5 align-middle text-[11px] text-c-muted md:table-cell md:py-3">
-                  {session.stats.estimatedDurationMinutes} min
+                  {sessionDurationLabel(session) ?? "—"}
                 </td>
                 <td className="hidden px-4 py-3.5 align-middle text-[11px] text-c-muted md:table-cell md:py-3">
                   {new Date(session.createdAt).toLocaleDateString("es-AR")}

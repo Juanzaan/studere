@@ -74,7 +74,7 @@ export interface TutorialOverlayProps {
 export const DEFAULT_TUTORIAL_STEPS: TutorialStep[] = [
   {
     id: "welcome",
-    title: "¡Bienvenido a Studere!",
+    title: "¡Te damos la bienvenida a Studere!",
     description:
       "Studere convierte tus grabaciones de clase en paquetes completos de estudio con resúmenes, flashcards, quizzes, mapas mentales y más, todo generado con IA.",
     placement: "center",
@@ -98,7 +98,7 @@ export const DEFAULT_TUTORIAL_STEPS: TutorialStep[] = [
     id: "topbar",
     title: "Búsqueda y herramientas",
     description:
-      "Desde la barra superior podés buscar sesiones con Ctrl+K, cambiar entre tema claro/oscuro, y acceder a tu perfil y notificaciones.",
+      "Desde la barra de arriba podés buscar tus clases y pasar a modo oscuro.",
     target: "header",
     placement: "bottom",
     blocking: false,
@@ -107,7 +107,7 @@ export const DEFAULT_TUTORIAL_STEPS: TutorialStep[] = [
     id: "composer",
     title: "Creá material de estudio",
     description:
-      "Subí un audio, pegá tu transcript o escribí notas. La IA genera automáticamente: resumen explicativo, flashcards, quiz interactivo, mapa mental y ejercicios prácticos.",
+      "Grabá la clase, subí un audio, una foto del pizarrón o pegá tus apuntes. La IA arma el resumen, las flashcards, el quiz, el mapa mental y ejercicios.",
     target: "[data-tutorial='composer']",
     placement: "bottom",
     blocking: false,
@@ -374,6 +374,18 @@ export function TutorialOverlay({
   useEffect(() => {
     if (!mounted) return;
     const handleKey = (e: KeyboardEvent) => {
+      // Enter on a focused button (Saltar, Anterior) belongs to that button.
+      if (e.key === "Enter" && (e.target as HTMLElement | null)?.closest?.("button, a, input, textarea, select")) return;
+      // Keep Tab inside the tutorial card while it is open.
+      if (e.key === "Tab" && tooltipRef.current) {
+        const focusable = tooltipRef.current.querySelectorAll<HTMLElement>("button:not([disabled]), a[href]");
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        const active = document.activeElement;
+        if (!tooltipRef.current.contains(active)) { e.preventDefault(); first?.focus(); return; }
+        if (e.shiftKey && active === first) { e.preventDefault(); last?.focus(); return; }
+        if (!e.shiftKey && active === last) { e.preventDefault(); first?.focus(); return; }
+      }
       if (e.key === "ArrowRight" || e.key === "Enter") {
         e.preventDefault();
         if (isLast) {

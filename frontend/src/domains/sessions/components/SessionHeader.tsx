@@ -2,6 +2,7 @@
 
 import { Star, Timer, Download, Trash2 } from "lucide-react";
 import { StudySession } from "@/lib/types";
+import { sessionDurationLabel } from "@/lib/session-utils";
 
 interface SessionHeaderProps {
   session: StudySession;
@@ -42,7 +43,7 @@ export function SessionHeader({
           }`}
         >
           <Star className={`h-3 w-3 ${starred ? "fill-current" : ""}`} />
-          {starred ? "Destacada" : "Marcar"}
+          {starred ? "Destacada" : "Destacar"}
         </button>
       </div>
 
@@ -54,7 +55,7 @@ export function SessionHeader({
       {/* Meta */}
       <p className="mt-1 text-[11px] text-c-muted">
         {session.course ? session.course + " · " : ""}
-        {session.sourceFileName} · {session.stats.estimatedDurationMinutes} min · {session.stats.wordCount} palabras
+        {[session.sourceFileName, sessionDurationLabel(session), `${session.stats.wordCount} palabras`].filter(Boolean).join(" · ")}
       </p>
 
       {/* Action buttons */}
