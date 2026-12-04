@@ -22,6 +22,13 @@ All notable changes to the Studere project will be documented in this file.
   - Markdown export keeps the summary's Markdown and lists quiz options; the CSV has a BOM, ";" and Spanish headers so Excel in Uruguay reads it.
   - The closed menu drawer can no longer take keyboard focus (`inert`); in the tutorial, Enter on "Saltar" skips and Tab stays in the card.
   - The greeting no longer causes a hydration error at night; the progress steps say "Leyendo la foto del pizarrón" for photos and scroll into view; inline Markdown no longer shows as asterisks in "Texto de la clase"; Stude's welcome skips tables and quotes.
+  - Saved material is shown as saved: on read the app dropped flashcards it judged "similar" (a 120-card deck showed 12), true/false questions, quiz answers with short explanations, tasks under five words and short concept descriptions. Now only broken items go (no text, an answer index that points nowhere, an exact repeat), and nothing is logged per item.
+  - Pages no longer freeze for seconds with a semester of classes: normalized sessions are reused while the stored data is unchanged (2.4-3.6 s down to 0.1-0.4 s with 57 sessions). Sessions are listed newest first.
+  - Days in charts, "Hoy" and the streak are the student's local days; in Uruguay every bar was labelled one day early.
+  - A save that fails because browser storage is full shows a toast wherever it happens (notes, bookmarks, quiz results), not only when creating a session.
+  - Mis Notas keeps a draft as you type and has a "Guardar nota" button; a reload no longer loses the note.
+  - Leaving focus mode pauses the Pomodoro instead of resetting it, and "Salir del modo foco" is shown during breaks too.
+  - Search ignores accents and case ("arboles" finds "árboles") and the library also searches concepts and flashcards. The subject chart groups the rest as "Otras". Stat cards say what they count ("Duración de las clases", "Tarjetas repasadas", "Promedio en quiz").
   - Copy: voseo throughout ("Vos", "Escribí", "Explicá", "Destacar", "Probalo 7 días gratis"), "te quedan 9 de 10", the quota reset in local time, and no Ctrl+K or profile in the mobile tutorial.
 - The transcript no longer invents speakers ("Profesor"/"Clase" alternating) or minutes (sentence number times 68 s); speech-to-text does not tell speakers apart, and only a timed transcription shows minutes (`transcriptTimed`).
 - "Stude está pensando…" stayed on after the answer arrived in development and on any effect replay: the popup's mounted flag was never set back to true.

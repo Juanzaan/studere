@@ -10,6 +10,7 @@
  * - Re-exports from {@link session-normalizer} and {@link brain-reply}
  */
 
+import { localDayKey, shiftLocalDay } from "@/lib/local-date";
 import { firstSentence } from "@/lib/sentences";
 import {
   ActionItem,
@@ -305,23 +306,14 @@ export { normalizeSession } from "@/lib/session-normalizer";
 export { buildBrainReply, BRAIN_PROMPT_TEMPLATES } from "@/lib/brain-reply";
 export type { BrainPromptTemplate } from "@/lib/brain-reply";
 
-function dayKey(date: Date): string {
-  if (Number.isNaN(date.getTime())) {
-    return "";
-  }
-  return date.toISOString().split("T")[0];
-}
-
-function shiftDay(key: string, delta: number): string {
-  const date = new Date(`${key}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + delta);
-  return dayKey(date);
-}
+// Days are the student's local days (see lib/local-date.ts).
+const dayKey = (date: Date) => localDayKey(date);
+const shiftDay = shiftLocalDay;
 
 /**
  * Calculate the current study streak (consecutive days with sessions).
  *
- * A day counts if at least one session has that `createdAt` date (UTC).
+ * A day counts if at least one session has that `createdAt` date (local day).
  * The streak starts today if there is a session today, otherwise it starts
  * yesterday — a streak only breaks at the end of the day, so a user who
  * studied yesterday but not yet today still keeps it alive.

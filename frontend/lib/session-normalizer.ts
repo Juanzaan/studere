@@ -2,15 +2,12 @@
  * Session normalizer — validates, cleans, and backfills study session data.
  *
  * On read, every session passes through {@link normalizeSession} which:
- * - Normalizes transcript segments (id, speaker, timestamp fallbacks)
- * - Filters concepts (min 2-word terms, 15-word descriptions, no fragments, no duplicates)
- * - Deduplicates flashcards (>70% question overlap = duplicate)
- * - Validates quiz questions (min 3 options, valid correct index, 20-word explanations)
- * - Validates action items (non-empty titles, min 5 words)
- * - Backfills missing fields with smart defaults (action items, mind map, chat, insights)
+ * - Normalizes transcript segments (ids; no invented speakers or times)
+ * - Drops only broken items: concepts or tasks with no text, quiz questions
+ *   with fewer than two options or an answer index that points nowhere, and
+ *   cards that are exact repeats
+ * - Backfills missing fields with defaults (action items, mind map, chat, insights)
  * - Recomputes studyMetrics from current data
- *
- * Logs warnings to console for each rejection to aid debugging.
  */
 
 import { StudySession, TranscriptSegment, Concept, Flashcard, QuizItem, ActionItem } from "@/lib/types";
@@ -27,48 +24,33 @@ function normalizeTranscriptSegment(segment: TranscriptSegment, index: number): 
   };
 }
 
-function isSentenceFragment(text: string): boolean {
-  const trimmed = text.trim();
-  if (trimmed.length === 0) return true;
-  const lastChar = trimmed.slice(-1);
-  const incompleteEnders = [",", ":", ";", "—", "-", "("];
-  return incompleteEnders.includes(lastChar);
-}
+/*
+ * On read, only what would break the screen is dropped: an item with no text,
+ * a quiz answer that points nowhere. Content judgements (short descriptions,
+ * true/false questions, short tasks, similar questions) are not made here:
+ * the student's material is shown as it was saved. Nothing is logged per
+ * item: this runs on every read.
+ */
 
-function wordOverlap(a: string, b: string): number {
-  const setA = new Set(a.toLowerCase().split(/\s+/).filter(Boolean));
-  const setB = new Set(b.toLowerCase().split(/\s+/).filter(Boolean));
-  if (setA.size === 0 || setB.size === 0) return 0;
-  const intersection = [...setA].filter((w) => setB.has(w));
-  return intersection.length / Math.max(setA.size, setB.size);
+function normalizeKey(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
 }
 
 function filterConcepts(concepts: Concept[]): Concept[] {
   const filtered: Concept[] = [];
   const seenTerms = new Set<string>();
   for (const c of concepts) {
-    const term = (c.term || "").trim();
-    const description = (c.description || "").trim();
-    const termWords = term.split(/\s+/).filter(Boolean);
-
-    if (termWords.length < 1) {
-      console.warn(`[Normalizer] Rejected concept: empty term`);
-      continue;
-    }
-    if (description.split(/\s+/).filter(Boolean).length < 8) {
-      console.warn(`[Normalizer] Rejected concept: description too short (< 8 words): "${term}"`);
-      continue;
-    }
-    if (isSentenceFragment(description)) {
-      console.warn(`[Normalizer] Rejected concept: description appears to be a fragment: "${term}"`);
-      continue;
-    }
-    const lowerTerm = term.toLowerCase();
-    if (seenTerms.has(lowerTerm)) {
-      console.warn(`[Normalizer] Rejected concept: duplicate term: "${term}"`);
-      continue;
-    }
-    seenTerms.add(lowerTerm);
+    const term = (c?.term || "").trim();
+    const description = (c?.description || "").trim();
+    if (!term || !description) continue;
+    const key = normalizeKey(term);
+    if (seenTerms.has(key)) continue;
+    seenTerms.add(key);
     filtered.push({ term, description });
   }
   return filtered;
@@ -76,14 +58,15 @@ function filterConcepts(concepts: Concept[]): Concept[] {
 
 function dedupeFlashcards(cards: Flashcard[]): Flashcard[] {
   const deduped: Flashcard[] = [];
+  const seen = new Set<string>();
   for (const f of cards) {
-    const question = (f.question || "").trim();
-    const answer = (f.answer || "").trim();
-    const isDuplicate = deduped.some((d) => wordOverlap(d.question, question) > 0.7);
-    if (isDuplicate) {
-      console.warn(`[Normalizer] Rejected flashcard: duplicate front (>70% overlap): "${question.slice(0, 60)}..."`);
-      continue;
-    }
+    const question = (f?.question || "").trim();
+    const answer = (f?.answer || "").trim();
+    if (!question && !answer) continue;
+    // Only the same card twice: similar questions ("insertar" / "eliminar") are different cards.
+    const key = `${normalizeKey(question)}|${normalizeKey(answer)}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
     deduped.push({
       question,
       answer,
@@ -96,43 +79,20 @@ function dedupeFlashcards(cards: Flashcard[]): Flashcard[] {
 function validateQuiz(questions: QuizItem[]): QuizItem[] {
   const validated: QuizItem[] = [];
   for (const q of questions) {
-    const question = (q.question || "").trim();
-    const options = Array.isArray(q.options) ? q.options : [];
-    const correct = typeof q.correct === "number" ? q.correct : 0;
-    const explanation = (q.explanation || "").trim();
-
-    if (options.length < 3) {
-      console.warn(`[Normalizer] Rejected quiz question: fewer than 3 options: "${question.slice(0, 60)}..."`);
-      continue;
-    }
-    if (correct < 0 || correct >= options.length) {
-      console.warn(`[Normalizer] Rejected quiz question: correct index out of bounds (${correct}/${options.length}): "${question.slice(0, 60)}..."`);
-      continue;
-    }
-    if (explanation.split(/\s+/).filter(Boolean).length < 8) {
-      console.warn(`[Normalizer] Rejected quiz question: explanation too short (< 8 words): "${question.slice(0, 60)}..."`);
-      continue;
-    }
+    const question = (q?.question || "").trim();
+    const options = Array.isArray(q?.options) ? q.options.map((o) => String(o ?? "").trim()).filter(Boolean) : [];
+    const correct = typeof q?.correct === "number" ? q.correct : 0;
+    const explanation = (q?.explanation || "").trim();
+    // True/false questions have two options and are kept.
+    if (!question || options.length < 2) continue;
+    if (correct < 0 || correct >= options.length) continue;
     validated.push({ question, options, correct, explanation });
   }
   return validated;
 }
 
 function validateTasks(items: ActionItem[]): ActionItem[] {
-  const valid: ActionItem[] = [];
-  for (const item of items) {
-    const title = (item.title || "").trim();
-    if (title.length === 0) {
-      console.warn(`[Normalizer] Rejected action item: empty title`);
-      continue;
-    }
-    if (title.split(/\s+/).filter(Boolean).length < 5) {
-      console.warn(`[Normalizer] Rejected action item: title too short (< 5 words): "${title}"`);
-      continue;
-    }
-    valid.push(item);
-  }
-  return valid;
+  return items.filter((item) => (item?.title || "").trim().length > 0);
 }
 
 /** Normalize a 0-1 scale value to 0-100 and clamp to [0, 100]. */
@@ -160,11 +120,6 @@ export function normalizeSession(raw: StudySession): StudySession {
   const summary: string = Array.isArray((raw as any).summary)
     ? (raw as any).summary.join("\n\n")
     : (typeof raw.summary === "string" ? raw.summary : "");
-
-  // Summary quality warning
-  if (summary.length < 200 || !summary.includes("\n")) {
-    console.warn(`[Normalizer] Summary quality warning: length=${summary.length}, hasNewlines=${summary.includes("\n")}`);
-  }
 
   const keyConcepts = filterConcepts(Array.isArray(raw.keyConcepts) ? raw.keyConcepts : []);
   const flashcards = dedupeFlashcards(Array.isArray(raw.flashcards) ? raw.flashcards : []);

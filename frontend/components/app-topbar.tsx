@@ -1,5 +1,6 @@
 "use client";
 
+import { matchesQuery } from "@/lib/search";
 import { memo, FormEvent, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Show, UserButton } from "@clerk/nextjs";
@@ -74,7 +75,7 @@ export const AppTopbar = memo(function AppTopbar() {
       return;
     }
 
-    const match = sessions.find((session) => [session.title, session.course, session.sourceFileName].join(" ").toLowerCase().includes(normalized));
+    const match = sessions.find((session) => matchesQuery([session.title, session.course, session.sourceFileName], normalized));
 
     if (match) {
       router.push(`/sessions/${match.id}`);

@@ -36,8 +36,21 @@ function emitSessionsUpdated() {
  * Returns empty array if storage is unavailable, data is corrupt, or no sessions exist.
  */
 export function getSessions(): StudySession[] {
-  return getRawSessions().map((session) => normalizeSession(session));
+  if (!canUseStorage()) return [];
+  const raw = safeGetItem(STORAGE_KEY);
+  // Pages read sessions many times per load; normalizing a semester of
+  // classes each time froze the page for seconds. Reuse the result while the
+  // stored text is the same. Callers get their own copies of each session.
+  if (raw !== normalizedCache.raw) {
+    // Newest first, whatever order they were stored in.
+    const sessions = getRawSessions().map((session) => normalizeSession(session));
+    sessions.sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0));
+    normalizedCache = { raw, sessions };
+  }
+  return normalizedCache.sessions.map((session) => ({ ...session }));
 }
+
+let normalizedCache: { raw: string | null; sessions: StudySession[] } = { raw: null, sessions: [] };
 
 /**
  * Retrieve stored sessions WITHOUT normalizing them.

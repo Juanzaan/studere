@@ -1,5 +1,6 @@
 "use client";
 
+import { localDayKey } from "@/lib/local-date";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePageEntrance } from "@/src/shared/hooks/useAnimations";
@@ -115,8 +116,8 @@ export function DashboardHome() {
   const filteredSessions = useMemo(() => {
     if (recordFilter === "starred") return sessions.filter((session) => session.starred);
     if (recordFilter === "created") {
-      const todayPrefix = new Date().toISOString().split("T")[0];
-      return sessions.filter((session) => session.createdAt?.startsWith(todayPrefix));
+      const today = localDayKey(new Date());
+      return sessions.filter((session) => session.createdAt && localDayKey(session.createdAt) === today);
     }
     return sessions;
   }, [recordFilter, sessions]);
@@ -196,7 +197,7 @@ export function DashboardHome() {
                 <dd className="m-0 text-[20px] font-semibold tabular-nums text-c-blue">{sessions.length}</dd>
               </div>
               <div className="min-w-0 rounded-card bg-c-surface-2 p-2.5 card-interactive sm:p-3">
-                <dt className="truncate text-[10px] text-c-muted">Flashcards</dt>
+                <dt className="truncate text-[10px] text-c-muted">Tarjetas repasadas</dt>
                 <dd className="m-0 text-[20px] font-semibold tabular-nums text-c-teal">{flashcardsReviewed}</dd>
               </div>
               <div className="min-w-0 rounded-card bg-c-surface-2 p-2.5 card-interactive sm:p-3">

@@ -1,5 +1,6 @@
 "use client";
 
+import { matchesQuery } from "@/lib/search";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -60,7 +61,12 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
       list = list.filter((s) => new Date(s.createdAt) >= weekAgo);
     }
     if (!query) return list;
-    return list.filter((s) => [s.title, s.course, s.sourceFileName, s.summary].join(" ").toLowerCase().includes(query));
+    // Title, subject, file, summary and the study material itself.
+    return list.filter((s) => matchesQuery([
+      s.title, s.course, s.sourceFileName, s.summary,
+      ...s.keyConcepts.map((c) => `${c.term} ${c.description}`),
+      ...s.flashcards.map((f) => `${f.question} ${f.answer}`),
+    ], query));
   }, [query, sessions, libFilter]);
 
   function toggleStar(sessionId: string) {

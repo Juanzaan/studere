@@ -1,5 +1,6 @@
 "use client";
 
+import { matchesQuery } from "@/lib/search";
 import { StudereMark, StudereWordmark } from "@/components/brand/studere-logo";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -98,7 +99,7 @@ export function Sidebar() {
   const recentSessions = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = q
-      ? sessions.filter((s) => [s.title, s.course].join(" ").toLowerCase().includes(q))
+      ? sessions.filter((s) => matchesQuery([s.title, s.course], q))
       : sessions;
     return list.slice(0, 6);
   }, [query, sessions]);

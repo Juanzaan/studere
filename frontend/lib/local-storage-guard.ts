@@ -26,6 +26,9 @@ export function safeGetItem(key: string): string | null {
 /**
  * Safely set item in localStorage with quota handling
  */
+/** Dispatched on `window` when a save fails because the browser storage is full. */
+export const STORAGE_FULL_EVENT = "studere:storage-full";
+
 export function safeSetItem(key: string, value: string): boolean {
   try {
     window.localStorage.setItem(key, value);
@@ -33,6 +36,8 @@ export function safeSetItem(key: string, value: string): boolean {
   } catch (e) {
     if (e instanceof DOMException && e.name === 'QuotaExceededError') {
       console.error('[Storage] Quota exceeded for key:', key);
+      // Every failed save is visible: the app shell shows a toast for this.
+      window.dispatchEvent(new CustomEvent(STORAGE_FULL_EVENT, { detail: { key } }));
       return false;
     }
     throw e;

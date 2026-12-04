@@ -1,5 +1,6 @@
 "use client";
 
+import { dateFromLocalKey, localDayKey } from "@/lib/local-date";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 
@@ -78,7 +79,6 @@ export function AnalyticsDashboard() {
   // ── Derived data for stat cards ───────────────────────────────
   const totalSessions = sessions.length;
   const totalMinutes = sessions.reduce((sum, s) => sum + (s.stats?.estimatedDurationMinutes ?? 0), 0);
-  const totalWords = sessions.reduce((sum, s) => sum + (s.stats?.wordCount ?? 0), 0);
   const avgQuizScore = quizAttempts.length > 0
     ? Math.round((quizAttempts.reduce((sum, a) => sum + ((a.correct ?? 0) / (a.total || 1)), 0) / quizAttempts.length) * 100)
     : 0;
@@ -88,13 +88,13 @@ export function AnalyticsDashboard() {
   const last7Days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date();
     d.setDate(d.getDate() - (6 - i));
-    return d.toISOString().split("T")[0];
+    return localDayKey(d);
   });
 
   const sessionsByDay = last7Days.map((date) => ({
-    date: new Date(date).toLocaleDateString("es-AR", { weekday: "short", day: "numeric" }),
-    sesiones: sessions.filter((s) => s.createdAt?.startsWith(date)).length,
-    repasos: flashcardAttempts.filter((attempt) => attempt.timestamp?.startsWith(date)).length,
+    date: dateFromLocalKey(date).toLocaleDateString("es-UY", { weekday: "short", day: "numeric" }),
+    sesiones: sessions.filter((s) => s.createdAt && localDayKey(s.createdAt) === date).length,
+    repasos: flashcardAttempts.filter((attempt) => attempt.timestamp && localDayKey(attempt.timestamp) === date).length,
   }));
 
   const courseMap = new Map<string, number>();
@@ -102,10 +102,13 @@ export function AnalyticsDashboard() {
     const course = s.course || "Sin materia";
     courseMap.set(course, (courseMap.get(course) || 0) + 1);
   });
-  const sessionsByCourse = Array.from(courseMap.entries())
+  // Six subjects and "Otras" for the rest, so the slices add up to the total.
+  const coursesSorted = Array.from(courseMap.entries())
     .map(([name, value]) => ({ name, value }))
-    .sort((a, b) => b.value - a.value)
-    .slice(0, 6);
+    .sort((a, b) => b.value - a.value);
+  const sessionsByCourse = coursesSorted.length > 6
+    ? [...coursesSorted.slice(0, 5), { name: "Otras", value: coursesSorted.slice(5).reduce((sum, c) => sum + c.value, 0) }]
+    : coursesSorted;
 
   const recentQuizAttempts = quizAttempts.slice(-10).map((a, i) => ({
     intento: i + 1,
@@ -133,7 +136,7 @@ export function AnalyticsDashboard() {
     <div ref={rootRef} className="space-y-4">
       <PageHeader
         title="Estadísticas"
-        description="Cuánto estudiaste, cómo te va en los quiz y qué temas se repiten entre tus clases."
+        description="Tus clases, tus repasos, cómo te va en los quiz y qué temas se repiten."
       />
 
       <dl data-enter="content" className="grid gap-4 grid-cols-2 sm:grid-cols-2 xl:grid-cols-4">
@@ -142,17 +145,16 @@ export function AnalyticsDashboard() {
           <dd className="m-0 text-[20px] font-semibold tabular-nums text-c-text">{totalSessions}</dd>
         </div>
         <div className="rounded-panel border border-c-border bg-c-surface p-4 card-interactive flex flex-col gap-1">
-          <dt className="text-[11px] text-c-muted">Tiempo</dt>
+          <dt className="text-[11px] text-c-muted">Duración de las clases</dt>
           <dd className="m-0 text-[20px] font-semibold tabular-nums text-c-text">{totalMinutes} min</dd>
         </div>
         <div className="rounded-panel border border-c-border bg-c-surface p-4 card-interactive flex flex-col gap-1">
-          <dt className="text-[11px] text-c-muted">Quiz</dt>
+          <dt className="text-[11px] text-c-muted">Promedio en quiz</dt>
           <dd className="m-0 text-[20px] font-semibold tabular-nums text-c-text">{quizAttempts.length > 0 ? `${avgQuizScore}%` : "—"}</dd>
         </div>
         <div className="rounded-panel border border-c-border bg-c-surface p-4 card-interactive flex flex-col gap-1">
-          <dt className="text-[11px] text-c-muted">Cards</dt>
+          <dt className="text-[11px] text-c-muted">Tarjetas repasadas</dt>
           <dd className="m-0 text-[20px] font-semibold tabular-nums text-c-text">{totalReviews}</dd>
-          <p className="text-[9px] text-c-muted leading-tight">{totalWords.toLocaleString("es-AR")} palabras</p>
         </div>
       </dl>
 

@@ -103,15 +103,6 @@ function loadState(): TimerState | null {
   }
 }
 
-/** Remove persisted timer state from localStorage. */
-function clearState() {
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // ignore
-  }
-}
-
 /** Format seconds as MM:SS with leading zeros. */
 function formatTime(seconds: number): string {
   const m = Math.floor(seconds / 60);
@@ -252,10 +243,20 @@ export function PomodoroTimer({ onExit }: PomodoroTimerProps) {
     saveState(state);
   }, [mode, secondsLeft, isRunning, round]);
 
-  // Cleanup on unmount
+  // Leaving focus mode pauses the timer where it was instead of resetting it:
+  // coming back resumes the same Pomodoro and round.
   useEffect(() => {
     return () => {
-      clearState();
+      const stored = loadState();
+      if (!stored) return;
+      if (stored.isRunning && stored.endTime) {
+        saveState({
+          ...stored,
+          isRunning: false,
+          secondsLeft: Math.max(0, Math.round((stored.endTime - Date.now()) / 1000)),
+          endTime: undefined,
+        });
+      }
     };
   }, []);
 
@@ -345,7 +346,7 @@ export function PomodoroTimer({ onExit }: PomodoroTimerProps) {
             <SkipForward className="h-3 w-3" aria-hidden="true" />
             Saltar
           </button>
-          {isFocus && (
+          {onExit && (
             <button
               onClick={onExit}
               className="inline-flex items-center gap-1.5 rounded-btn border border-c-border px-3 py-1.5 text-[11px] text-c-muted transition hover:bg-c-surface-2"

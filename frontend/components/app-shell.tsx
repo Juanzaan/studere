@@ -6,7 +6,8 @@ import { AppTopbar } from "@/components/app-topbar";
 import { Sidebar } from "@/components/sidebar";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { SkipLinks } from "@/components/skip-links";
-import { ToastProvider } from "@/components/toast-provider";
+import { ToastProvider, useToastContext } from "@/components/toast-provider";
+import { STORAGE_FULL_EVENT } from "@/lib/local-storage-guard";
 import { FocusProvider, useFocus } from "@/lib/focus-context";
 import TutorialContext, { useTutorialContext } from "@/lib/tutorial-context";
 import dynamic from "next/dynamic";
@@ -87,12 +88,33 @@ function AppLayoutInner({ children }: { children: ReactNode }) {
   );
 }
 
+/** One toast for any save that failed because the browser storage is full. */
+function StorageFullNotice() {
+  const toast = useToastContext();
+  useEffect(() => {
+    let last = 0;
+    const onFull = () => {
+      const now = Date.now();
+      if (now - last < 5000) return;
+      last = now;
+      toast.error(
+        "No se pudo guardar",
+        "El almacenamiento del navegador está lleno. Exportá y eliminá sesiones viejas para seguir guardando.",
+      );
+    };
+    window.addEventListener(STORAGE_FULL_EVENT, onFull);
+    return () => window.removeEventListener(STORAGE_FULL_EVENT, onFull);
+  }, [toast]);
+  return null;
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <ErrorBoundary>
       <ToastProvider>
         <FocusProvider>
           <SkipLinks />
+          <StorageFullNotice />
           <AppLayoutInner>{children}</AppLayoutInner>
         </FocusProvider>
       </ToastProvider>

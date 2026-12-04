@@ -1,5 +1,6 @@
 "use client";
 
+import { matchesQuery } from "@/lib/search";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronDown,
@@ -61,7 +62,7 @@ export function SummaryPanel({
 
   const filteredTranscript = useMemo(() => {
     if (!q) return session.transcript;
-    return session.transcript.filter((segment) => segment.text.toLowerCase().includes(q));
+    return session.transcript.filter((segment) => matchesQuery([segment.text], q));
   }, [session.transcript, q]);
 
   // Open the transcript on the block that holds a cited minute: the last
