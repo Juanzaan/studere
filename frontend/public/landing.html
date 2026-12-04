@@ -96,6 +96,8 @@ p{margin:0}
 .hero{position:relative;overflow:hidden;background-color:#1A1714;background-image:radial-gradient(rgba(242,230,212,.07) 1px,transparent 1.2px);background-size:24px 24px;color:#F2E6D4;min-height:min(860px,calc(100svh - 68px));display:flex;align-items:center}
 .hero > .wrap{position:relative;z-index:1;width:100%}
 .field{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0}
+/* The dark pool behind the hero copy, in CSS so the board canvas does not redraw it every frame. */
+.field-veil{position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(var(--vrx,0) var(--vry,0) at var(--vx,50%) var(--vy,50%),rgba(26,23,20,.94) 0,rgba(26,23,20,.82) 70%,rgba(26,23,20,0) 100%)}
 .hero h1{color:#F7EEDF}
 .hero .lede{color:#C9BEAF}
 .hero .lede strong{color:#F7EEDF}
@@ -476,6 +478,7 @@ section.block.pinned{padding:0;height:400vh}
 <main id="main">
   <section class="hero" id="hero" aria-labelledby="hero-title" data-dark>
     <canvas class="field" id="field" aria-hidden="true"></canvas>
+    <div class="field-veil" aria-hidden="true"></div>
     <div class="wrap">
       <div class="hero-copy">
         <h1 id="hero-title">Grabá la clase.<br>Nosotros hacemos <span class="hl-wrap"><span class="hl">los apuntes</span></span>.</h1>
@@ -810,7 +813,8 @@ section.block.pinned{padding:0;height:400vh}
     // Paint count, read-only, for tests.
     var hstat={frames:0};Object.defineProperty(window,'__hero',{get:function(){return {frames:hstat.frames}}});
     function paused(){return document.documentElement.dataset.motion==='paused'}
-    var LH=34,rows=[],W,H,dpr,mask,mouse={x:-1e4,y:-1e4,on:false},running=false,visible=true,booted=false,raf=0,last=0,R=44;
+    var veil=hero.querySelector('.field-veil'),idleSkip=false,lastInput=-1e9;
+    var LH=34,rows=[],W,H,dpr,mouse={x:-1e4,y:-1e4,on:false},running=false,visible=true,booted=false,raf=0,last=0,R=44;
     function buildRow(i){
       var words=[],x=0,c=document.createElement('canvas'),g=c.getContext('2d');
       var seq=[];for(var k=0;k<3;k++){var L=LINES[(i+k*4)%LINES.length];seq.push(L)}
@@ -826,13 +830,13 @@ section.block.pinned{padding:0;height:400vh}
       return {c:c,words:words,Wr:Wr,off:-Math.random()*Wr,v:(i%2?1:-1)*(7+Math.random()*7),y:0};
     }
     function measure(){
-      var r=hero.getBoundingClientRect();W=r.width;H=r.height;dpr=Math.min(devicePixelRatio||1,2);
+      // Phones get a lighter backing store: 1.5x is still sharp at text size.
+      var r=hero.getBoundingClientRect();W=r.width;H=r.height;dpr=Math.min(devicePixelRatio||1,W<700?1.5:2);
       cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
       LH=W<700?30:34;var n=Math.ceil(H/LH)+1;rows=[];for(var i=0;i<n;i++){var row=buildRow(i);row.y=i*LH;rows.push(row)}
-      mask=document.createElement('canvas');mask.width=W;mask.height=H;var m=mask.getContext('2d'),b=copy.getBoundingClientRect(),
-        mx=b.left-r.left+b.width/2,my=b.top-r.top+b.height/2,rx=b.width*.78,ry=b.height*.66;
-      m.save();m.translate(mx,my);m.scale(1,ry/rx);var gr=m.createRadialGradient(0,0,0,0,0,rx);
-      gr.addColorStop(0,'rgba(26,23,20,.94)');gr.addColorStop(.7,'rgba(26,23,20,.82)');gr.addColorStop(1,'rgba(26,23,20,0)');m.fillStyle=gr;m.fillRect(-rx,-rx,rx*2,rx*2);m.restore();
+      var b=copy.getBoundingClientRect(),vs=veil.style;
+      vs.setProperty('--vx',(b.left-r.left+b.width/2)+'px');vs.setProperty('--vy',(b.top-r.top+b.height/2)+'px');
+      vs.setProperty('--vrx',(b.width*.78)+'px');vs.setProperty('--vry',(b.height*.66)+'px');
     }
     function each(row,fn){var o=((row.off%row.Wr)+row.Wr)%row.Wr-row.Wr;for(var x=o;x<W;x+=row.Wr)fn(x)}
     function update(dt){
@@ -852,7 +856,7 @@ section.block.pinned{padding:0;height:400vh}
             if(taken&&o.h<.02){cx.globalAlpha=.7;cx.fillStyle='#EFC75F';cx.fillRect(X,row.y+LH-9,o.w,2);return}
             cx.globalAlpha=o.h;cx.fillStyle='#EFC75F';cx.beginPath();cx.moveTo(X-3+3,row.y+7);cx.lineTo(X+o.w+5,row.y+7);cx.lineTo(X+o.w+2,row.y+LH-7);cx.lineTo(X-4,row.y+LH-7);cx.closePath();cx.fill();
             cx.fillStyle='#1F1A15';cx.font=o.key?KEYF:FONT;cx.textBaseline='middle';cx.fillText(o.t,X,row.y+LH/2)})}}
-      cx.globalAlpha=1;cx.drawImage(mask,0,0,W,H);
+      cx.globalAlpha=1;
     }
     var deck=document.getElementById('deck'),card=document.getElementById('deckCard'),termEl=document.getElementById('deckTerm'),defEl=document.getElementById('deckDef'),minEl=document.getElementById('deckMin'),countEl=document.getElementById('deckCount'),helpEl=document.getElementById('deckHelp');
     function setCard(k){card.classList.remove('deck-empty','flipped');termEl.textContent=k;defEl.textContent=TERMS[k][0];minEl.textContent='Clase, '+TERMS[k][1];card.setAttribute('aria-label','Flashcard: '+k+'. Tocá para ver la respuesta.')}
@@ -868,7 +872,10 @@ section.block.pinned{padding:0;height:400vh}
     }
     if(matchMedia('(hover:none)').matches)termEl.textContent='Deslizá el dedo por las palabras del fondo';
     card.addEventListener('click',function(){if(!card.classList.contains('deck-empty'))card.classList.toggle('flipped')});
-    function frame(ts){raf=0;if(!running)return;var dt=Math.min(.05,(ts-last)/1000||.016);last=ts;update(dt);paint();raf=requestAnimationFrame(frame)}
+    // About 30 fps once nobody has touched the board for 2 s; every frame again on any input.
+    function frame(ts){raf=0;if(!running)return;
+      if(ts-lastInput>2000&&(idleSkip=!idleSkip)){raf=requestAnimationFrame(frame);return}
+      var dt=Math.min(.05,(ts-last)/1000||.016);last=ts;update(dt);paint();raf=requestAnimationFrame(frame)}
     function start(){if(!booted||running||!visible||document.hidden||paused())return;running=true;last=performance.now();raf=requestAnimationFrame(frame)}
     function stop(){running=false;if(raf)cancelAnimationFrame(raf);raf=0}
     function boot(){measure();booted=true;paint();start()}
@@ -877,7 +884,7 @@ section.block.pinned{padding:0;height:400vh}
     document.addEventListener('visibilitychange',function(){document.hidden?stop():start()});
     document.addEventListener('studere:motion',function(e){e.detail.paused?stop():start()});
     var rt,lw=innerWidth;addEventListener('resize',function(){if(innerWidth===lw)return;lw=innerWidth;clearTimeout(rt);rt=setTimeout(function(){measure();paint()},150)});
-    function at(e){var b=hero.getBoundingClientRect();mouse.x=e.clientX-b.left;mouse.y=e.clientY-b.top;mouse.on=true}
+    function at(e){var b=hero.getBoundingClientRect();mouse.x=e.clientX-b.left;mouse.y=e.clientY-b.top;mouse.on=true;lastInput=performance.now()}
     hero.addEventListener('pointermove',function(e){if(e.pointerType==='mouse'||e.buttons)at(e)});
     hero.addEventListener('pointerdown',function(e){if(!e.target.closest('a,button,figure'))at(e)});
     hero.addEventListener('pointerleave',function(){mouse.on=false});

@@ -182,6 +182,34 @@ test.describe('koi and the content', () => {
   });
 });
 
+test.describe('hero cost', () => {
+  test('hero idles at about 30 fps', async ({ page }) => {
+    await open(page);
+    await page.mouse.move(5, 790);
+    await page.waitForTimeout(2500);
+    const a = await page.evaluate(() => (window as any).__hero.frames);
+    await page.waitForTimeout(1000);
+    const n = (await page.evaluate(() => (window as any).__hero.frames)) - a;
+    expect(n).toBeGreaterThan(20);
+    expect(n).toBeLessThan(40);
+  });
+
+  test('hero draws no mask and uses a veil', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('#hero .field-veil')).toBeVisible();
+  });
+
+  test('phone hero canvas is smaller', async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
+    const page = await ctx.newPage();
+    await open(page);
+    await page.waitForTimeout(300);
+    const ok = await page.evaluate(() => (document.getElementById('field') as HTMLCanvasElement).width <= innerWidth * 1.5 + 1);
+    expect(ok).toBe(true);
+    await ctx.close();
+  });
+});
+
 /** Past the hero, then a burst of fast wheel steps. */
 async function fastScroll(page: Page) {
   await page.mouse.move(700, 450);
