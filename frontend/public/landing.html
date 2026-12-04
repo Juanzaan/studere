@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="no-js">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -69,9 +69,7 @@ p{margin:0}
 .nav .wrap{display:flex;align-items:center;height:68px;gap:28px}
 .wordmark{font:italic 600 24px/1 var(--serif);text-decoration:none;letter-spacing:-.01em;display:inline-flex;align-items:center;gap:8px}
 .wordmark .w{position:relative;z-index:0}
-.wordmark .w::before{content:"";position:absolute;z-index:-1;left:-.1em;right:-.12em;bottom:.02em;height:.5em;background:var(--marker);border-radius:.06em;transform:skew(-8deg) rotate(-1.2deg)}
-.wordmark svg{width:44px;height:8px}
-.wordmark path{stroke:var(--ink-soft);stroke-width:1.6;fill:none;stroke-linecap:round}
+.wordmark .w::before{content:"";position:absolute;z-index:-1;left:-.1em;right:-.12em;bottom:.02em;height:.5em;background:var(--marker);border-radius:.06em;transform:skew(-8deg)}
 .nav-links{display:flex;gap:24px;margin-left:auto;font-size:15px}
 .nav-links a{text-decoration:none;color:var(--ink-soft);transition:color .16s ease}
 .nav-links a:hover{color:var(--ink)}
@@ -92,9 +90,10 @@ p{margin:0}
 .hero .fine{flex-basis:100%}
 
 /* Product frame: built like the app, not a picture of it. */
+.hero-frame{margin:0}
 .frame{background:var(--sheet);border:1px solid var(--rule);border-radius:16px;box-shadow:0 1px 0 rgba(31,26,21,.04),0 24px 48px -28px rgba(31,26,21,.28)}
 .frame-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;padding:18px 22px;border-bottom:1px solid var(--rule)}
-.frame-head h3{font-size:20px;letter-spacing:-.01em}
+.frame-title{font:400 20px/1.3 var(--serif);letter-spacing:-.01em}
 .frame-head .mono{color:var(--ink-soft);white-space:nowrap}
 .tx{list-style:none;margin:0;padding:10px 0}
 .tx li{display:grid;grid-template-columns:52px 1fr;gap:12px;padding:8px 22px;font-size:15px;line-height:1.55;color:var(--ink-soft)}
@@ -117,6 +116,7 @@ p{margin:0}
   .hero .a p b{animation:sweep .5s var(--ease) .65s backwards}
   .hero .cite{animation:land .24s var(--ease) .75s backwards}
 }
+.tx li.cited.replay{animation:cite .5s var(--ease)}
 @keyframes land{from{opacity:0;transform:translateY(6px)}}
 @keyframes cite{from{background-color:transparent}}
 @keyframes sweep{from{background-size:0 .45em}}
@@ -165,7 +165,7 @@ section.block{padding:128px 0}
 .card.flipped .card-in{transform:rotateY(180deg)}
 .face{position:absolute;inset:0;border:1px solid var(--rule);border-radius:14px;background:var(--sheet);display:grid;place-items:center;padding:28px;text-align:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 12px 28px -22px rgba(31,26,21,.4)}
 .face.back{transform:rotateY(180deg);background:var(--paper)}
-.face .k{font:700 12px/1 var(--mono);color:var(--ink-soft);position:absolute;top:18px;left:20px}
+.face .k{font:500 13px/1 var(--sans);color:var(--ink-soft);position:absolute;top:18px;left:20px}
 .face .t{font:400 26px/1.25 var(--serif);letter-spacing:-.01em}
 .face.back .t{font:400 19px/1.5 var(--sans)}
 @media (prefers-reduced-motion:reduce){.card-in{transition:none}}
@@ -196,7 +196,7 @@ section.block{padding:128px 0}
 .quiz .qn{font:400 22px/1.35 var(--serif);margin-bottom:18px}
 .opts{display:grid;gap:10px}
 .opt{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:12px 16px;border:1px solid var(--rule);border-radius:10px;background:var(--sheet);font:400 16px/1.4 var(--sans);color:var(--ink);text-align:left;cursor:pointer;transition:border-color .16s ease,background-color .16s ease}
-.opt .l{font:700 13px/1 var(--mono);color:var(--ink-soft);width:16px}
+.opt .l{font:600 14px/1 var(--sans);color:var(--ink-soft);width:16px}
 @media (hover:hover) and (pointer:fine){.opt:hover:not(:disabled){border-color:var(--rule-strong);background:#FFFDF8}}
 .opt:disabled{cursor:default}
 .opt.right{border-color:#BCD3BD;background:var(--ok-soft)}
@@ -206,6 +206,12 @@ section.block{padding:128px 0}
 .why{margin-top:16px;font-size:16px;color:var(--ink-soft);min-height:1.6em}
 
 /* Stude */
+section.stude{padding-top:0}
+.ask-first{border-top:0}
+.price{background:var(--sheet);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.plan h2{font-size:30px}
+.ico-cur,.ico-fill{stroke:currentColor}
+.ico-fill{fill:currentColor}
 .stude .wrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:72px;align-items:center}
 .stude .head{margin:0}
 .stude ul{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:14px}
@@ -290,7 +296,6 @@ footer .wordmark .w::before{background:#6B5221}
   .card{height:200px}
   .map{display:none}
   .map-list,.map-root{display:block}
-  .wordmark svg{display:none}
   .face .t{font-size:22px}
   .plan{padding:24px}
   .plan .amount b{font-size:52px}
@@ -299,6 +304,13 @@ footer .wordmark .w::before{background:#6B5221}
   .tx li{grid-template-columns:44px 1fr;padding:8px 16px;font-size:14px}
   .frame-head,.ask{padding-left:16px;padding-right:16px}
 }
+@media (max-width:700px){.nav-cta .signin,footer nav a,.close .fine a{display:inline-block;padding:11px 4px}}
+.no-js .tabs{display:none}
+.no-js .panel{border-top:1px solid var(--rule)}
+.no-js .panel:first-of-type{border-top:0}
+.no-js .panel-title{display:flex;align-items:center;gap:8px;font:500 14px/1 var(--sans);color:var(--ink-soft);margin-bottom:16px}
+.no-js .panel-title svg{width:16px;height:16px}
+.no-js .rate{display:none}
 @media (max-width:380px){.nav-cta .signin{display:none}}
 </style>
 </head>
@@ -323,7 +335,7 @@ footer .wordmark .w::before{background:#6B5221}
 
 <header class="nav" id="nav">
   <div class="wrap">
-    <a class="wordmark" href="/" aria-label="Studere, inicio"><span class="w">Studere</span><svg viewBox="0 0 70 12" aria-hidden="true"><path d="M2 7.2Q6.1 6.5 10.3 6.3T18.5 5.6T26.8 5.2T35 5.3T43.3 5.6T51.5 5.5T59.8 5T68 4.4"/></svg></a>
+    <a class="wordmark" href="/" aria-label="Studere, inicio"><span class="w">Studere</span></a>
     <nav class="nav-links" aria-label="Secciones">
       <a href="#materiales">Qué te arma</a>
       <a href="#stude">Stude</a>
@@ -344,20 +356,20 @@ footer .wordmark .w::before{background:#6B5221}
         <h1 id="hero-title">Grabá la clase.<br>Nosotros hacemos <span class="hl-wrap"><span class="hl">los apuntes</span></span>.</h1>
         <p class="lede">Subí el audio, un video, tus apuntes o una foto del pizarrón. Studere arma el resumen, las flashcards, el mapa mental y el quiz, y <strong>Stude te responde citando el minuto de la clase</strong>.</p>
         <div class="hero-actions">
-          <a class="btn btn-ink" href="/sign-up">Probar 7 días gratis <svg class="ico" style="stroke:currentColor"><use href="#i-arrow"/></svg></a>
+          <a class="btn btn-ink" href="/sign-up">Probar 7 días gratis <svg class="ico ico-cur" aria-hidden="true"><use href="#i-arrow"/></svg></a>
           <a class="btn btn-ghost ghostlink" href="#materiales">Ver qué te arma</a>
           <p class="fine">Sin tarjeta. Después, USD 12 por mes y cancelás cuando quieras.</p>
         </div>
       </div>
 
-      <figure class="frame" aria-label="Ejemplo: Stude responde con el minuto de la clase" style="margin:0">
+      <figure class="frame hero-frame" aria-label="Ejemplo: Stude responde con el minuto de la clase">
         <div class="frame-head">
-          <h3>Biología celular</h3>
-          <span class="mono">clase-03.m4a · 52 min</span>
+          <p class="frame-title">Biología celular</p>
+          <span class="mono">clase-03.m4a · 28 min</span>
         </div>
         <ol class="tx" aria-label="Transcripción">
           <li><span class="mono">12:31</span><span>Antes de seguir, repasemos qué hace cada organela.</span></li>
-          <li class="cited"><span class="mono">12:40</span><span>La mitocondria es la que produce la energía de la célula, el ATP, a partir de la glucosa.</span></li>
+          <li class="cited" id="l1240"><span class="mono">12:40</span><span>La mitocondria es la que produce la energía de la célula, el ATP, a partir de la glucosa.</span></li>
           <li><span class="mono">12:58</span><span>Por eso las células musculares tienen tantas mitocondrias.</span></li>
         </ol>
         <div class="ask">
@@ -367,7 +379,7 @@ footer .wordmark .w::before{background:#6B5221}
             <div>
               <p class="who-name">Stude</p>
               <p>De la <b>mitocondria</b>: ahí se produce el ATP a partir de la glucosa. Por eso los músculos tienen tantas.</p>
-              <a class="cite" href="#stude"><svg class="ico" style="stroke:currentColor;fill:currentColor"><use href="#i-play"/></svg>Clase, 12:40</a>
+              <a class="cite" id="heroCite" href="#l1240"><svg class="ico ico-fill"><use href="#i-play"/></svg>Clase, 12:40</a>
             </div>
           </div>
         </div>
@@ -391,7 +403,7 @@ footer .wordmark .w::before{background:#6B5221}
     <div class="wrap">
       <div class="head">
         <h2 id="mat-title">De una clase sale todo esto</h2>
-        <p>Es la misma clase de Biología celular, como la ves en la app. Tocá cada pestaña: las flashcards se dan vuelta y el quiz te corrige.</p>
+        <p>Es la misma clase de Biología celular, como la ves en la app. Dá vuelta la flashcard y respondé el quiz.</p>
       </div>
 
       <div class="frame study">
@@ -423,7 +435,7 @@ footer .wordmark .w::before{background:#6B5221}
           </div>
         </div>
 
-        <div class="panel" role="tabpanel" id="p-cards" aria-labelledby="t-cards" hidden>
+        <div class="panel" role="tabpanel" id="p-cards" aria-labelledby="t-cards">
           <p class="panel-title"><svg class="ico" aria-hidden="true"><use href="#i-cards"/></svg>Flashcards</p>
           <div class="cards">
             <button class="card" id="card" aria-label="Flashcard. Tocá para ver la respuesta" aria-pressed="false">
@@ -442,7 +454,7 @@ footer .wordmark .w::before{background:#6B5221}
           </div>
         </div>
 
-        <div class="panel" role="tabpanel" id="p-map" aria-labelledby="t-map" hidden>
+        <div class="panel" role="tabpanel" id="p-map" aria-labelledby="t-map">
           <p class="panel-title"><svg class="ico" aria-hidden="true"><use href="#i-map"/></svg>Mapa Mental</p>
           <svg class="map" viewBox="0 0 760 300" role="img" aria-label="Mapa mental: Célula conecta con mitocondria, núcleo y membrana">
             <path class="edge" d="M300 150 C 340 150, 340 60, 400 60"/>
@@ -465,7 +477,7 @@ footer .wordmark .w::before{background:#6B5221}
           </ul>
         </div>
 
-        <div class="panel" role="tabpanel" id="p-quiz" aria-labelledby="t-quiz" hidden>
+        <div class="panel" role="tabpanel" id="p-quiz" aria-labelledby="t-quiz">
           <p class="panel-title"><svg class="ico" aria-hidden="true"><use href="#i-quiz"/></svg>Quiz</p>
           <div class="quiz">
             <p class="qn" id="qn">¿Por qué una célula muscular tiene más mitocondrias que otras?</p>
@@ -481,7 +493,7 @@ footer .wordmark .w::before{background:#6B5221}
     </div>
   </section>
 
-  <section class="block stude" id="stude" aria-labelledby="stude-title" style="padding-top:0">
+  <section class="block stude" id="stude" aria-labelledby="stude-title">
     <div class="wrap">
       <div class="head">
         <h2 id="stude-title">Stude te contesta con <span class="hl-wrap"><span class="hl">la fuente</span></span></h2>
@@ -493,16 +505,16 @@ footer .wordmark .w::before{background:#6B5221}
         </ul>
         <p class="note">La cita al minuto aparece en las clases que subiste como audio o video. Con apuntes en texto o fotos, Stude responde igual, sin minuto.</p>
       </div>
-      <figure class="frame" style="margin:0" aria-label="Ejemplo de conversación con Stude">
-        <div class="frame-head"><h3>Stude</h3><span class="mono">Biología celular</span></div>
-        <div class="ask" style="border-top:0">
+      <figure class="frame hero-frame" aria-label="Ejemplo de conversación con Stude">
+        <div class="frame-head"><p class="frame-title">Stude</p><span class="mono">Biología celular</span></div>
+        <div class="ask ask-first">
           <p class="q">No entendí la diferencia entre núcleo y mitocondria.</p>
           <div class="a">
             <span class="who" aria-hidden="true">S</span>
             <div>
               <p class="who-name">Stude</p>
               <p>El <b>núcleo</b> guarda el ADN y decide qué hace la célula. La mitocondria produce la energía para hacerlo. Uno da las órdenes; la otra pone el combustible.</p>
-              <a class="cite" href="#stude"><svg class="ico" style="stroke:currentColor;fill:currentColor"><use href="#i-play"/></svg>Clase, 18:02</a>
+              <span class="cite"><svg class="ico ico-fill"><use href="#i-play"/></svg>Clase, 18:02</span>
             </div>
           </div>
           <p class="q">¿Me hacés dos preguntas para practicar?</p>
@@ -518,10 +530,10 @@ footer .wordmark .w::before{background:#6B5221}
     </div>
   </section>
 
-  <section class="block price" id="precio" aria-labelledby="price-title" style="background:var(--sheet);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)">
+  <section class="block price" id="precio" aria-labelledby="price-title">
     <div class="wrap">
       <div class="frame plan">
-        <h2 id="price-title" style="font-size:30px">Un solo plan</h2>
+        <h2 id="price-title">Un solo plan</h2>
         <p class="amount"><b>USD 12</b><span>por mes</span></p>
         <p class="fine">Los primeros 7 días son gratis y no te pedimos tarjeta.</p>
         <ul>
@@ -556,7 +568,7 @@ footer .wordmark .w::before{background:#6B5221}
       <div class="faq">
         <details><summary>¿Tengo que poner la tarjeta para probar?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>No. Creás la cuenta y tenés 7 días con todo habilitado. Si te sirve, te suscribís desde la app.</p></details>
         <details><summary>¿Qué pasa cuando terminan los 7 días?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Tus clases y todo lo que armaste siguen ahí. Para generar material nuevo y preguntarle a Stude necesitás la suscripción.</p></details>
-        <details><summary>¿Dónde se guardan mis clases?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>En tu navegador, en el dispositivo donde las subiste. Para procesarlas, el audio y el texto se envían a proveedores de IA solo el tiempo necesario. Si borrás los datos del navegador, se borran tus clases.</p></details>
+        <details><summary>¿Dónde se guardan mis clases?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>En tu navegador, en el dispositivo donde las subiste. Para procesarlas, el audio y el texto pasan por los proveedores de IA que figuran en la política de privacidad, que los tratan según sus propias condiciones. Si borrás los datos del navegador, se borran tus clases.</p></details>
         <details><summary>¿Mis clases se usan para entrenar modelos?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Studere no las usa para entrenar modelos de IA. Los proveedores que las procesan y sus condiciones están en la <a href="/privacy">política de privacidad</a>.</p></details>
         <details><summary>¿Sirve para cualquier materia?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Sí, para cualquier clase hablada o escrita: desde Álgebra hasta Historia. Las fórmulas salen mejor si además subís una foto del pizarrón.</p></details>
         <details><summary>¿Cómo cancelo?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Desde "Tu plan" en la app. Seguís teniendo acceso hasta el final del mes que pagaste y no se te vuelve a cobrar.</p></details>
@@ -569,7 +581,7 @@ footer .wordmark .w::before{background:#6B5221}
   <div class="wrap">
     <h2 id="close-title">Tu próxima clase, <span class="hl-wrap"><span class="hl">lista para estudiar</span></span>.</h2>
     <p>Subila esta semana y fijate si te cambia el repaso.</p>
-    <a class="btn" href="/sign-up">Probar 7 días gratis <svg class="ico" style="stroke:currentColor"><use href="#i-arrow"/></svg></a>
+    <a class="btn" href="/sign-up">Probar 7 días gratis <svg class="ico ico-cur" aria-hidden="true"><use href="#i-arrow"/></svg></a>
     <p class="fine">Sin tarjeta. ¿Ya tenés cuenta? <a href="/sign-in">Iniciá sesión</a>.</p>
   </div>
 </section>
@@ -586,6 +598,8 @@ footer .wordmark .w::before{background:#6B5221}
 
 <script>
 (function(){
+  document.documentElement.className='js';
+  ['p-cards','p-map','p-quiz'].forEach(function(id){document.getElementById(id).hidden=true});
   var nav=document.getElementById('nav');
   var onScroll=function(){nav.classList.toggle('scrolled',window.scrollY>8)};
   addEventListener('scroll',onScroll,{passive:true});onScroll();
@@ -604,10 +618,13 @@ footer .wordmark .w::before{background:#6B5221}
       else if(d){select(tabs[(i+d+tabs.length)%tabs.length],1);e.preventDefault()}});
   });
 
+  var hc=document.getElementById('heroCite'),hl=document.getElementById('l1240');
+  hc.addEventListener('click',function(e){e.preventDefault();hl.classList.remove('replay');void hl.offsetWidth;hl.classList.add('replay')});
+
   // Flashcard
   var card=document.getElementById('card'),rate=document.getElementById('rate'),hint=document.getElementById('cardHint');
   card.addEventListener('click',function(){var f=card.classList.toggle('flipped');card.setAttribute('aria-pressed',f);rate.hidden=!f;
-    hint.textContent=f?'¿Cómo te fue? De nuevo vuelve en un rato; Fácil, en unos días.':'Tocá la tarjeta para ver la respuesta. Según cómo te fue, vuelve antes o después.'});
+    hint.textContent=f?'¿Cómo te fue? De nuevo vuelve en un rato; Fácil, en una semana.':'Tocá la tarjeta para ver la respuesta. Según cómo te fue, vuelve antes o después.'});
   rate.addEventListener('click',function(e){if(e.target.tagName!=='BUTTON')return;card.classList.remove('flipped');card.setAttribute('aria-pressed','false');rate.hidden=true;
     hint.textContent='Anotado: "'+e.target.textContent+'". En la app sigue la tarjeta 2 de 12.'});
 
@@ -616,7 +633,7 @@ footer .wordmark .w::before{background:#6B5221}
   opts.forEach(function(o){o.addEventListener('click',function(){
     opts.forEach(function(x){x.disabled=true;if(x.dataset.ok==='1'){x.classList.add('right');x.querySelector('.tag').textContent='Correcta'}});
     if(o.dataset.ok!=='1'){o.classList.add('wrong');o.querySelector('.tag').textContent='Tu respuesta'}
-    why.textContent=(o.dataset.ok==='1'?'Bien. ':'Casi. ')+'Más trabajo muscular pide más ATP, y el ATP sale de la mitocondria (clase, 12:58).';
+    why.textContent=(o.dataset.ok==='1'?'Bien. ':'No. La correcta es la B: ')+'más trabajo muscular pide más ATP, y el ATP sale de la mitocondria (clase, 12:58).';
   })});
 })();
 </script>

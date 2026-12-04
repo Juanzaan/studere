@@ -28,7 +28,7 @@
 - **Framework:** Next.js 16 (App Router; `proxy.ts` replaces `middleware.ts`)
 - **Language:** TypeScript 5.5.4 (strict mode)
 - **UI:** React 19, Tailwind CSS 4 (design tokens live in `app/globals.css` under `@theme inline`)
-- **Animations:** Motion 14 (`motion`, vanilla `animate`/`stagger` through `src/shared/hooks/useAnimations.ts`); GSAP only in the static landing
+- **Animations:** Motion 14 (`motion`, vanilla `animate`/`stagger` through `src/shared/hooks/useAnimations.ts`); the static landing (`public/landing.html`) uses only CSS transitions and ~2 KB of plain JS
 - **Visualizations:** SVG mind map (no library), Recharts 3.8 (analytics, Stude charts), KaTeX
 - **Testing:** Vitest (399 tests, 21 suites), Playwright (9 E2E specs)
 
