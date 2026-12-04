@@ -62,7 +62,7 @@ export const INTEGRATION_DEFINITIONS: IntegrationDefinition[] = [
   {
     id: "slack-discord",
     name: "Slack / Discord",
-    description: "Comparte AI notes, tareas y resúmenes con tus grupos de estudio.",
+    description: "Comparte apuntes, tareas y resúmenes con tus grupos de estudio.",
     category: "messaging",
     auth: "oauth",
   },

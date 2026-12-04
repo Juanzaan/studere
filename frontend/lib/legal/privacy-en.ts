@@ -4,7 +4,7 @@ export const privacyEn: LegalDoc = {
   lang: "en",
   title: "Privacy Policy",
   updatedLabel: "Last updated",
-  updated: "2026-08-14",
+  updated: "2026-12-04",
   intro:
     "This policy explains what data is processed when you use Studere, where it is stored, who it is shared with and what rights you have. It is governed by Uruguay's Law N.º 18.331 on Personal Data Protection, its implementing Decree 414/009 and complementary rules.",
   sections: [
@@ -26,7 +26,8 @@ export const privacyEn: LegalDoc = {
         "Payment data: processed exclusively by the payment processor; we neither receive nor store card data.",
       ],
       afterList: [
-        "We do not use third-party analytics, tracking pixels, or sell or share personal data for advertising purposes.",
+        "We do not use third-party analytics, tracking pixels, or sell or share personal data for advertising purposes. Studere does not use the User's content to train AI models.",
+        "Technical logs: the server keeps error logs without class content, only as long as needed to operate and protect the Service.",
       ],
     },
     {
@@ -44,7 +45,7 @@ export const privacyEn: LegalDoc = {
       paragraphs: ["We use the following processors:"],
       list: [
         "Clerk (authentication and account data).",
-        "OpenAI-compatible AI providers (content generation and, optionally, audio transcription).",
+        "[AI provider, to be confirmed] (content generation) and [transcription provider, to be confirmed] (audio transcription). We only work with providers that commit by contract not to use the content to train their models.",
         "Upstash (daily usage counters per account and per IP address, with no class content).",
         "[Name of the payment processor, to be confirmed] (subscription billing).",
       ],
@@ -76,7 +77,8 @@ export const privacyEn: LegalDoc = {
       id: "transfers",
       heading: "8. International transfers",
       paragraphs: [
-        "Processors may operate outside Uruguay (for example, Clerk and the AI providers). Uruguay holds an adequacy decision from the European Union, and these processors provide equivalent contractual and technical safeguards for data transfers.",
+        "Processors may operate outside Uruguay (for example, Clerk and the AI providers). Where the destination country does not have an adequate level of protection recognised by the URCDP, the transfer relies on contractual clauses with the processor, under article 23 of Law N.º 18.331.",
+        "If you live in the European Union, the General Data Protection Regulation also grants you the rights to data portability and to restriction of processing, which you can exercise through the same channel.",
       ],
     },
     {
@@ -104,7 +106,7 @@ export const privacyEn: LegalDoc = {
       id: "contact",
       heading: "12. Contact",
       paragraphs: [
-        "Privacy questions: [contact email]. Complaints: URCDP, urcdp.gub.uy.",
+        "Privacy questions: [contact email]. Complaints: URCDP, urcdp.gub.uy. Database registered with the URCDP Personal Data Registry under number [to be completed].",
       ],
     },
   ],

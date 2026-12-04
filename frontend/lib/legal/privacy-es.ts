@@ -4,7 +4,7 @@ export const privacyEs: LegalDoc = {
   lang: "es",
   title: "Política de Privacidad",
   updatedLabel: "Última actualización",
-  updated: "2026-08-14",
+  updated: "2026-12-04",
   intro:
     "Esta Política explica qué datos se tratan al usar Studere, dónde se guardan, con quién se comparten y qué derechos tenés. Se rige por la Ley N.º 18.331 de Protección de Datos Personales de Uruguay, su Decreto Reglamentario 414/009 y las normas complementarias.",
   sections: [
@@ -26,7 +26,8 @@ export const privacyEs: LegalDoc = {
         "Datos de pago: se procesan exclusivamente a través del procesador de pagos; no recibimos ni almacenamos datos de tarjetas.",
       ],
       afterList: [
-        "No utilizamos analytics de terceros, ni píxeles de seguimiento, ni vendemos ni compartimos datos personales con fines publicitarios.",
+        "No utilizamos analytics de terceros, ni píxeles de seguimiento, ni vendemos ni compartimos datos personales con fines publicitarios. Studere no usa el contenido del Usuario para entrenar modelos de IA.",
+        "Registros técnicos: el servidor guarda registros de errores sin contenido de las clases, solo el tiempo necesario para operar y proteger el Servicio.",
       ],
     },
     {
@@ -44,7 +45,7 @@ export const privacyEs: LegalDoc = {
       paragraphs: ["Utilizamos los siguientes encargados:"],
       list: [
         "Clerk (autenticación y datos de cuenta).",
-        "Proveedores de IA compatibles con la API de OpenAI (generación de contenido y, opcionalmente, transcripción de audio).",
+        "[Proveedor de IA, a definir] (generación de contenido) y [proveedor de transcripción, a definir] (transcripción de audio). Solo trabajamos con proveedores que se comprometen por contrato a no usar el contenido para entrenar sus modelos.",
         "Upstash (contadores de uso diario por cuenta y por dirección IP, sin contenido de las clases).",
         "[Nombre del procesador de pagos, a definir] (facturación de suscripciones).",
       ],
@@ -76,7 +77,8 @@ export const privacyEs: LegalDoc = {
       id: "transfers",
       heading: "8. Transferencias internacionales",
       paragraphs: [
-        "Los encargados del tratamiento pueden operar fuera de Uruguay (por ejemplo, Clerk y los proveedores de IA). Uruguay cuenta con reconocimiento de nivel adecuado de protección de datos por parte de la Unión Europea, y estos encargados ofrecen garantías contractuales y técnicas equivalentes para la transferencia de datos.",
+        "Los encargados del tratamiento pueden operar fuera de Uruguay (por ejemplo, Clerk y los proveedores de IA). Cuando el país de destino no tiene un nivel adecuado de protección reconocido por la URCDP, la transferencia se ampara en cláusulas contractuales con el encargado, conforme al artículo 23 de la Ley N.º 18.331.",
+        "Si residís en la Unión Europea, el Reglamento General de Protección de Datos te reconoce además los derechos de portabilidad y de limitación del tratamiento, que podés ejercer por el mismo medio.",
       ],
     },
     {
@@ -104,7 +106,7 @@ export const privacyEs: LegalDoc = {
       id: "contact",
       heading: "12. Contacto",
       paragraphs: [
-        "Consultas sobre privacidad: [email de contacto]. Reclamos: URCDP, urcdp.gub.uy.",
+        "Consultas sobre privacidad: [email de contacto]. Reclamos: URCDP, urcdp.gub.uy. Base de datos inscripta en el Registro de Bases de Datos Personales de la URCDP con el número [a completar].",
       ],
     },
   ],

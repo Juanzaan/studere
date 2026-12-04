@@ -4,7 +4,7 @@ export const termsEs: LegalDoc = {
   lang: "es",
   title: "Términos de Servicio",
   updatedLabel: "Última actualización",
-  updated: "2026-08-14",
+  updated: "2026-12-04",
   intro:
     "Estos Términos de Servicio regulan el uso de Studere. Al crear una cuenta o usar el servicio aceptás estos Términos. Si no estás de acuerdo, no uses la aplicación.",
   sections: [
@@ -49,7 +49,9 @@ export const termsEs: LegalDoc = {
       paragraphs: [
         "El Servicio se ofrece con un plan de prueba gratuito y planes de suscripción de pago. El costo de la suscripción cubre, entre otros, el procesamiento de inteligencia artificial necesario para el funcionamiento del Servicio.",
         "Antes de contratar, el Usuario verá el precio total del plan, la periodicidad de la facturación y las condiciones de renovación. La contratación implica la aceptación de ese precio y de la renovación automática del plan, salvo cancelación previa por parte del Usuario.",
-        "La cancelación puede realizarse en cualquier momento desde la cuenta del Usuario o contactando a [email de contacto]. La cancelación no genera reembolso del período ya facturado, salvo que la ley aplicable (incluida la Ley N.º 17.250 de Relaciones de Consumo de Uruguay y sus modificativas) establezca lo contrario.",
+        "Derecho de retracto: como la contratación es a distancia, el Usuario puede dejarla sin efecto dentro de los cinco (5) días hábiles siguientes a la contratación, sin costo ni penalidad, conforme al artículo 16 de la Ley N.º 17.250. En ese caso se le reintegra todo lo pagado.",
+        "Si el Usuario reside fuera de Uruguay, además de estos Términos lo amparan las normas de protección al consumidor de su país que no pueden dejarse sin efecto por contrato (por ejemplo, el derecho de arrepentimiento de diez días corridos en Argentina o de catorce días en la Unión Europea). Cuando dos plazos se superpongan, se aplica el más favorable al Usuario.",
+        "La cancelación puede realizarse en cualquier momento desde la cuenta del Usuario o contactando a [email de contacto], por el mismo medio por el que se contrató y sin pasos adicionales. Fuera de los plazos de retracto o arrepentimiento, la cancelación detiene la renovación y no genera reembolso del período ya facturado, salvo que la ley aplicable establezca lo contrario.",
         "Los pagos se procesan a través de un procesador de pagos de terceros ([nombre del procesador, a definir]). Studere no almacena datos de tarjetas de crédito o débito.",
       ],
     },
@@ -106,7 +108,7 @@ export const termsEs: LegalDoc = {
       paragraphs: [
         "Toda controversia que surja de estos Términos se intentará resolver primero mediante negociación directa durante treinta (30) días corridos, y luego, si no se resuelve, mediante mediación.",
         "Las partes pueden someter la controversia a arbitraje voluntario si así lo acuerdan por escrito. Nada en esta cláusula impide al Usuario reclamar ante la justicia ordinaria, ante las autoridades de defensa del consumidor o ante la Unidad Reguladora y de Control de Datos Personales (URCDP), cuando la ley así lo permita.",
-        "Estos Términos se rigen por la legislación de la República Oriental del Uruguay. Para los asuntos no consumidores que no se sometan a arbitraje o mediación, las partes se someten a los tribunales de la ciudad de [ciudad], Uruguay.",
+        "Estos Términos se rigen por la legislación de la República Oriental del Uruguay, sin perjuicio de las normas imperativas de protección al consumidor del país de residencia del Usuario, que se aplican cuando son más favorables. El Usuario consumidor puede reclamar ante los tribunales o autoridades de su domicilio cuando su ley así lo disponga. Para los asuntos no consumidores que no se sometan a arbitraje o mediación, las partes se someten a los tribunales de la ciudad de [ciudad], Uruguay.",
       ],
     },
     {

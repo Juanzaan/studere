@@ -1,27 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
 import { Calendar, Chrome, Cloud, MessageSquareShare, Workflow, type LucideIcon } from "lucide-react";
 import { usePageEntrance } from "@/src/shared/hooks/useAnimations";
-import {
-  INTEGRATION_DEFINITIONS,
-  INTEGRATIONS_UPDATED_EVENT,
-  connectIntegration,
-  disconnectIntegration,
-  getConnectedIntegrations,
-  type IntegrationCategory,
-} from "@/lib/integrations";
+import { INTEGRATION_DEFINITIONS, type IntegrationCategory } from "@/lib/integrations";
 import { PageHeader } from "@/src/shared/components/PageHeader";
 
 /**
- * Integrations page — registry-driven catalogue of third-party integrations.
- *
- * Cards reflect the real persisted connection state (Conectada/Desconectada)
- * via {@link INTEGRATION_DEFINITIONS} and localStorage. OAuth flows are
- * wired-up placeholders: builtin integrations connect locally, while oauth
- * ones require owner-provided credentials (see lib/integrations.ts).
- *
- * Stagger animations with scale+fade+ease-smooth.
+ * Integrations page: the catalogue of planned integrations from
+ * {@link INTEGRATION_DEFINITIONS}. None is built yet, so every card reads
+ * "Próximamente" and none offers a connect action.
  */
 
 const CATEGORY_ICONS: Record<IntegrationCategory, LucideIcon> = {
@@ -34,83 +22,32 @@ const CATEGORY_ICONS: Record<IntegrationCategory, LucideIcon> = {
 
 export function IntegrationsPage() {
   const rootRef = useRef<HTMLDivElement>(null);
-  const [connected, setConnected] = useState<string[]>(() => getConnectedIntegrations());
-  const [connecting, setConnecting] = useState<string | null>(null);
-
   usePageEntrance(rootRef);
 
-  useEffect(() => {
-    const refresh = () => setConnected(getConnectedIntegrations());
-    window.addEventListener(INTEGRATIONS_UPDATED_EVENT, refresh);
-    return () => window.removeEventListener(INTEGRATIONS_UPDATED_EVENT, refresh);
-  }, []);
-
-  function handleConnect(id: string) {
-    setConnecting(id);
-    setTimeout(() => {
-      connectIntegration(id);
-      setConnecting(null);
-    }, 900);
-  }
-
-  function handleDisconnect(id: string) {
-    disconnectIntegration(id);
-  }
-
-  const anyConnected = connected.length > 0;
-
+  // None of these is built yet. Each card says so plainly: no connect button
+  // and no "connected" state that would claim a link that does not exist.
   return (
     <div ref={rootRef} className="space-y-4">
-        <PageHeader
-          title="Integraciones"
-          description="Tu estudio no es un silo: conecta Studere con calendario, archivos, automatizaciones y canales compartidos."
-        />
-        {!anyConnected && (
-          <div data-enter="content" className="rounded-card border border-c-amber-border bg-c-amber-soft px-4 py-3 text-[12px] text-c-amber">
-            Las integraciones reales están en desarrollo. Podés conectar las integraciones locales y el resto
-            estará disponible próximamente.
-          </div>
-        )}
+      <PageHeader
+        title="Integraciones"
+        description="Estamos construyendo conexiones con calendario, archivos, automatizaciones y canales compartidos. Ninguna está disponible todavía."
+      />
 
       <div data-enter="content" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {INTEGRATION_DEFINITIONS.map((integration) => {
           const Icon = CATEGORY_ICONS[integration.category];
-          const isConnected = connected.includes(integration.id);
-          const isConnecting = connecting === integration.id;
-
           return (
-            <div key={integration.id} className="flex flex-col rounded-panel border border-c-border bg-c-surface p-4 card-interactive [&>p:last-of-type]:mb-4">
+            <div key={integration.id} className="flex flex-col rounded-panel border border-c-border bg-c-surface p-4">
               <div className="flex items-center justify-between">
-                <div className="flex h-10 w-10 items-center justify-center rounded-btn border border-c-blue-border bg-c-blue-soft text-c-blue">
+                <div className="flex h-10 w-10 items-center justify-center rounded-btn border border-c-border bg-c-surface-2 text-c-muted">
                   <Icon className="h-[18px] w-[18px]" />
                 </div>
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold ${
-                    isConnected ? "bg-c-green-soft text-c-green" : "bg-c-surface-2 text-c-muted"
-                  }`}
-                >
-                  <span className={`h-1.5 w-1.5 rounded-full opacity-70 ${isConnected ? "bg-c-green" : "bg-c-muted"}`} />
-                  {isConnected ? "Conectada" : "Desconectada"}
+                <span className="inline-flex items-center rounded-full bg-c-surface-2 px-2.5 py-1 text-[10px] font-semibold text-c-muted">
+                  Próximamente
                 </span>
               </div>
               <h2 className="mt-3 text-[13px] font-semibold text-c-text">{integration.name}</h2>
               <p className="mt-1 text-[12px] leading-relaxed text-c-muted">{integration.description}</p>
-              {integration.auth === "oauth" && (
-                <p className="mt-1 text-[10px] leading-relaxed text-c-muted">
-                  Requiere credenciales del proveedor (disponible próximamente).
-                </p>
-              )}
-              <button
-                onClick={() => (isConnected ? handleDisconnect(integration.id) : handleConnect(integration.id))}
-                disabled={isConnecting}
-                className={`mt-auto inline-flex h-9 w-full items-center justify-center rounded-btn border px-4 text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-ring disabled:cursor-not-allowed disabled:opacity-50 ${
-                  isConnected
-                    ? "border-c-border bg-c-surface-2 text-c-muted hover:bg-c-red-soft hover:text-c-red"
-                    : "border-c-blue-border bg-c-blue-soft text-c-blue hover:bg-c-blue"
-                }`}
-              >
-                {isConnecting ? "Conectando..." : isConnected ? "Desconectar" : "Conectar"}
-              </button>
             </div>
           );
         })}

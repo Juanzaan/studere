@@ -178,7 +178,7 @@ export function AudioRecorderWidget() {
              role={state === "recording" ? "timer" : undefined}
              aria-label={state === "recording" ? `Tiempo de grabación: ${formatTime(elapsed)}` : undefined}
           >
-            {state === "idle" && "Captúrá audio desde tu micrófono. Ideal para clases en vivo y notas de estudio."}
+            {state === "idle" && "Grabá desde el micrófono. Antes de grabar una clase, pedile permiso al docente: su voz y la de tus compañeros son datos personales."}
             {state === "recording" && formatTime(elapsed)}
             {state === "error" && errorMsg}
           </p>

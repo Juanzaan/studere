@@ -92,24 +92,11 @@ export function UpcomingPage() {
       <div className="rounded-panel border border-c-border bg-c-surface p-4">
         <h2 className="text-[13px] font-semibold text-c-text">Calendario</h2>
         <p className="mt-1 text-[12px] leading-relaxed text-c-muted">
-          Todavía no se sincroniza con Google Calendar ni Outlook. Podés ver el estado en Integraciones.
+          La sincronización con calendarios todavía no está disponible.{" "}
+          <Link href="/integrations" className="text-c-text underline underline-offset-2 hover:text-c-blue">
+            Ver qué viene
+          </Link>
         </p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Link
-            href="/integrations"
-            aria-label="Conectar Google Calendar"
-            className="rounded-btn border border-c-border px-3 py-1.5 text-[12px] text-c-text transition-colors hover:bg-c-surface-2"
-          >
-            Google Calendar
-          </Link>
-          <Link
-            href="/integrations"
-            aria-label="Conectar Microsoft Outlook"
-            className="rounded-btn border border-c-border px-3 py-1.5 text-[12px] text-c-text transition-colors hover:bg-c-surface-2"
-          >
-            Outlook
-          </Link>
-        </div>
       </div>
       )}
     </div>

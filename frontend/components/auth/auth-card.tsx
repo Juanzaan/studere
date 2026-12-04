@@ -401,10 +401,10 @@ export function AuthCard({ initialMode }: { initialMode: Mode }) {
               Continuar con Google
             </SubmitButton>
           </div>
-          {/* No /legal route exists yet, so this stays plain text rather than
-              shipping a link that 404s behind auth.protect(). */}
           <p className={styles.hint}>
-            Al crear la cuenta aceptás los términos y la política de privacidad.
+            Al crear la cuenta aceptás los{" "}
+            <a href="/terms" target="_blank" rel="noopener">Términos de Servicio</a> y la{" "}
+            <a href="/privacy" target="_blank" rel="noopener">Política de Privacidad</a>.
           </p>
         </Panel>
 

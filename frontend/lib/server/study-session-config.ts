@@ -191,20 +191,20 @@ export function normalizeOutput(data: any): any {
       const termWords = term.split(/\s+/).filter(Boolean);
 
       if (termWords.length < 2) {
-        console.warn(`[Normalizer] Rejected concept: term too short (< 2 words): "${term}"`);
+        console.warn(`[Normalizer] Rejected concept: term too short (< 2 words)`);
         continue;
       }
       if (description.split(/\s+/).filter(Boolean).length < 15) {
-        console.warn(`[Normalizer] Rejected concept: description too short (< 15 words): "${term}"`);
+        console.warn(`[Normalizer] Rejected concept: description too short (< 15 words)`);
         continue;
       }
       if (isSentenceFragment(description)) {
-        console.warn(`[Normalizer] Rejected concept: description appears to be a fragment: "${term}"`);
+        console.warn(`[Normalizer] Rejected concept: description appears to be a fragment`);
         continue;
       }
       const lowerTerm = term.toLowerCase();
       if (seenTerms.has(lowerTerm)) {
-        console.warn(`[Normalizer] Rejected concept: duplicate term: "${term}"`);
+        console.warn(`[Normalizer] Rejected concept: duplicate term`);
         continue;
       }
       seenTerms.add(lowerTerm);
@@ -221,7 +221,7 @@ export function normalizeOutput(data: any): any {
       const answer = (f.answer || "").trim();
       const isDuplicate = deduped.some((d) => wordOverlap(d.question, question) > 0.7);
       if (isDuplicate) {
-        console.warn(`[Normalizer] Rejected flashcard: duplicate front (>70% overlap): "${question.slice(0, 60)}..."`);
+        console.warn(`[Normalizer] Rejected flashcard: duplicate front (>70% overlap)`);
         continue;
       }
       deduped.push({
@@ -243,15 +243,15 @@ export function normalizeOutput(data: any): any {
       const explanation = (q.explanation || "").trim();
 
       if (options.length < 3) {
-        console.warn(`[Normalizer] Rejected quiz question: fewer than 3 options: "${question.slice(0, 60)}..."`);
+        console.warn(`[Normalizer] Rejected quiz question: fewer than 3 options`);
         continue;
       }
       if (correct < 0 || correct >= options.length) {
-        console.warn(`[Normalizer] Rejected quiz question: correct index out of bounds (${correct}/${options.length}): "${question.slice(0, 60)}..."`);
+        console.warn(`[Normalizer] Rejected quiz question: correct index out of bounds (${correct}/${options.length})`);
         continue;
       }
       if (explanation.split(/\s+/).filter(Boolean).length < 20) {
-        console.warn(`[Normalizer] Rejected quiz question: explanation too short (< 20 words): "${question.slice(0, 60)}..."`);
+        console.warn(`[Normalizer] Rejected quiz question: explanation too short (< 20 words)`);
         continue;
       }
       validated.push({ question, options, correct, explanation });
@@ -269,7 +269,7 @@ export function normalizeOutput(data: any): any {
         continue;
       }
       if (title.split(/\s+/).filter(Boolean).length < 5) {
-        console.warn(`[Normalizer] Rejected action item: title too short (< 5 words): "${title}"`);
+        console.warn(`[Normalizer] Rejected action item: title too short (< 5 words)`);
         continue;
       }
       valid.push(item);

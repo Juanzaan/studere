@@ -31,7 +31,7 @@ type ComposerMode = "upload" | "record" | "online" | "url" | "screen";
 const MODE_COPY: Record<ComposerMode, { label: string; hint: string; icon: typeof Upload; templateId: StudySession["templateId"] }> = {
   upload: {
     label: "Subir y transcribir",
-    hint: "Subí audio, video o texto y generá tu workspace de estudio.",
+    hint: "Subí audio, video o texto. Si es la grabación de una clase, usala solo si tenés permiso del docente.",
     icon: Upload,
     templateId: "class-summary",
   },

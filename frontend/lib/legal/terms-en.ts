@@ -4,7 +4,7 @@ export const termsEn: LegalDoc = {
   lang: "en",
   title: "Terms of Service",
   updatedLabel: "Last updated",
-  updated: "2026-08-14",
+  updated: "2026-12-04",
   intro:
     "These Terms of Service govern your use of Studere. By creating an account or using the Service you agree to these Terms. If you do not agree, do not use the application.",
   sections: [
@@ -49,7 +49,9 @@ export const termsEn: LegalDoc = {
       paragraphs: [
         "The Service offers a free trial plan and paid subscription plans. The subscription fee covers, among other things, the artificial intelligence processing required to operate the Service.",
         "Before subscribing, the User will see the total price of the plan, the billing period and the renewal conditions. Subscribing implies acceptance of that price and of automatic renewal, unless cancelled in advance by the User.",
-        "Cancellation can be done at any time from the User's account or by contacting [contact email]. Cancellation does not generate a refund for the already-invoiced period, except where applicable law (including Uruguay's Ley N.º 17.250 on consumer relations and its amendments) provides otherwise.",
+        "Right of withdrawal: because the contract is made at a distance, the User may withdraw from it within five (5) business days of subscribing, at no cost or penalty, under article 16 of Uruguay's Law N.º 17.250. In that case everything paid is refunded.",
+        "If the User lives outside Uruguay, the mandatory consumer protection rules of their country also apply in addition to these Terms (for example, the ten-calendar-day right of withdrawal in Argentina or the fourteen-day right in the European Union). Where two periods overlap, the one more favourable to the User applies.",
+        "Cancellation can be done at any time from the User's account or by contacting [contact email], through the same channel used to subscribe and with no extra steps. Outside the withdrawal periods, cancellation stops renewal and does not generate a refund for the already-invoiced period, except where applicable law provides otherwise.",
         "Payments are processed through a third-party payment processor ([name of the processor, to be confirmed]). Studere does not store credit or debit card data.",
       ],
     },
@@ -106,7 +108,7 @@ export const termsEn: LegalDoc = {
       paragraphs: [
         "Any dispute arising from these Terms shall first be pursued through direct negotiation for thirty (30) calendar days and, if unresolved, through mediation.",
         "The parties may voluntarily submit the dispute to arbitration if they agree in writing. Nothing in this clause prevents the User from claiming before ordinary courts, consumer protection authorities or the Uruguayan data protection authority (URCDP), where the law allows it.",
-        "These Terms are governed by the laws of the Oriental Republic of Uruguay. For non-consumer matters not submitted to arbitration or mediation, the parties submit to the courts of [city], Uruguay.",
+        "These Terms are governed by the laws of the Oriental Republic of Uruguay, without prejudice to the mandatory consumer protection rules of the User's country of residence, which apply where they are more favourable. A consumer User may bring claims before the courts or authorities of their domicile where their law so provides. For non-consumer matters not submitted to arbitration or mediation, the parties submit to the courts of [city], Uruguay.",
       ],
     },
     {

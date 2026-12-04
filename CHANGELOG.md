@@ -4,6 +4,15 @@ All notable changes to the Studere project will be documented in this file.
 
 ## [Unreleased]
 
+### Legal
+- Landing: removed the invented testimonials and usage numbers (hours transcribed, flashcards generated, "99% precisión") and the "78% de la clase" demo line; the stats strip now states facts about the product. The price reads "USD 12" (a bare "$" means pesos in Uruguay and Argentina) and the "no training" promise is about Studere itself, with a link to the privacy policy.
+- Landing: fonts and GSAP are served from the site (`public/fonts`, `public/vendor`) instead of Google Fonts and jsDelivr, so a visit sends no request to a third party.
+- Integrations are all marked "Próximamente" with no connect button; the old button marked an integration "Conectada" without connecting anything. Próximos no longer offers calendar buttons.
+- Sign-up links the Terms and Privacy Policy it asks the user to accept.
+- Recording and upload tell the user to ask the teacher's permission before recording a class.
+- Server logs no longer include fragments of class content.
+- Terms: right of withdrawal of five business days (Ley 17.250, art. 16), the buyer's own mandatory consumer rules (e.g. Argentina, EU) when more favourable, cancellation through the same channel, and consumers may claim at their domicile. Privacy: names the AI providers as still to be defined and requires a no-training contract, transfers rely on contractual clauses (Ley 18.331, art. 23), GDPR rights for EU residents, technical logs without content, URCDP registration number to be completed.
+
 ### Changed
 - **Interface polish pass** (break-ui, motion review, taste-skill, impeccable and design-engineering audits):
   - Library table keeps the star column on screen with long titles (fixed layout, truncation with the full title on hover); dashboard stats and quick actions fit at 320px. `/dev/seed?data=worst|empty|one|huge` loads stress fixtures (dev only).

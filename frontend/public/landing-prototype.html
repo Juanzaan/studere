@@ -10,9 +10,9 @@
 <meta property="og:description" content="Subí audio, video o apuntes. Salí con un kit de estudio listo. Trial de 7 días." />
 <meta property="og:type" content="website" />
 <meta name="twitter:card" content="summary_large_image" />
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500;1,9..144,600&family=Public+Sans:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="preload" href="/fonts/PublicSans-normal-latin-1.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/Fraunces-normal-latin-3.woff2" as="font" type="font/woff2" crossorigin>
+<link href="/fonts/fonts.css" rel="stylesheet">
 <style>
   :root{
     --bg:#1A1714; --bg-2:#241F1A; --card:#2C261F; --card-lift:#352E26;
@@ -959,7 +959,7 @@
         <a href="/sign-up" class="btn btn-primary">Empezar trial de 7 días →</a>
         <a href="#demo" class="btn btn-ghost">Ver cómo funciona</a>
       </div>
-      <div class="proof">120+ HRS TRANSCRITAS · 5.000+ FLASHCARDS · 99% PRECISIÓN</div>
+      <div class="proof">AUDIO · VIDEO · APUNTES · FOTO DEL PIZARRÓN</div>
     </div>
     <div class="hero-stage" id="heroStage">
       <div class="hs-tilt" id="heroTilt">
@@ -1141,7 +1141,7 @@
         <div class="quiz-opt" data-correct="0"><span class="quiz-dot"><span class="quiz-mark"></span></span><span class="quiz-label">Núcleo</span></div>
         <div class="quiz-opt" data-correct="1"><span class="quiz-dot"><span class="quiz-mark"></span></span><span class="quiz-label">Mitocondria</span></div>
         <div class="quiz-opt" data-correct="0"><span class="quiz-dot"><span class="quiz-mark"></span></span><span class="quiz-label">Ribosoma</span></div>
-        <div class="quiz-hint" id="quizHint">78% DE LA CLASE ACERTÓ ESTA PREGUNTA</div>
+        <div class="quiz-hint" id="quizHint">PREGUNTA DE REPASO · 1 DE 5</div>
       </div>
 
       <div class="panel" data-panel="chat">
@@ -1227,18 +1227,12 @@
 </div>
 
 <section class="stats-strip" id="statsStrip">
-  <div class="stat-p"><span class="n" data-count="120" data-suffix="+">0</span><span class="l">HORAS TRANSCRITAS</span></div>
-  <div class="stat-p"><span class="n" data-count="5000" data-suffix="+" data-format="dot">0</span><span class="l">FLASHCARDS GENERADAS</span></div>
-  <div class="stat-p"><span class="n" data-count="99" data-suffix="%">0</span><span class="l">PRECISIÓN</span></div>
   <div class="stat-p"><span class="n" data-count="5" data-pad="2">0</span><span class="l">HERRAMIENTAS EN UNA</span></div>
+  <div class="stat-p"><span class="n" data-count="4" data-pad="2">0</span><span class="l">FORMAS DE CARGAR LA CLASE</span></div>
+  <div class="stat-p"><span class="n" data-count="1" data-pad="2">0</span><span class="l">PLAN, TODO INCLUIDO</span></div>
+  <div class="stat-p"><span class="n" data-count="0" data-pad="2">0</span><span class="l">RASTREADORES DE TERCEROS</span></div>
 </section>
 
-<div class="wrap">
-  <div class="notes">
-    <div class="note"><p>"Studere me salvó el final. Cargué la grabación y en 5 minutos tenía flashcards y resumen."</p><div class="note-by">— Lucía M., Medicina</div></div>
-    <div class="note"><p>"El mapa mental conectó temas que ni sabía que estaban relacionados. Una masa."</p><div class="note-by">— Tomás G., Ing. en Sistemas</div></div>
-  </div>
-</div>
 
 
 <div class="wrap" id="planes">
@@ -1251,7 +1245,7 @@
       <div class="washi" aria-hidden="true"></div>
       <div class="price-tag">PRO</div>
       <h3 class="price-name">Studere</h3>
-      <div class="price-amt"><span class="price-num">$12</span><span class="price-per">/ mes</span></div>
+      <div class="price-amt"><span class="price-num">USD 12</span><span class="price-per">/ mes</span></div>
       <p class="price-lead">Trial de 7 días. Después, un solo plan con todo lo que necesitás para estudiar de verdad.</p>
       <ul class="price-list">
         <li>Audio, video, apuntes o foto del pizarrón</li>
@@ -1261,7 +1255,7 @@
         <li>Grabaciones y material generoso por clase</li>
       </ul>
       <a href="/sign-up" class="btn btn-primary price-cta">Empezar trial de 7 días →</a>
-      <p class="price-fine">Cancelás cuando quieras. Sin letra chica rara.</p>
+      <p class="price-fine">Precio en dólares estadounidenses. Cancelás cuando quieras.</p>
     </div>
     <div class="price-side">
       <div class="price-note-card">
@@ -1270,7 +1264,7 @@
       </div>
       <div class="price-note-card">
         <strong>Tu material es tuyo</strong>
-        <p>No usamos tus clases para entrenar modelos públicos. Se procesan para armarte el kit y listo.</p>
+        <p>Studere no usa tus clases para entrenar modelos. Se procesan para armarte el kit y listo.</p>
       </div>
     </div>
   </div>
@@ -1292,7 +1286,7 @@
     </div>
     <div class="faq-item">
       <button class="faq-q" type="button" aria-expanded="false"><span class="faq-num">03</span><span class="label">¿Mis clases se usan para entrenar modelos?</span><span class="chev">+</span></button>
-      <div class="faq-a">No. Tu material es tuyo. Lo procesamos para generarte el kit de estudio; no lo usamos para entrenar modelos públicos.</div>
+      <div class="faq-a">No. Tu material es tuyo. Lo procesamos para generarte el kit de estudio y no lo usamos para entrenar modelos. Los detalles están en la <a href="/privacy">política de privacidad</a>.</div>
     </div>
     <div class="faq-item">
       <button class="faq-q" type="button" aria-expanded="false"><span class="faq-num">04</span><span class="label">¿Sirve para cualquier materia?</span><span class="chev">+</span></button>
@@ -1321,7 +1315,7 @@
   <p class="footer-legal"><a href="/sign-up">Trial</a> · <a href="/terms">Términos</a> · <a href="/privacy">Privacidad</a> · <a href="/en/terms">Terms</a> · <a href="/en/privacy">Privacy</a></p>
 </footer>
 
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="/vendor/gsap.min.js"></script>
 <script>
 (function(){
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
