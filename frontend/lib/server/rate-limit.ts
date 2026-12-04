@@ -8,7 +8,8 @@
  * A request is refused as soon as any one of them is over its limit.
  *
  * Counters live in Upstash Redis when UPSTASH_REDIS_REST_URL and
- * UPSTASH_REDIS_REST_TOKEN are set. Without them they live in process
+ * UPSTASH_REDIS_REST_TOKEN (or KV_REST_API_URL and KV_REST_API_TOKEN, as
+ * Vercel's Upstash integration names them) are set. Without them they live in process
  * memory, which is right for local development and wrong for serverless
  * production: every cold start would hand out a fresh quota.
  */
@@ -131,8 +132,9 @@ function upstashStore(url: string, token: string): CounterStore {
 }
 
 function store(): CounterStore {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  // KV_REST_API_* is what Vercel's Upstash integration sets on the project.
+  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
   return url && token ? upstashStore(url, token) : memoryStore;
 }
 
