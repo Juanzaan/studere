@@ -234,6 +234,13 @@
   --c-green: #3f6b4a;
   --c-green-soft: #e8f0e6;
   --c-green-border: #bcd3bd;
+  /* Brand: the highlighter behind the wordmark and the mark's tile. */
+  --c-marker: #efc75f;
+  --c-brand-tile: #1f1a15;
+  --c-brand-stroke: #e8b84a;
+  --c-brand-on-tile: #f4efe6;
+  /* The highlighter stroke inside Studere's own icons (components/brand/icons.tsx). */
+  --c-icon-accent: #f3d57e;
 }
 
 .dark {
@@ -264,6 +271,39 @@
   --c-green: #8fbf91;
   --c-green-soft: #232d22;
   --c-green-border: #3d5240;
+  --c-marker: #6b5221;
+  --c-brand-tile: #2c261f;
+  --c-brand-stroke: #c9973a;
+  --c-brand-on-tile: #f2e6d4;
+  --c-icon-accent: #7a5d26;
+}
+
+/* ── Wordmark highlighter ──
+   A marker stroke under the lower part of the word, slightly skewed like a
+   real highlighter. It sweeps in once (clip-path, 450ms strong ease-out);
+   with reduced motion it is simply there. */
+.studere-highlight {
+  position: absolute;
+  left: -0.12em;
+  right: -0.14em;
+  bottom: 0.02em;
+  height: 0.5em;
+  background: var(--c-marker);
+  border-radius: 0.08em;
+  transform: skew(-8deg) rotate(-1.2deg);
+}
+.studere-highlight-in {
+  animation: studere-swipe 450ms cubic-bezier(0.23, 1, 0.32, 1) 80ms both;
+}
+@keyframes studere-swipe {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.studere-wave-still { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .studere-highlight-in { animation: none; }
+  .studere-wave { display: none; }
+  .studere-wave-still { display: inline; }
 }
 
 /* ── Paper theme (landing page only) ── */

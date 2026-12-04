@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { sessionToken } from "@/lib/session-token";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
-import { Brain } from "lucide-react";
+import { IconStude } from "@/components/brand/icons";
 import { flashcardsToCsv, sessionToMarkdown, triggerDownload } from "@/lib/exporters";
 import { generateFlashcards } from "@/lib/study-generator";
 import { deleteSession, patchSession } from "@/lib/storage";
@@ -628,7 +628,7 @@ export function SessionDetail({ session }: { session: StudySession }) {
           onClick={() => setShowChat(true)}
           className="fixed bottom-[28px] right-[28px] z-40 flex h-8 items-center gap-[6px] rounded-btn border border-c-blue-border bg-c-blue-soft px-3 text-[11px] font-medium text-c-blue transition hover:opacity-90"
         >
-          <Brain className="h-4 w-4" />
+          <IconStude className="h-4 w-4" />
           Stude
         </button>
       )}

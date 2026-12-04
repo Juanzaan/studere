@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { sessionToken } from "@/lib/session-token";
 import { useUser, useAuth } from "@clerk/nextjs";
-import { Brain, Copy, GripVertical, Loader2, Minus, X } from "lucide-react";
+import { Copy, GripVertical, Loader2, Minus, X } from "lucide-react";
+import { IconStude } from "@/components/brand/icons";
 import { BRAIN_PROMPT_TEMPLATES, buildBrainReply, createChatMessage } from "@/lib/session-utils";
 import { sendStudeChat } from "@/lib/api";
 import { getSessions } from "@/lib/storage";
@@ -309,7 +310,7 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
         className="flex h-[52px] shrink-0 cursor-move items-center gap-2 border-b border-c-border bg-c-surface px-3"
       >
         <div className="flex items-center justify-center rounded-pill border border-c-blue-border bg-c-blue-soft px-2 py-0.5">
-          <Brain className="h-3 w-3 text-c-blue" />
+          <IconStude className="h-3 w-3 text-c-blue" />
         </div>
         <span className="flex-1 text-[12px] font-semibold text-c-text">Stude</span>
         <button
@@ -403,7 +404,7 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
               aria-label="Enviar mensaje"
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-btn bg-c-blue text-c-on-blue transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <Brain className="h-4 w-4" />
+              <IconStude className="h-4 w-4" />
             </button>
           </form>
 

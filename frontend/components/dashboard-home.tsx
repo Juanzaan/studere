@@ -8,10 +8,8 @@ import { seedMockData } from "@/lib/seed-data";
 import {
   ArrowRight,
   Flame,
-  Mic,
-  Sparkles,
-  Upload,
 } from "lucide-react";
+import { IconRecord, IconStude, IconUpload } from "@/components/brand/icons";
 
 import { ANALYTICS_UPDATED_EVENT, getFlashcardAttempts, getQuizAttempts } from "@/lib/analytics-storage";
 import { getSessions, patchSession, SESSIONS_UPDATED_EVENT } from "@/lib/storage";
@@ -34,11 +32,11 @@ const QUICK_ACTIONS: Array<{
   mode: ComposerMode;
   label: string;
   sublabel: string;
-  icon: typeof Upload;
+  icon: typeof IconUpload;
   primary: boolean;
 }> = [
-  { mode: "record", label: "Grabar audio", sublabel: "Mic del dispositivo", icon: Mic, primary: false },
-  { mode: "upload", label: "Subir y transcribir", sublabel: "MP3, MP4, WAV…", icon: Upload, primary: true },
+  { mode: "record", label: "Grabar audio", sublabel: "Mic del dispositivo", icon: IconRecord, primary: false },
+  { mode: "upload", label: "Subir y transcribir", sublabel: "MP3, MP4, WAV…", icon: IconUpload, primary: true },
 ];
 
 const RECORD_FILTERS: { key: RecordFilter; label: string }[] = [
@@ -244,7 +242,7 @@ export function DashboardHome() {
         <div className="space-y-4">
           <section className="rounded-panel border border-c-border bg-c-surface p-4 card-interactive">
             <div className="inline-flex items-center gap-[5px] rounded-pill border border-c-blue-border bg-c-blue-soft px-2 py-1 text-[10px] text-c-blue">
-              <Sparkles className="h-3 w-3" />
+              <IconStude className="h-3 w-3" />
               Stude IA
             </div>
             <h3 className="mt-3 text-[14px] font-semibold text-c-text">Preguntale a la IA sobre tu última clase</h3>

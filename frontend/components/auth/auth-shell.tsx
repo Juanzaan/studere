@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import styles from "./auth.module.css";
+import { StudereWordmark } from "@/components/brand/studere-logo";
 
 /**
  * Brand column + card frame shared by sign-in and sign-up.
@@ -12,23 +13,8 @@ export function AuthShell({ children }: { children: ReactNode }) {
       <div className={styles.shell}>
         <aside className={styles.brand}>
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- "/" is the static landing (proxy rewrite); it needs a full page load */}
-          <a className={styles.wordmark} href="/">
-            Studere
-            <svg
-              width="66"
-              height="9"
-              viewBox="0 0 70 10"
-              style={{ marginLeft: 6 }}
-              aria-hidden="true"
-            >
-              <path
-                d="M2 7 Q 18 1, 35 6 T 68 4"
-                stroke="#F2E6D4"
-                strokeWidth="1.6"
-                fill="none"
-                strokeLinecap="round"
-              />
-            </svg>
+          <a className={styles.wordmark} href="/" aria-label="Studere, volver a la landing">
+            <StudereWordmark />
           </a>
 
           <div className={styles.brandBody}>

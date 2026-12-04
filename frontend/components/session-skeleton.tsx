@@ -1,7 +1,8 @@
 "use client";
 
 import { memo } from "react";
-import { Check, Sparkles, Loader2 } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
+import { IconAI } from "@/components/brand/icons";
 
 /**
  * Skeleton loading screen for AI generation phases (transcribing / generating).
@@ -84,7 +85,7 @@ export const SessionSkeleton = memo(function SessionSkeleton({
       <div className="rounded-panel border border-c-border bg-c-surface p-4">
         <div className="flex items-center gap-2">
           <div className="flex h-7 w-7 items-center justify-center rounded-btn bg-c-blue-soft text-c-blue">
-            <Sparkles className="h-4 w-4" />
+            <IconAI className="h-4 w-4" />
           </div>
           <div>
             <p className="text-[12px] font-semibold text-c-text">

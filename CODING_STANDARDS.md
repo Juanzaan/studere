@@ -175,6 +175,11 @@ Use only: 4, 8, 10, 12, 14, 16, 20, 24px
 - **12px** — panels
 - **20px** — pills
 
+### Logo and icons
+- The logo lives in `frontend/components/brand/studere-logo.tsx`: `StudereWordmark` (the word with a highlighter swipe and a wave that settles into an underline, CSS and SVG only, still under reduced motion) and `StudereMark` (the S tile, also `app/icon.svg`). Brand colours: `--c-marker`, `--c-brand-*`.
+- Things that carry the product's identity (navigation, session tabs, Stude, the AI mark, recording and uploading) use Studere's own icons from `frontend/components/brand/icons.tsx`: 24px grid, 1.7px round line in `currentColor`, one highlighter stroke in `--c-icon-accent`. Same props as lucide (size with `className`).
+- Universal controls (close, chevrons, check, spinner, menu, search) stay on `lucide-react`.
+
 ---
 
 ## 7. ANIMATION STANDARDS

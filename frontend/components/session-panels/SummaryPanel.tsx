@@ -7,13 +7,12 @@ import {
   Copy,
   Bookmark,
   MessageSquarePlus,
-  Sparkles,
-  WandSparkles,
   Search,
   FileText,
   FileAudio2,
   Film,
 } from "lucide-react";
+import { IconFlashcards, IconStude } from "@/components/brand/icons";
 import { StudySession } from "@/lib/types";
 import { segmentTime, timestampSeconds } from "@/lib/transcript-excerpt";
 import { Highlight } from "@/src/shared/components/Highlight";
@@ -181,14 +180,14 @@ export function SummaryPanel({
                       className="flex h-6 w-6 items-center justify-center rounded-btn border border-c-border text-c-muted hover:text-c-blue"
                       aria-label="Crear flashcard con este fragmento"
                     >
-                      <Sparkles className="h-3 w-3" />
+                      <IconFlashcards className="h-3 w-3" />
                     </button>
                     <button
                       onClick={() => onOpenChat(`Explicame este fragmento: ${segment.text}`)}
                       className="flex h-6 w-6 items-center justify-center rounded-btn border border-c-border text-c-muted hover:text-c-blue"
                       aria-label="Preguntar a Stude sobre este fragmento"
                     >
-                      <WandSparkles className="h-3 w-3" />
+                      <IconStude className="h-3 w-3" />
                     </button>
                   </div>
                 </div>

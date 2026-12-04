@@ -6,6 +6,7 @@ All notable changes to the Studere project will be documented in this file.
 
 ### Added
 - **Stude cites the minute of the class.** Transcription keeps the provider's timed segments (shifted by each audio chunk's place in the recording) and the session stores them as ~20 s blocks with their real start. Stude receives the part of the transcript that matches the question with `[mm:ss]` times and is told to cite them; citations that match the class become chips that open the transcript on that block. Times the model invents stay plain text.
+- **Studere's own identity.** A new animated logo: the wordmark gets a highlighter swipe and a hand-drawn wave that settles into an underline (replays on hover; plain CSS and SVG, so it renders from the server and stays still under reduced motion), an S tile for the collapsed sidebar, and the same mark as favicon (`app/icon.svg`, `app/apple-icon.png`) and in the landing. Eighteen icons drawn for the app (`components/brand/icons.tsx`) replace the generic ones in the sidebar, the session tabs, Stude, the AI buttons and the ways to load a class; each is a 1.7px ink line with one highlighter stroke. The unused `public/logo.png` is deleted.
 - **Session from a photo of the whiteboard.** The composer takes an image; the browser downscales it to a 1600 px JPEG and `/api/read-board` reads it with the vision model into Markdown (formulas in LaTeX, `[ilegible]` for what it cannot read), which becomes the class text. Daily quota `board` (20 per user, 40 per IP).
 
 ### Fixed

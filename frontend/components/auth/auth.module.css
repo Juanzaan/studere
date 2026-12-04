@@ -83,6 +83,9 @@
 }
 
 .wordmark {
+  /* This page is always dark: the logo's highlighter and wave use dark values. */
+  --c-marker: #6b5221;
+  --c-muted: var(--ink-soft);
   display: inline-flex;
   align-items: baseline;
   gap: 2px;

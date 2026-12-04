@@ -1,11 +1,12 @@
 "use client";
 
-import { memo, ChangeEvent, FormEvent, useMemo, useState, useEffect, useRef } from "react";
+import { memo, type ComponentType, ChangeEvent, FormEvent, useMemo, useState, useEffect, useRef } from "react";
 import { sessionToken } from "@/lib/session-token";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 import { useScaleBounce } from "@/src/shared/hooks/useAnimations";
-import { CheckCircle2, FileUp, Link2, Loader2, Mic, Plus, ScreenShare, Sparkles, Upload, Video, X } from "lucide-react";
+import { CheckCircle2, Link2, Loader2, Plus, ScreenShare, Video, X } from "lucide-react";
+import { IconAI, IconRecord, IconUpload } from "@/components/brand/icons";
 import { createStudySession } from "@/lib/study-generator";
 import { generateStudySession, readBoardPhoto, transcribeAudio } from "@/lib/api";
 import { upsertSession } from "@/lib/storage";
@@ -26,17 +27,17 @@ import { SessionSkeleton } from "@/components/session-skeleton";
  */
 type ComposerMode = "upload" | "record" | "online" | "url" | "screen";
 
-const MODE_COPY: Record<ComposerMode, { label: string; hint: string; icon: typeof Upload; templateId: StudySession["templateId"] }> = {
+const MODE_COPY: Record<ComposerMode, { label: string; hint: string; icon: ComponentType<{ className?: string }>; templateId: StudySession["templateId"] }> = {
   upload: {
     label: "Subir y transcribir",
     hint: "Subí audio, video, texto o una foto del pizarrón. Si es la grabación de una clase, usala solo si tenés permiso del docente.",
-    icon: Upload,
+    icon: IconUpload,
     templateId: "class-summary",
   },
   record: {
     label: "Grabar audio",
     hint: "Preparado para notas de voz y clases rápidas desde el navegador.",
-    icon: Mic,
+    icon: IconRecord,
     templateId: "class-summary",
   },
   online: {
@@ -384,7 +385,7 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
               <div className={`flex h-9 w-9 items-center justify-center rounded-btn border ${
                 file ? "border-c-blue-border bg-c-surface text-c-blue" : "border-c-border bg-c-surface text-c-muted"
               }`}>
-                <FileUp className="h-4 w-4" />
+                <IconUpload className="h-4 w-4" />
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-[12px] font-medium text-c-text">
@@ -479,7 +480,7 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
             className="inline-flex h-9 items-center gap-2 rounded-btn bg-c-blue px-4 text-[12px] font-medium text-c-on-blue transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isCreating ? <Loader2 className="h-4 w-4 animate-spin" /> : useAI && (notes.trim() || canFileFeedAI(file)) ? (
-              <Sparkles className="h-4 w-4" />
+              <IconAI className="h-4 w-4" />
             ) : (
               <Plus className="h-4 w-4" />
             )}

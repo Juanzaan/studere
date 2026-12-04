@@ -1,21 +1,18 @@
 "use client";
 
+import { StudereMark, StudereWordmark } from "@/components/brand/studere-logo";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Menu, Search, X } from "lucide-react";
 import {
-  BarChart2,
-  BookOpen,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  Home,
-  Menu,
-  Plug2,
-  Search,
-  Star,
-  X,
-} from "lucide-react";
+  IconHome,
+  IconIntegrations,
+  IconLibrary,
+  IconStarred,
+  IconStats,
+  IconUpcoming,
+} from "@/components/brand/icons";
 import { useStoredSessions } from "@/src/shared/hooks/useStoredSessions";
 import { useTutorialContext } from "@/lib/tutorial-context";
 import { TutorialTrigger } from "@/components/tutorial-trigger";
@@ -34,11 +31,11 @@ import { TutorialTrigger } from "@/components/tutorial-trigger";
  */
 
 const NAV_ITEMS = [
-  { href: "/dashboard", label: "Inicio", icon: Home },
-  { href: "/library", label: "Biblioteca", icon: BookOpen },
-  { href: "/upcoming", label: "Próximos", icon: Clock },
-  { href: "/starred", label: "Destacados", icon: Star },
-  { href: "/analytics", label: "Estadísticas", icon: BarChart2 },
+  { href: "/dashboard", label: "Inicio", icon: IconHome },
+  { href: "/library", label: "Biblioteca", icon: IconLibrary },
+  { href: "/upcoming", label: "Próximos", icon: IconUpcoming },
+  { href: "/starred", label: "Destacados", icon: IconStarred },
+  { href: "/analytics", label: "Estadísticas", icon: IconStats },
 ] as const;
 
 /** localStorage key for sidebar collapsed state. */
@@ -129,14 +126,9 @@ export function Sidebar() {
           <Link
             href="/dashboard"
             aria-label="Studere, inicio"
-            className={`flex shrink-0 items-center gap-[6px] font-serif text-[18px] font-semibold italic leading-none text-c-text ${collapsed ? "" : "min-w-0 flex-1"}`}
+            className={`flex shrink-0 items-center rounded-btn text-[19px] text-c-text focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-c-ring ${collapsed ? "" : "min-w-0 flex-1"}`}
           >
-            {collapsed ? "S" : <span className="inline-block w-[66px]">Studere</span>}
-            {!collapsed && (
-              <svg width="46" height="7" viewBox="0 0 70 10" aria-hidden="true" className="text-c-muted">
-                <path d="M2 7 Q 18 1, 35 6 T 68 4" stroke="currentColor" strokeWidth="1.8" fill="none" strokeLinecap="round" />
-              </svg>
-            )}
+            {collapsed ? <StudereMark size={26} /> : <StudereWordmark />}
           </Link>
 
           {!collapsed && (
@@ -283,7 +275,7 @@ export function Sidebar() {
                 : "gap-[9px] px-[10px] py-[8px] lg:py-[6px]"
             }`}
           >
-            <Plug2 className="h-[16px] w-[16px] lg:h-[14px] lg:w-[14px] shrink-0" />
+            <IconIntegrations className="h-[16px] w-[16px] lg:h-[14px] lg:w-[14px] shrink-0" />
             {!collapsed && <span className="text-[13px] lg:text-[12px]">Integraciones</span>}
           </Link>
         </div>

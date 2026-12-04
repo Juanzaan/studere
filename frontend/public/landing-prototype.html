@@ -4,6 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Studere — De la clase al material de estudio</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-icon.png">
 <meta name="description" content="Studere convierte la grabación de tu clase en transcripción, flashcards, mapa mental, quiz y tutor. App de estudio de pago, con trial de 7 días." />
 <meta name="theme-color" content="#1A1714" />
 <meta property="og:title" content="Studere — De la clase al material de estudio" />
@@ -580,6 +582,16 @@
     stroke-linecap:round;
     stroke-opacity:0.55;
   }
+  /* Logo: same as the app (components/brand/studere-logo.tsx). The highlighter
+     sweeps in once and the voice wave settles into the underline. */
+  .wm-word{ position:relative; display:inline-block; }
+  .wm-hl{ position:absolute; left:-.12em; right:-.14em; bottom:.02em; height:.5em; background:#6b5221; border-radius:.08em; transform:skew(-8deg) rotate(-1.2deg); animation:wm-swipe 450ms cubic-bezier(.23,1,.32,1) 80ms both; }
+  .wm-text{ position:relative; }
+  @keyframes wm-swipe{ from{ clip-path:inset(0 100% 0 0); } to{ clip-path:inset(0 0 0 0); } }
+  #nav .wordmark svg.wm-wave{ width:2.6em; height:.5em; overflow:visible; }
+  .wm-wave path{ stroke:var(--ink-soft); stroke-width:1.8; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+  .wm-still{ display:none; }
+  @media (prefers-reduced-motion: reduce){ .wm-hl{ animation:none; } .wm-anim{ display:none; } .wm-still{ display:inline; } }
   /* Wordmark global — misma fuente en nav y footer */
   .wordmark{
     font-family:'Fraunces', serif;
@@ -936,7 +948,7 @@
 <div class="progress-bar" id="progressBar"></div>
 
 <nav id="nav">
-  <a href="#" class="wordmark">Studere<svg width="66" height="9" viewBox="0 0 70 10" aria-hidden="true"><path d="M2 7 Q 18 1, 35 6 T 68 4" stroke="#F2E6D4" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></a>
+  <a href="#" class="wordmark" id="navLogo" aria-label="Studere"><span class="wm-word"><span class="wm-hl" aria-hidden="true"></span><span class="wm-text">Studere</span></span><svg class="wm-wave" viewBox="0 0 70 12" aria-hidden="true"><path class="wm-anim" d="M2.00 5.60 Q6.12 1.00 10.25 5.60 Q14.38 9.80 18.50 5.60 Q22.62 2.00 26.75 5.60 Q30.88 8.60 35.00 5.60 Q39.12 3.30 43.25 5.60 Q47.38 7.20 51.50 5.60 Q55.62 4.60 59.75 5.60 Q63.88 6.10 68.00 5.60"><animate attributeName="d" values="M2.00 5.60 Q6.12 1.00 10.25 5.60 Q14.38 9.80 18.50 5.60 Q22.62 2.00 26.75 5.60 Q30.88 8.60 35.00 5.60 Q39.12 3.30 43.25 5.60 Q47.38 7.20 51.50 5.60 Q55.62 4.60 59.75 5.60 Q63.88 6.10 68.00 5.60;M2.00 7.20 Q6.12 6.50 10.25 6.30 Q14.38 6.20 18.50 5.60 Q22.62 5.15 26.75 5.20 Q30.88 5.50 35.00 5.30 Q39.12 5.20 43.25 5.60 Q47.38 5.80 51.50 5.50 Q55.62 5.00 59.75 5.00 Q63.88 4.95 68.00 4.40" keyTimes="0;1" calcMode="spline" keySplines="0.23 1 0.32 1" dur="0.9s" begin="0.15s" fill="freeze"/><animate attributeName="d" values="M2.00 7.20 Q6.12 6.50 10.25 6.30 Q14.38 6.20 18.50 5.60 Q22.62 5.15 26.75 5.20 Q30.88 5.50 35.00 5.30 Q39.12 5.20 43.25 5.60 Q47.38 5.80 51.50 5.50 Q55.62 5.00 59.75 5.00 Q63.88 4.95 68.00 4.40;M2.00 7.20 Q6.12 5.15 10.25 6.30 Q14.38 7.39 18.50 5.60 Q22.62 4.12 26.75 5.20 Q30.88 6.37 35.00 5.30 Q39.12 4.49 43.25 5.60 Q47.38 6.35 51.50 5.50 Q55.62 4.61 59.75 5.00 Q63.88 5.18 68.00 4.40;M2.00 7.20 Q6.12 6.50 10.25 6.30 Q14.38 6.20 18.50 5.60 Q22.62 5.15 26.75 5.20 Q30.88 5.50 35.00 5.30 Q39.12 5.20 43.25 5.60 Q47.38 5.80 51.50 5.50 Q55.62 5.00 59.75 5.00 Q63.88 4.95 68.00 4.40" keyTimes="0;0.35;1" calcMode="spline" keySplines="0.23 1 0.32 1;0.23 1 0.32 1" dur="0.7s" begin="navLogo.mouseenter" fill="freeze"/></path><path class="wm-still" d="M2.00 7.20 Q6.12 6.50 10.25 6.30 Q14.38 6.20 18.50 5.60 Q22.62 5.15 26.75 5.20 Q30.88 5.50 35.00 5.30 Q39.12 5.20 43.25 5.60 Q47.38 5.80 51.50 5.50 Q55.62 5.00 59.75 5.00 Q63.88 4.95 68.00 4.40"/></svg></a>
   <div class="navlinks" id="navLinks">
     <a href="#demo">Cómo funciona</a>
     <a href="#planes">Planes</a>

@@ -1,14 +1,14 @@
 "use client";
 
 import {
-  Sparkles,
-  ClipboardCheck,
-  Layers,
-  Brain,
-  ListTodo,
-  Lightbulb,
-  StickyNote,
-} from "lucide-react";
+  IconFlashcards,
+  IconInsights,
+  IconMindMap,
+  IconNotes,
+  IconQuiz,
+  IconSummary,
+  IconTasks,
+} from "@/components/brand/icons";
 
 const FOCUS_PANELS = ["summary", "quiz", "flashcards", "mindmap", "tasks", "insights", "notes"] as const;
 export type FocusPanel = (typeof FOCUS_PANELS)[number];
@@ -23,14 +23,14 @@ const FOCUS_LABELS: Record<FocusPanel, string> = {
   notes: "Mis Notas",
 };
 
-const FOCUS_ICONS: Record<FocusPanel, typeof Sparkles> = {
-  summary: Sparkles,
-  quiz: ClipboardCheck,
-  flashcards: Layers,
-  mindmap: Brain,
-  tasks: ListTodo,
-  insights: Lightbulb,
-  notes: StickyNote,
+const FOCUS_ICONS: Record<FocusPanel, typeof IconSummary> = {
+  summary: IconSummary,
+  quiz: IconQuiz,
+  flashcards: IconFlashcards,
+  mindmap: IconMindMap,
+  tasks: IconTasks,
+  insights: IconInsights,
+  notes: IconNotes,
 };
 
 interface FocusPanelSwitcherProps {

@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { sessionToken } from "@/lib/session-token";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
-import { Mic, MicOff, Square, Loader2 } from "lucide-react";
+import { MicOff, Square, Loader2 } from "lucide-react";
+import { IconRecord } from "@/components/brand/icons";
 import { startAudioCapture, stopAudioCapture, cancelAudioCapture, isRecording } from "@/lib/audio-capture";
 import { createStudySession } from "@/lib/study-generator";
 import { transcribeAudio, generateStudySession } from "@/lib/api";
@@ -170,7 +171,7 @@ export function AudioRecorderWidget() {
             ? "animate-pulse bg-c-red text-c-surface"
             : "border border-c-blue-border bg-c-blue-soft text-c-blue"
         }`}>
-          {state === "recording" ? <Mic className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+          <IconRecord className="h-5 w-5" />
         </div>
         <div aria-live="polite" aria-atomic="true">
           <h3 className="text-[13px] font-semibold text-c-text">
@@ -209,7 +210,7 @@ export function AudioRecorderWidget() {
             onClick={startRecording}
             className="inline-flex h-9 items-center gap-2 rounded-full bg-c-red px-4 text-[12px] font-medium text-c-surface transition hover:opacity-90"
           >
-            <Mic className="h-4 w-4" />
+            <IconRecord className="h-4 w-4" />
             Iniciar grabación
           </button>
         )}
