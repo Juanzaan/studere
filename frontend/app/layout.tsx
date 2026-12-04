@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Public_Sans, Space_Mono } from "next/font/google";
-import { ClerkProvider } from "@clerk/nextjs";
 import type { ReactNode } from "react";
 import "./globals.css";
 
@@ -67,7 +66,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className={`${fraunces.variable} ${publicSans.variable} ${spaceMono.variable} font-sans antialiased`}>
-        <ClerkProvider>{children}</ClerkProvider>
+        {children}
       </body>
     </html>
   );

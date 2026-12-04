@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { useStoredSessions } from "@/src/shared/hooks/useStoredSessions";
 import { useTutorialContext } from "@/lib/tutorial-context";
-import { TutorialTrigger } from "@/components/tutorial-overlay";
+import { TutorialTrigger } from "@/components/tutorial-trigger";
 
 /**
  * Main navigation sidebar — responsive with collapsible desktop mode and
