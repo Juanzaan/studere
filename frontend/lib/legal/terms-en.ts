@@ -13,7 +13,7 @@ export const termsEn: LegalDoc = {
       heading: "1. Parties and subject matter",
       paragraphs: [
         "Studere (\"Studere\", \"the Service\", \"we\") is a web study application that turns class recordings, transcripts and notes into study material: summaries, flashcards, quizzes, mind maps, exercises and tutoring through Stude.",
-        "The Service is operated by [legal name of the operator], with registered address at [city], Uruguay, and contact at [contact email].",
+        "The Service is operated by Juan Pablo Zanolli, with registered address in Maldonado, Uruguay, and contact at [contact email].",
         "These Terms govern the relationship between the operator and the person using the Service (\"the User\", \"you\").",
       ],
     },
@@ -108,7 +108,7 @@ export const termsEn: LegalDoc = {
       paragraphs: [
         "Any dispute arising from these Terms shall first be pursued through direct negotiation for thirty (30) calendar days and, if unresolved, through mediation.",
         "The parties may voluntarily submit the dispute to arbitration if they agree in writing. Nothing in this clause prevents the User from claiming before ordinary courts, consumer protection authorities or the Uruguayan data protection authority (URCDP), where the law allows it.",
-        "These Terms are governed by the laws of the Oriental Republic of Uruguay, without prejudice to the mandatory consumer protection rules of the User's country of residence, which apply where they are more favourable. A consumer User may bring claims before the courts or authorities of their domicile where their law so provides. For non-consumer matters not submitted to arbitration or mediation, the parties submit to the courts of [city], Uruguay.",
+        "These Terms are governed by the laws of the Oriental Republic of Uruguay, without prejudice to the mandatory consumer protection rules of the User's country of residence, which apply where they are more favourable. A consumer User may bring claims before the courts or authorities of their domicile where their law so provides. For non-consumer matters not submitted to arbitration or mediation, the parties submit to the courts of Maldonado, Uruguay.",
       ],
     },
     {

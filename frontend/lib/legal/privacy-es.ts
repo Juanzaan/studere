@@ -12,7 +12,7 @@ export const privacyEs: LegalDoc = {
       id: "controller",
       heading: "1. Responsable del tratamiento",
       paragraphs: [
-        "El responsable del tratamiento es [nombre o razón social del titular], con domicilio en [ciudad], Uruguay, y contacto en [email de contacto].",
+        "El responsable del tratamiento es Juan Pablo Zanolli, con domicilio en Maldonado, Uruguay, y contacto en [email de contacto].",
       ],
     },
     {
@@ -45,7 +45,7 @@ export const privacyEs: LegalDoc = {
       paragraphs: ["Utilizamos los siguientes encargados:"],
       list: [
         "Clerk (autenticación y datos de cuenta).",
-        "[Proveedor de IA, a definir] (generación de contenido) y [proveedor de transcripción, a definir] (transcripción de audio). Solo trabajamos con proveedores que se comprometen por contrato a no usar el contenido para entrenar sus modelos.",
+        "AgentRouter (agentrouter.org), un intermediario que envía cada pedido a un modelo de lenguaje de terceros (generación de contenido, lectura de fotos y el chat con Stude), y [proveedor de transcripción, a definir] (transcripción de audio). El proveedor del modelo trata el contenido según sus propias condiciones; elegimos modelos cuyos proveedores declaran no usar el contenido enviado por API para entrenar.",
         "Upstash (contadores de uso diario por cuenta y por dirección IP, sin contenido de las clases).",
         "[Nombre del procesador de pagos, a definir] (facturación de suscripciones).",
       ],
@@ -106,7 +106,7 @@ export const privacyEs: LegalDoc = {
       id: "contact",
       heading: "12. Contacto",
       paragraphs: [
-        "Consultas sobre privacidad: [email de contacto]. Reclamos: URCDP, urcdp.gub.uy. Base de datos inscripta en el Registro de Bases de Datos Personales de la URCDP con el número [a completar].",
+        "Consultas sobre privacidad: [email de contacto]. Reclamos: URCDP, urcdp.gub.uy.",
       ],
     },
   ],

@@ -13,7 +13,7 @@ export const termsEs: LegalDoc = {
       heading: "1. Partes y objeto",
       paragraphs: [
         "Studere (\"Studere\", \"el Servicio\", \"nosotros\") es una aplicación web de estudio que convierte grabaciones de clase, transcripciones y notas en material de estudio: resúmenes, flashcards, quizzes, mapas mentales, ejercicios y la tutoría de Stude.",
-        "El operador del Servicio es [nombre o razón social del titular], con domicilio en [ciudad], Uruguay, y contacto en [email de contacto].",
+        "El operador del Servicio es Juan Pablo Zanolli, con domicilio en Maldonado, Uruguay, y contacto en [email de contacto].",
         "Estos Términos rigen la relación entre el operador y la persona que usa el Servicio (\"el Usuario\" o \"usted\").",
       ],
     },
@@ -108,7 +108,7 @@ export const termsEs: LegalDoc = {
       paragraphs: [
         "Toda controversia que surja de estos Términos se intentará resolver primero mediante negociación directa durante treinta (30) días corridos, y luego, si no se resuelve, mediante mediación.",
         "Las partes pueden someter la controversia a arbitraje voluntario si así lo acuerdan por escrito. Nada en esta cláusula impide al Usuario reclamar ante la justicia ordinaria, ante las autoridades de defensa del consumidor o ante la Unidad Reguladora y de Control de Datos Personales (URCDP), cuando la ley así lo permita.",
-        "Estos Términos se rigen por la legislación de la República Oriental del Uruguay, sin perjuicio de las normas imperativas de protección al consumidor del país de residencia del Usuario, que se aplican cuando son más favorables. El Usuario consumidor puede reclamar ante los tribunales o autoridades de su domicilio cuando su ley así lo disponga. Para los asuntos no consumidores que no se sometan a arbitraje o mediación, las partes se someten a los tribunales de la ciudad de [ciudad], Uruguay.",
+        "Estos Términos se rigen por la legislación de la República Oriental del Uruguay, sin perjuicio de las normas imperativas de protección al consumidor del país de residencia del Usuario, que se aplican cuando son más favorables. El Usuario consumidor puede reclamar ante los tribunales o autoridades de su domicilio cuando su ley así lo disponga. Para los asuntos no consumidores que no se sometan a arbitraje o mediación, las partes se someten a los tribunales de la ciudad de Maldonado, Uruguay.",
       ],
     },
     {

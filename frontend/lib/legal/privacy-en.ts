@@ -12,7 +12,7 @@ export const privacyEn: LegalDoc = {
       id: "controller",
       heading: "1. Data controller",
       paragraphs: [
-        "The data controller is [legal name of the operator], with registered address at [city], Uruguay, and contact at [contact email].",
+        "The data controller is Juan Pablo Zanolli, with registered address in Maldonado, Uruguay, and contact at [contact email].",
       ],
     },
     {
@@ -45,7 +45,7 @@ export const privacyEn: LegalDoc = {
       paragraphs: ["We use the following processors:"],
       list: [
         "Clerk (authentication and account data).",
-        "[AI provider, to be confirmed] (content generation) and [transcription provider, to be confirmed] (audio transcription). We only work with providers that commit by contract not to use the content to train their models.",
+        "AgentRouter (agentrouter.org), an intermediary that passes each request to a third-party language model (content generation, reading photos and the chat with Stude), and [transcription provider, to be confirmed] (audio transcription). The model provider handles the content under its own terms; we choose models whose providers state that they do not use content sent through their API for training.",
         "Upstash (daily usage counters per account and per IP address, with no class content).",
         "[Name of the payment processor, to be confirmed] (subscription billing).",
       ],
@@ -106,7 +106,7 @@ export const privacyEn: LegalDoc = {
       id: "contact",
       heading: "12. Contact",
       paragraphs: [
-        "Privacy questions: [contact email]. Complaints: URCDP, urcdp.gub.uy. Database registered with the URCDP Personal Data Registry under number [to be completed].",
+        "Privacy questions: [contact email]. Complaints: URCDP, urcdp.gub.uy.",
       ],
     },
   ],
