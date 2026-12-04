@@ -22,6 +22,11 @@ export default function nextConfig(phase) {
       } : false,
     },
 
+    // The landing used to live at this path; keep old links and shares working.
+    async redirects() {
+      return [{ source: "/landing-prototype.html", destination: "/", permanent: true }];
+    },
+
     // Production optimizations
     ...(!isDev && {
       compress: true,
