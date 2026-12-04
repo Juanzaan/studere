@@ -28,7 +28,7 @@
 - **Framework:** Next.js 16 (App Router; `proxy.ts` replaces `middleware.ts`)
 - **Language:** TypeScript 5.5.4 (strict mode)
 - **UI:** React 19, Tailwind CSS 4 (design tokens live in `app/globals.css` under `@theme inline`)
-- **Animations:** Motion 14 (`motion`, vanilla `animate`/`stagger` through `src/shared/hooks/useAnimations.ts`); the static landing (`public/landing.html`) uses CSS transitions plus ~25 KB of plain JS (the transcript hero, the koi pond with shapeshift, the scroll story; no libraries)
+- **Animations:** Motion 14 (`motion`, vanilla `animate`/`stagger` through `src/shared/hooks/useAnimations.ts`); the static landing (`public/landing.html`) uses CSS transitions plus ~64 KB of plain JS (the transcript hero, the scroll story, and the koi pond with el profe, the walkthrough and the finale; no libraries)
 - **Visualizations:** SVG mind map (no library), Recharts 3.8 (analytics, Stude charts), KaTeX
 - **Testing:** Vitest (399 tests, 21 suites), Playwright (9 E2E specs)
 
