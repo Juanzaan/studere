@@ -50,7 +50,7 @@
 - Test: `frontend/e2e/landing.spec.ts`
 
 **Interfaces:**
-- Produces: `window.__pond`; koi cell size constant `C` (7 / 6); `drawFish(f,grid,colors,palette)` and `pair(src,dst)` kept for Task 3.
+- Produces: `window.__pond` (with `flags:{mate,deckDone,eaten,scares,tourTaken}`); koi cell size constant `C` (7 / 6); `drawFish(f,grid,colors,palette)` and `pair(src,dst)` kept for Task 3.
 
 - [ ] **Step 1: Failing test** `koi do not jump back on scroll`: rest after hero, read `__pond.fish[0].y`, `mouse.wheel(0,400)`, read again within 50 ms; `expect(Math.abs(after-before)).toBeLessThan(12)`.
 - [ ] **Step 2: Run, expect FAIL** (today they shift by ~0.6 × scroll).
@@ -94,7 +94,7 @@
 - [ ] **Step 4: Run, expect PASS.**
 - [ ] **Step 5: Commit** `feat(landing): optional 20-second walkthrough with the profe`.
 
-### Task 5: Whale finale
+### Task 5: Finale and its variants
 
 **Files:**
 - Modify: `frontend/public/landing.html` (pixel font map for "Studere", whale sprite with open/closed mouth, finale sequence)
@@ -102,11 +102,11 @@
 
 **Interfaces:**
 - Consumes: koi particles and `pair` (Task 2), `profe` (Task 3).
-- Produces: `finale(): Promise<void>`; `data-finale` progression `word` → `whale` → `done`.
+- Produces: `finale(): Promise<void>`; `pickFinale(): 'mate'|'deck'|'gold'|'sharks'|'ride'|'whale'` reading flags `matched.mate`, `deckDone`, `eaten>=7`, `scares>=8`, `tourTaken`; `data-finale` progression `word` → `<variant>` → `done`; `html[data-finale-kind]` = the variant.
 
-- [ ] **Step 1: Failing tests** `the whale eats Studere` (scroll to `section.close`, rest → `data-finale` reaches `word`, then `whale`, then `done` within 12 s) and `the CTA stays clickable` (during `whale`, `document.elementFromPoint` at the CTA's centre is the CTA or inside it).
+- [ ] **Step 1: Failing tests** `pickFinale order` (set flags via `window.__pond.flags` and check the result for each of the 6 cases, first match wins), `the whale eats Studere` (scroll to `section.close`, rest → `data-finale` reaches `word`, then `whale`, then `done` within 12 s), `typing mate gives the mate finale` (type "mate" in the hero first → `data-finale-kind=mate`) and `the CTA stays clickable` (during `whale`, `document.elementFromPoint` at the CTA's centre is the CTA or inside it).
 - [ ] **Step 2: Run, expect FAIL.**
-- [ ] **Step 3: Implement**: koi and profe pixels assemble the word in the band's empty area (avoid the heading, CTA and fine print rects); after 2 s the whale (~4× a koi, ink with marker belly) crosses and swallows the word letter by letter; bubbles; koi re-emerge; profe waves. Once per visit; click on the band's empty space replays.
+- [ ] **Step 3: Implement**: koi and profe pixels assemble the word in the band's empty area (avoid the heading, CTA and fine print rects); after 2 s the whale (~4× a koi, ink with marker belly) crosses and swallows the word letter by letter; bubbles; koi re-emerge; profe waves. Variants per the spec's list (mate, deck, gold, sharks, ride, whale), each with its own sprite and sequence ≤ 8 s; "Final secreto N de 6" line under the band. Once per visit; click on the band's empty space replays the same variant.
 - [ ] **Step 4: Run, expect PASS** (whole `landing` project).
 - [ ] **Step 5: Commit** `feat(landing): whale finale`.
 

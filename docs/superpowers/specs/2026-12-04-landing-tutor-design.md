@@ -67,6 +67,17 @@ from the side, opens its mouth and swallows the word letter by letter, then swim
 koi pop back out of the bubbles (nobody gets hurt), and the profe waves. Once per visit; replays if you click the
 band's empty space. The CTA button stays clickable and is never covered.
 
+**Finale variants (easter eggs).** What eats or carries off the word depends on what the visitor did on the
+page, checked in this order (first match wins), whale as the default:
+1. Typed "mate" → a giant pixel mate drinks the letters through the bombilla, then steam spells "Buen estudio".
+2. Completed the hero deck (8 de 8) → the letters flip into flashcards that fan out and stack into a deck.
+3. Fed the koi until the gold one appeared → a school of gold koi carries the word off like a banner.
+4. Scared the koi 8+ times (clicks near them) → cartoon sharks swim in and eat the word; the koi hide behind the profe.
+5. Took the walkthrough → the whale arrives, and the profe rides it waving.
+6. Default → the whale eats the word.
+The band's empty space replays the same variant; a tiny line under the band names it once
+("Final secreto 2 de 6"), so people know there are others.
+
 **Reduced motion / no JS.** Nothing of this renders; the page reads as it does today.
 
 ## Left to the builder
