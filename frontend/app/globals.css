@@ -1,6 +1,205 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-public-sans), system-ui, sans-serif;
+  --font-serif: var(--font-fraunces), Georgia, serif;
+  --font-mono: var(--font-space-mono), ui-monospace, monospace;
+
+  --color-c-bg: var(--c-bg);
+  --color-c-surface: var(--c-surface);
+  --color-c-surface-2: var(--c-surface-2);
+  --color-c-border: var(--c-border);
+  --color-c-text: var(--c-text);
+  --color-c-muted: var(--c-muted);
+  --color-c-blue: var(--c-blue);
+  --color-c-ring: var(--c-ring);
+  --color-c-on-blue: var(--c-on-blue);
+  --color-c-blue-soft: var(--c-blue-soft);
+  --color-c-blue-border: var(--c-blue-border);
+  --color-c-teal: var(--c-teal);
+  --color-c-teal-soft: var(--c-teal-soft);
+  --color-c-teal-border: var(--c-teal-border);
+  --color-c-violet: var(--c-violet);
+  --color-c-violet-soft: var(--c-violet-soft);
+  --color-c-violet-border: var(--c-violet-border);
+  --color-c-amber: var(--c-amber);
+  --color-c-amber-soft: var(--c-amber-soft);
+  --color-c-red: var(--c-red);
+  --color-c-red-soft: var(--c-red-soft);
+  --color-c-red-border: var(--c-red-border);
+  --color-c-amber-border: var(--c-amber-border);
+  --color-c-green: var(--c-green);
+  --color-c-green-soft: var(--c-green-soft);
+  --color-c-green-border: var(--c-green-border);
+  --color-slate-350: #b0b8c4;
+
+  --shadow-card: 0 20px 60px rgba(40, 30, 20, 0.08);
+  --shadow-card-hover: 0 24px 72px rgba(40, 30, 20, 0.12);
+  --shadow-card-lift:
+    0 28px 80px rgba(40, 30, 20, 0.1), 0 0 0 1px rgba(40, 30, 20, 0.06);
+  --shadow-glow:
+    0 0 0 1px rgba(232, 184, 74, 0.25), 0 8px 32px rgba(40, 30, 20, 0.08);
+  --shadow-btn-focus: 0 0 0 3px rgba(232, 184, 74, 0.3);
+
+  --radius-btn: 6px;
+  --radius-input: 8px;
+  --radius-card: 10px;
+  --radius-panel: 12px;
+  --radius-pill: 20px;
+  --radius-xl2: 1.25rem;
+  --radius-4xl: 1.75rem;
+
+  --ease-studere: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+
+  --animate-fade-in: fade-in 0.3s ease-out;
+  --animate-fade-in-scale: fade-in-scale 0.25s ease-out;
+  --animate-slide-in-left: slide-in-left 0.3s ease-out;
+  --animate-slide-in-right: slide-in-right 0.3s ease-out;
+  --animate-slide-up: slide-up 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-slide-down: slide-down 0.2s ease-out;
+  --animate-scale-in: scale-in 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-bounce-in: bounce-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  --animate-skeleton-shimmer: skeleton-shimmer 1.5s linear infinite;
+  --animate-panel-enter: panel-enter 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-panel-exit: panel-exit 0.2s ease-out;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes fade-in-scale {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @keyframes slide-in-left {
+    from {
+      opacity: 0;
+      transform: translateX(-12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+  @keyframes slide-in-right {
+    from {
+      opacity: 0;
+      transform: translateX(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+  @keyframes slide-up {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes slide-down {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes scale-in {
+    from {
+      opacity: 0;
+      transform: scale(0.92);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @keyframes bounce-in {
+    0% {
+      opacity: 0;
+      transform: scale(0.3);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.05);
+    }
+    70% {
+      transform: scale(0.95);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @keyframes skeleton-shimmer {
+    0% {
+      background-position: -200% 0;
+    }
+    100% {
+      background-position: 200% 0;
+    }
+  }
+  @keyframes panel-enter {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes panel-exit {
+    from {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--c-border, currentcolor);
+  }
+}
 
 /* ── Focus ring override for ECharts charts ──────────────────────────── */
 .echarts-for-react:focus {

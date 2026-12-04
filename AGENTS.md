@@ -4,7 +4,7 @@
 
 ## Stack y estructura
 
-- **`frontend/`** — Next.js 14 (App Router), TypeScript strict, Tailwind 3.4, GSAP, Clerk, Vitest + Playwright
+- **`frontend/`** — Next.js 16 (App Router), React 19, TypeScript strict, Tailwind 4 (tokens in `app/globals.css` `@theme inline`, no `tailwind.config.ts`), GSAP, Clerk 7, Vitest + Playwright
 - **API** — route handlers en `frontend/app/api/*` dentro de la misma app; modelo vía cualquier API compatible con OpenAI (`AI_BASE_URL`/`AI_API_KEY`/`AI_MODEL`), transcripción opcional Whisper-compatible, cuotas diarias por usuario/IP/global (Upstash Redis en prod). Ya no hay `backend/` ni Azure.
 - UI en español (es-AR); código y commits en inglés. No agregar emojis a archivos salvo que el usuario lo pida.
 

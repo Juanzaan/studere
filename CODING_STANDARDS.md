@@ -25,11 +25,11 @@
 ## 2. TECH STACK
 
 ### Frontend
-- **Framework:** Next.js 14.2.5 (App Router)
+- **Framework:** Next.js 16 (App Router; `proxy.ts` replaces `middleware.ts`)
 - **Language:** TypeScript 5.5.4 (strict mode)
-- **UI:** React 18.3.1, TailwindCSS 3.4.7
+- **UI:** React 19, Tailwind CSS 4 (design tokens live in `app/globals.css` under `@theme inline`)
 - **Animations:** GSAP 3.14.2
-- **Visualizations:** ECharts 6.1 (mind map), Recharts 3.8, KaTeX
+- **Visualizations:** SVG mind map (no library), ECharts 6.1 and Recharts 3.8 (analytics), KaTeX
 - **Testing:** Vitest (399 tests, 21 suites), Playwright (9 E2E specs)
 
 ### API (same Next.js app)
@@ -151,7 +151,7 @@ Use CSS variables (defined in `globals.css`). The app shares the landing's ident
 - `--c-red`, `--c-green`, `--c-border`, `--c-ring`
 - Every color has `-soft` / `-border` variants for tinted backgrounds.
 
-Text on the primary accent uses `text-c-on-blue`, never `text-white` (white on yellow fails in dark mode). Tailwind opacity modifiers (`bg-c-blue/20`) do **not** work on these vars; use the `-soft` variants. Each text/background pair passes WCAG AA (≥4.5:1) in both modes.
+Text on the primary accent uses `text-c-on-blue`, never `text-white` (white on yellow fails in dark mode). Tailwind 4 opacity modifiers (`bg-c-blue/20`) work on these vars through `color-mix`, but prefer the `-soft` variants, which are tuned for contrast in both modes. Each text/background pair passes WCAG AA (≥4.5:1) in both modes.
 
 ### Fonts
 `font-sans` = Public Sans (UI), `font-serif` = Fraunces (page titles, headings in generated content), `font-mono` = Space Mono (small uppercase labels). Same three as the landing.

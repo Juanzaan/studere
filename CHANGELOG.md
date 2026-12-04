@@ -15,6 +15,7 @@ All notable changes to the Studere project will be documented in this file.
 
 ### Changed
 - **Stack upgrade:** Next.js 14 to 16 (`middleware.ts` is now `proxy.ts`, route `params` are awaited), React 18 to 19, Clerk 6 to 7 (`<Show when="signed-in">` replaces `<SignedIn>`; the custom auth form keeps the classic `useSignIn`/`useSignUp` through `@clerk/nextjs/legacy` until it moves to the new signals API).
+- **Tailwind 3 to 4:** the config moved into `app/globals.css` (`@theme inline`, so token utilities resolve the font and colour variables where they are used; a plain `@theme` silently dropped the app font to the system font), PostCSS uses `@tailwindcss/postcss`, and the default border colour is the paper border token. The app renders pixel-identical to before.
 - The 404 page is a plain page in the app's own style instead of a black 3D "404" scene; three.js, React Three Fiber and drei are removed.
 - **Interface polish pass** (break-ui, motion review, taste-skill, impeccable and design-engineering audits):
   - Library table keeps the star column on screen with long titles (fixed layout, truncation with the full title on hover); dashboard stats and quick actions fit at 320px. `/dev/seed?data=worst|empty|one|huge` loads stress fixtures (dev only).
