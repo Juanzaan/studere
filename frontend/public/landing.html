@@ -368,6 +368,69 @@ footer .wordmark .w::before{background:#6B5221}
 .pond-note{position:fixed;left:50%;bottom:24px;z-index:45;transform:translate(-50%,8px);padding:10px 16px;border-radius:10px;background:var(--ink);color:var(--sheet);font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s ease,transform .3s var(--ease);max-width:calc(100% - 32px);text-align:center}
 .pond-note.on{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){.pond,.js .pond,.js .pond-toggle{display:none}}
+/* Story: the hero frame plays itself, sections rise in, materials pin while their tabs advance, then the page sinks into the aquarium. */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.js .rv{opacity:0;transform:translateY(28px);transition:opacity .7s var(--ease),transform .7s var(--ease);transition-delay:var(--d,0s)}
+.js .rv.in{opacity:1;transform:none}
+.demo .q,.demo .a,.demo .cite{transition:opacity .3s ease,transform .3s var(--ease)}
+.demo .off{opacity:0;transform:translateY(6px)}
+.demo .a,.demo .cite,.demo .tx li.cited{animation:none}
+.demo .tx li{transition:background-color .45s ease,color .45s ease}
+.demo .tx li .mono{transition:color .45s ease}
+.demo .tx li.playing{color:var(--ink)}
+.demo .tx li.playing .mono{color:var(--amber)}
+.typing::after{content:"";display:inline-block;width:2px;height:1em;background:currentColor;margin-left:2px;vertical-align:-2px;animation:blink 1s steps(1) infinite}
+.dots{display:inline-flex;gap:4px;padding:8px 0}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--ink-soft);animation:dot 1s ease-in-out infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+.cite.playing{background-image:linear-gradient(#F3DC9A,#F3DC9A);background-repeat:no-repeat;background-size:0 100%;animation:play 2.6s linear forwards}
+@keyframes blink{50%{opacity:0}}
+@keyframes dot{50%{transform:translateY(-3px);opacity:.5}}
+@keyframes play{to{background-size:100% 100%}}
+.live{display:inline-flex;align-items:center;gap:6px;font:500 12px/1 var(--sans);color:var(--ink-soft)}
+.live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--bad);animation:dot 1.6s ease-in-out infinite}
+
+/* Pinned materials: 4 screens of scroll, one per tab. */
+section.block.pinned{padding:0;height:400vh}
+.pin-stage{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;justify-content:center;padding-top:60px}
+.pin-stage > .wrap{width:100%}
+.pinned .head{margin-bottom:28px}
+.pinned .panel{min-height:390px}
+.pinned .tabs{position:relative}
+.pin-bar{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:var(--marker)}
+.pin-step{margin-left:auto;align-self:center;font:500 13px/1 var(--sans);color:var(--ink-soft);white-space:nowrap;padding-left:12px}
+
+/* Aquarium: the page sinks into water full of what we know and what we believe. */
+.aqua{position:relative;background:linear-gradient(var(--paper),#0E1B1A 240px);color:#EDE6D8}
+.aqua-stage{position:relative;min-height:100vh;display:flex;align-items:center;overflow:hidden;padding:160px 0 120px}
+.aqua-stage::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(60% 40% at 30% 0%,rgba(239,199,95,.10),transparent 70%),radial-gradient(40% 30% at 75% 10%,rgba(239,199,95,.07),transparent 70%)}
+.aqua-words{position:absolute;inset:0;overflow:hidden;-webkit-mask-image:radial-gradient(46% 34% at 50% 50%,rgba(0,0,0,.12),#000 80%);mask-image:radial-gradient(46% 34% at 50% 50%,rgba(0,0,0,.12),#000 80%)}
+.aw{position:absolute;left:0;top:0;white-space:nowrap;font:400 18px/1 var(--serif);color:#EDE6D8;opacity:.22;will-change:transform;cursor:default;padding:6px 8px;border-radius:6px;transition:opacity .25s ease,color .25s ease}
+.aw.us{font-style:italic;opacity:.34}
+.aw.k{font:400 15px/1 var(--mono)}
+.aw small{display:block;max-width:0;max-height:0;overflow:hidden;font:400 13px/1.3 var(--sans);font-style:normal;color:#C9BEAF;transition:max-height .25s ease}
+.aw.lit{opacity:1;color:var(--marker);z-index:2}
+.aw.lit small{max-width:none;max-height:40px;margin-top:6px}
+.aqua-copy{position:relative;z-index:1;text-align:center;pointer-events:none}
+.aqua-copy a{pointer-events:auto}
+.aqua-kicker{font:500 14px/1 var(--sans);color:var(--marker);letter-spacing:.02em}
+.aqua-lines{list-style:none;margin:28px auto 0;padding:0;max-width:20em;display:grid;gap:28px;font:400 clamp(32px,4.4vw,58px)/1.12 var(--serif);letter-spacing:-.02em;text-wrap:balance}
+.aqua-lines em{font-style:italic;font-weight:500;background:linear-gradient(rgba(239,199,95,.35),rgba(239,199,95,.35)) no-repeat 0 88%/100% .38em}
+.aqua-foot{margin-top:36px;color:#B5A994;font-size:16px}
+.aqua.pinned{height:300vh}
+.aqua.pinned .aqua-stage{position:sticky;top:0;height:100vh;padding:0}
+.aqua.pinned .aqua-lines{display:grid;gap:0}
+.aqua.pinned .aqua-lines li{grid-area:1/1;opacity:0;transform:translateY(18px);filter:blur(4px);transition:opacity .6s var(--ease),transform .6s var(--ease),filter .6s var(--ease)}
+.aqua.pinned .aqua-lines li.on{opacity:1;transform:none;filter:none}
+.aqua-dots{display:none;justify-content:center;gap:8px;margin-top:28px}
+.aqua.pinned .aqua-dots{display:flex}
+.aqua-dots i{width:24px;height:3px;border-radius:2px;background:rgba(237,230,216,.2);transition:background-color .3s ease}
+.aqua-dots i.on{background:var(--marker)}
+.koi-say{position:fixed;z-index:46;max-width:240px;padding:10px 14px;border-radius:12px;background:var(--sheet);color:var(--ink);font:500 14px/1.35 var(--sans);box-shadow:0 12px 28px -12px rgba(31,26,21,.45);border:1px solid var(--rule);opacity:0;transform:translateY(6px) scale(.97);transition:opacity .25s ease,transform .25s var(--ease);pointer-events:none}
+.koi-say.on{opacity:1;transform:none}
+.koi-say b{display:block;font:600 12px/1 var(--sans);color:var(--amber);margin-bottom:4px}
+@media (max-width:700px){.aqua-words{-webkit-mask-image:radial-gradient(80% 26% at 50% 50%,rgba(0,0,0,.05),#000 90%);mask-image:radial-gradient(80% 26% at 50% 50%,rgba(0,0,0,.05),#000 90%)}.aw{font-size:15px}.aw.k{font-size:13px}.aqua-stage{padding:120px 0 96px}.koi-say{max-width:200px;font-size:13px}}
+@media (prefers-reduced-motion:reduce){.js .rv{opacity:1;transform:none;transition:none}.typing::after,.dots i,.live::before{animation:none}}
 </style>
 </head>
 <body>
@@ -463,7 +526,7 @@ footer .wordmark .w::before{background:#6B5221}
     </div>
   </section>
 
-  <section class="block" id="materiales" aria-labelledby="mat-title">
+  <section class="block" id="materiales" aria-labelledby="mat-title" data-koi="card" data-koi-say="De una sola clase sale el resumen, las flashcards, el mapa y el quiz. Seguí bajando.">
     <div class="wrap">
       <div class="head">
         <h2 id="mat-title">De una clase sale todo esto</h2>
@@ -557,7 +620,7 @@ footer .wordmark .w::before{background:#6B5221}
     </div>
   </section>
 
-  <section class="block stude" id="stude" aria-labelledby="stude-title">
+  <section class="block stude" id="stude" aria-labelledby="stude-title" data-koi="tutor" data-koi-say="Hola, soy Stude. Preguntame lo que no te quedó claro y te digo en qué minuto se dijo.">
     <div class="wrap">
       <div class="head">
         <h2 id="stude-title">Stude te contesta con <span class="hl-wrap"><span class="hl">la fuente</span></span></h2>
@@ -594,7 +657,23 @@ footer .wordmark .w::before{background:#6B5221}
     </div>
   </section>
 
-  <section class="block price" id="precio" aria-labelledby="price-title">
+  <section class="aqua" id="acuario" aria-labelledby="aqua-title">
+    <div class="aqua-stage">
+      <div class="aqua-words" aria-hidden="true"></div>
+      <div class="wrap aqua-copy">
+        <h2 class="aqua-kicker" id="aqua-title">Por qué existe Studere</h2>
+        <ol class="aqua-lines">
+          <li class="on">Estudiar no es juntar información. <em>Es entender.</em></li>
+          <li>Por eso Studere te responde con <em>tu clase</em>, no con internet.</li>
+          <li>Queremos que llegues al parcial <em>sabiendo</em>, no adivinando.</li>
+        </ol>
+        <div class="aqua-dots" aria-hidden="true"></div>
+        <p class="aqua-foot">Hecho en Uruguay, para estudiantes de cualquier lugar.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block price" id="precio" aria-labelledby="price-title" data-koi="book" data-koi-say="7 días gratis y sin tarjeta. En serio.">
     <div class="wrap">
       <div class="frame plan">
         <h2 id="price-title">Un solo plan</h2>
@@ -626,7 +705,7 @@ footer .wordmark .w::before{background:#6B5221}
     </div>
   </section>
 
-  <section class="block" id="preguntas" aria-labelledby="faq-title">
+  <section class="block" id="preguntas" aria-labelledby="faq-title" data-koi="tutor" data-koi-say="¿Dudas? Abrí cualquiera, no muerden.">
     <div class="wrap">
       <div class="head"><h2 id="faq-title">Preguntas</h2></div>
       <div class="faq">
@@ -805,72 +884,230 @@ footer .wordmark .w::before{background:#6B5221}
 <button type="button" class="pond-toggle" id="pondToggle" aria-pressed="true"><svg viewBox="0 0 22 12" aria-hidden="true" shape-rendering="crispEdges"><path fill="#B8741F" d="M4 4h2v4H4zM6 2h8v8H6zM14 4h2v4h-2zM16 2h2v2h-2zM16 8h2v2h-2zM18 0h2v2h-2zM18 10h2v2h-2z"/><path fill="#F4EFE6" d="M8 4h2v2H8z"/><path fill="#1F1A15" d="M12 6h2v2h-2z"/></svg><span id="pondLabel">Esconder los peces</span></button>
 <p class="pond-note" id="pondNote" role="status" aria-live="polite"></p>
 <script>
+// Story. The hero frame plays a real exchange with Stude, sections rise in as you reach them,
+// "De una clase" holds still while its four tabs go by, and the aquarium tells why we exist.
+(function(){
+  var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
+
+  // Hero frame: transcribing, a question, Stude answering with the minute, the minute playing.
+  (function(){
+    var fig=document.querySelector('#hero .hero-frame');if(!fig||reduce)return;
+    var lis=[].slice.call(fig.querySelectorAll('.tx li')),ask=fig.querySelector('.ask'),q=ask.querySelector('.q'),a=ask.querySelector('.a'),ap=a.querySelector('div > p:not(.who-name)'),cite=document.getElementById('heroCite'),mono=fig.querySelector('.frame-head .mono');
+    var QA=[
+      {q:'¿De dónde saca la energía la célula?',a:'De la <b>mitocondria</b>: ahí se produce el ATP a partir de la glucosa. Por eso los músculos tienen tantas.',line:1},
+      {q:'¿Por qué los músculos tienen tantas mitocondrias?',a:'Porque gastan mucha energía, y el <b>ATP</b> se produce en la mitocondria. Lo dijo justo después del ejemplo.',line:2}
+    ];
+    lis.forEach(function(li,i){if(!li.id)li.id='hl'+i});
+    var sr=document.createElement('p');sr.className='sr-only';sr.textContent='Ejemplo animado: Stude responde preguntas sobre la clase citando el minuto, por ejemplo la mitocondria en el 12:40.';fig.appendChild(sr);
+    [fig.querySelector('.tx'),ask].forEach(function(el){el.setAttribute('aria-hidden','true')});
+    var live=document.createElement('span');live.className='live';live.textContent='Grabando';
+    var inView=true,run=0;
+    new IntersectionObserver(function(e){inView=e[0].isIntersecting}).observe(fig);
+    async function gate(){while(!inView||document.hidden)await wait(300)}
+    async function type(el,text,ms){el.textContent='';el.classList.add('typing');for(var i=1;i<=text.length;i++){await gate();el.textContent=text.slice(0,i);await wait(ms)}el.classList.remove('typing')}
+    async function stream(el,html){var w=html.split(' ');for(var i=1;i<=w.length;i++){await gate();el.innerHTML=w.slice(0,i).join(' ');await wait(55)}}
+    async function loop(){
+      ask.style.minHeight=ask.offsetHeight+'px';fig.classList.add('demo');
+      for(var n=0;;n++){
+        var s=QA[n%QA.length];
+        q.classList.add('off');a.classList.add('off');cite.classList.add('off');cite.classList.remove('playing');
+        lis.forEach(function(li){li.classList.remove('cited','playing')});
+        await wait(400);
+        // The class plays: the line being heard lights up as it goes by.
+        if(mono.parentNode&&!live.parentNode)mono.parentNode.insertBefore(live,mono);
+        for(var i=0;i<lis.length;i++){await gate();lis[i].classList.add('playing');await wait(900);lis[i].classList.remove('playing')}
+        if(live.parentNode)live.remove();
+        q.textContent='';q.classList.remove('off');await type(q,s.q,32);await wait(350);
+        ap.innerHTML='<span class="dots"><i></i><i></i><i></i></span>';a.classList.remove('off');await wait(1000);
+        await stream(ap,s.a);await wait(250);
+        lis[s.line].classList.add('cited');cite.href='#'+lis[s.line].id;
+        cite.lastChild.textContent='Clase, '+lis[s.line].querySelector('.mono').textContent;cite.classList.remove('off');
+        await wait(900);cite.classList.add('playing');
+        await wait(5200);await gate();
+      }
+    }
+    // Start once the first paint is done, so the page opens on the full example.
+    setTimeout(loop,2600);
+  })();
+
+  if(reduce)return;
+
+  // Rise in: headings and frames below the fold arrive as you reach them.
+  var rv=[].slice.call(document.querySelectorAll('.inputs li,.block .head,.block .frame,.why-paid > div,.faq details,.close .wrap > *'));
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{rootMargin:'0px 0px -8% 0px'});
+  rv.forEach(function(el){var b=el.getBoundingClientRect();if(b.top<innerHeight)return;el.classList.add('rv');
+    var sib=[].slice.call(el.parentNode.children).filter(function(x){return x.tagName===el.tagName}),i=sib.indexOf(el);el.style.setProperty('--d',Math.min(i,5)*.07+'s');io.observe(el)});
+
+  // Pin "De una clase": four screens of scroll, one per tab, on screens tall enough to hold it.
+  var mat=document.getElementById('materiales'),tabs=[].slice.call(document.querySelectorAll('[role=tab]'));
+  var pinOK=matchMedia('(min-width:1001px) and (min-height:820px)');
+  var bar,stepEl,last=-1,matPinned=false;
+  function pinMat(){
+    if(matPinned||!pinOK.matches||!mat||!tabs.length)return;
+    var wrap=mat.querySelector(':scope > .wrap'),stage=document.createElement('div');stage.className='pin-stage';mat.insertBefore(stage,wrap);stage.appendChild(wrap);
+    var tl=mat.querySelector('.tabs');bar=document.createElement('span');bar.className='pin-bar';tl.appendChild(bar);
+    stepEl=document.createElement('span');stepEl.className='pin-step';stepEl.setAttribute('aria-hidden','true');tl.appendChild(stepEl);
+    mat.classList.add('pinned');matPinned=true;onScroll();
+  }
+  // Aquarium: three lines, one screen each, while words drift by.
+  var aq=document.getElementById('acuario'),lines=aq?[].slice.call(aq.querySelectorAll('.aqua-lines li')):[],dots=[],aqLast=-1;
+  if(aq){aq.classList.add('pinned');var dw=aq.querySelector('.aqua-dots');lines.forEach(function(){var i=document.createElement('i');dw.appendChild(i);dots.push(i)})}
+  function prog(el){var b=el.getBoundingClientRect(),h=b.height-innerHeight;return h>0?Math.max(0,Math.min(.9999,-b.top/h)):0}
+  function onScroll(){
+    if(matPinned){var p=prog(mat),s=Math.floor(p*tabs.length);bar.style.width=(p*100)+'%';
+      if(s!==last){last=s;if(tabs[s].getAttribute('aria-selected')!=='true')tabs[s].click();stepEl.textContent=(s+1)+' de '+tabs.length+(s<tabs.length-1?' · seguí bajando':'')}}
+    if(aq){var s2=Math.floor(prog(aq)*lines.length);if(s2!==aqLast){aqLast=s2;lines.forEach(function(l,i){l.classList.toggle('on',i===s2)});dots.forEach(function(d,i){d.classList.toggle('on',i<=s2)})}}
+  }
+  pinMat();pinOK.addEventListener&&pinOK.addEventListener('change',pinMat);
+  addEventListener('scroll',onScroll,{passive:true});onScroll();
+
+  // The words in the water: what we believe, in italics, and the things people study, drifting by.
+  (function(){
+    var box=aq&&aq.querySelector('.aqua-words');if(!box)return;
+    var W=[['entender','lo que queda después del parcial',1],['curiosidad','por donde empieza todo',1],['tu clase','la fuente de cada respuesta',1],['constancia','un poco por día rinde más',1],
+      ['repaso espaciado','"Fácil" vuelve en una semana',1],['sin humo','si no se dijo en clase, Stude te avisa',1],['cualquier materia','de Álgebra a Historia',1],['el minuto exacto','para volver a escucharlo',1],
+      ['preguntar sin vergüenza','a Stude le podés preguntar diez veces',1],['hecho en Uruguay','para estudiar desde cualquier lugar',1],
+      ['a² + b² = c²',0,2],['E = mc²',0,2],['H₂O',0,2],['π ≈ 3,14',0,2],['6,02 × 10²³',0,2],['ADN',0],['fotosíntesis',0],['mitocondria',0],['Revolución Francesa',0],['Las Piedras, 1811',0],
+      ['oferta y demanda',0],['Mendel',0],['sujeto y predicado',0],['Newton',0],['Platón',0],['célula',0],['logaritmo',0],['Darwin',0]];
+    var items=[],bw,bh,mx=-1e4,my=-1e4,on=false,raf=0,lt=0;
+    if(innerWidth<700)W=W.filter(function(w,i){return i%2===0});
+    W.forEach(function(w,i){var el=document.createElement('span');el.className='aw'+(w[2]===1?' us':w[2]===2?' k':'');el.textContent=w[0];
+      if(w[1]){var sm=document.createElement('small');sm.textContent=w[1];el.appendChild(sm)}
+      box.appendChild(el);var depth=.85+Math.random()*.45;
+      items.push({el:el,x:Math.random(),y:.06+Math.random()*.88,v:(.012+Math.random()*.02)*(i%2?1:-1)*depth,ph:Math.random()*6.28,s:depth,lit:false})});
+    function size(){bw=box.clientWidth;bh=box.clientHeight}
+    function frame(t){raf=0;if(!on)return;var dt=Math.min(.05,(t-lt)/1000||.016);lt=t;
+      for(var i=0;i<items.length;i++){var it=items[i];
+        if(!it.lit){it.x+=it.v*dt;if(it.x>1.1)it.x=-.25;if(it.x<-.25)it.x=1.1}
+        it.ph+=dt*.8;var px=it.x*bw,py=it.y*bh+Math.sin(it.ph)*10;
+        var near=Math.abs(mx-px-40)<80&&Math.abs(my-py-10)<30;
+        if(near!==it.lit){it.lit=near;it.el.classList.toggle('lit',near)}
+        it.el.style.transform='translate('+px.toFixed(1)+'px,'+py.toFixed(1)+'px) scale('+it.s.toFixed(2)+')'}
+      raf=requestAnimationFrame(frame)}
+    size();addEventListener('resize',size);
+    box.parentNode.addEventListener('pointermove',function(e){var b=box.getBoundingClientRect();mx=e.clientX-b.left;my=e.clientY-b.top});
+    box.parentNode.addEventListener('pointerleave',function(){mx=my=-1e4});
+    new IntersectionObserver(function(e){on=e[0].isIntersecting;if(on&&!raf){size();lt=performance.now();raf=requestAnimationFrame(frame)}}).observe(aq);
+  })();
+})();
+</script>
+<script>
 // Pond. After the hero, pixel koi follow you down the page: they wander, come to the cursor,
-// scatter when you tap near them and swim to food when you click on empty paper.
+// scatter when you click near them and swim to food you drop on empty paper. When a section with
+// data-koi comes into view, one koi swims to the side, turns into that shape (Stude, a flashcard,
+// a book), says its line, turns back and crosses to the other side. In the aquarium more koi join.
 (function(){
   var cv=document.getElementById('pond'),btn=document.getElementById('pondToggle'),lab=document.getElementById('pondLabel'),note=document.getElementById('pondNote'),hero=document.getElementById('hero');
   if(!cv||!cv.getContext||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   var cx=cv.getContext('2d'),C=6,W,H,dpr,cols,rows,val,col,fish=[],food=[],rings=[];
-  var mouse={x:-1e4,y:-1e4,t:0},lastY=scrollY,heroOut=false,off=false,running=false,raf=0,last=0,eaten=0,noteT=0;
+  var mouse={x:-1e4,y:-1e4},lastY=scrollY,heroOut=false,inAqua=false,off=false,running=false,raf=0,last=0,eaten=0,noteT=0,side=1;
+  var say=document.createElement('p');say.className='koi-say';say.setAttribute('aria-hidden','true');document.body.appendChild(say);
   try{off=localStorage.getItem('studere-peces')==='off'}catch(e){}
-  // Patterns: kohaku (amber with paper patches), sumi (ink with marker patches), ogon (all gold, earned).
   var PAL={kohaku:['#B8741F','#F4EFE6'],sumi:['#2A231C','#EFC75F'],ogon:['#EFC75F','#B8741F']};
+  var INK={'#':'#1F1A15',o:'#EFC75F',p:'#FBF8F2',a:'#B8741F',s:'#8C7F70'};
+  // Shapes as pixel maps. Stude is the "S" badge of the app.
+  var SHAPES={
+    tutor:['.ooooooooo.','o#########o','o###pppp##o','o##p######o','o##p######o','o###ppp###o','o######p##o','o######p##o','o##pppp###o','o#########o','.ooooooooo.'],
+    card:['aaaaaaaaaaaaaa','appppppppppppa','app########ppa','appppppppppppa','app#####pppppa','appppppppppppa','appooooopppppa','appppppppppppa','aaaaaaaaaaaaaa'],
+    book:['.aaaaaa.aaaaaa.','apppppp#ppppppa','ap####p#p####pa','apppppp#ppppppa','ap###pp#p####pa','apppppp#ppppppa','ap####p#p##pppa','apppppp#ppppppa','.aaaaaaaaaaaaa.']
+  };
+  function shapeCells(name,x,y){var m=SHAPES[name],h=m.length,w=m[0].length,out=[];
+    for(var j=0;j<h;j++)for(var i=0;i<w;i++){var ch=m[j][i];if(ch&&ch!=='.')out.push({x:x+(i-w/2)*C,y:y+(j-h/2)*C,c:INK[ch]})}return out}
   function measure(){W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,2);cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
-    cols=Math.ceil(W/C);rows=Math.ceil(H/C);val=new Float32Array(cols*rows);col=new Uint8Array(cols*rows);
-    var n=W<700?2:3;while(fish.length<n)fish.push(spawn(fish.length));fish.length=n}
-  function spawn(i){var x=W*(.2+.6*Math.random()),y=-60-i*70;
-    return {x:x,y:y,a:Math.PI/2+(Math.random()-.5),sp:70+Math.random()*30,turn:0,len:12+(Math.random()*4|0),r:2.3+Math.random()*.5,
-      kind:i%3===1?'sumi':'kohaku',seed:Math.random()*1e3|0,orbit:i*2.1,flee:0,fed:0,trail:[]}}
+    cols=Math.ceil(W/C);rows=Math.ceil(H/C);val=new Float32Array(cols*rows);col=new Uint8Array(cols*rows);if(!fish.length)for(var i=0;i<base();i++)fish.push(spawn(i,true))}
+  function base(){return W<700?2:3}
+  function want(){return inAqua?(W<700?4:7):base()}
+  function spawn(i,top){var fromLeft=Math.random()<.5;
+    return {x:top?W*(.2+.6*Math.random()):(fromLeft?-50:W+50),y:top?-60-i*70:H*(.25+.5*Math.random()),a:top?Math.PI/2:(fromLeft?0:Math.PI),sp:70+Math.random()*30,turn:0,
+      len:12+(Math.random()*4|0),r:2.3+Math.random()*.5,kind:i%3===1?'sumi':'kohaku',seed:Math.random()*1e3|0,orbit:i*2.1,flee:0,trail:[],mode:'swim',leave:false}}
   function wrapA(a){while(a>Math.PI)a-=6.283;while(a<-Math.PI)a+=6.283;return a}
+  function ease(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2}
+
   function step(dt){
-    var t=performance.now()/1000;
-    for(var i=0;i<fish.length;i++){var f=fish[i],tx=null,ty=null,want=f.sp;
-      // Pick a goal: food first, then the cursor, then a slow random wander.
-      var best=1e9;for(var k=0;k<food.length;k++){var d=Math.hypot(food[k].x-f.x,food[k].y-f.y);if(d<best){best=d;tx=food[k].x;ty=food[k].y}}
-      if(tx!==null)want=f.sp*1.9;
-      else if(mouse.x>-1e3&&Math.hypot(mouse.x-f.x,mouse.y-f.y)<340){var o=t*.8+f.orbit;tx=mouse.x+Math.cos(o)*70;ty=mouse.y+Math.sin(o)*50;want=f.sp*1.2}
-      var desired=f.a;
+    var t=performance.now()/1000,k;
+    scout(dt);
+    // More koi in the aquarium; the extra ones swim off when you leave it.
+    var n=0;for(k=0;k<fish.length;k++)if(!fish[k].leave)n++;
+    if(n<want())fish.push(spawn(fish.length,false));
+    else if(n>want()){for(k=fish.length-1;k>=0;k--)if(!fish[k].leave&&fish[k].mode==='swim'){fish[k].leave=true;break}}
+    for(var i=fish.length-1;i>=0;i--){var f=fish[i];
+      if(f.mode==='morph'||f.mode==='hold'||f.mode==='unmorph'){morphStep(f,dt);continue}
+      var tx=null,ty=null,speed=f.sp,turn=1.2;
+      if(f.mode==='goto'){tx=f.goal.x;ty=f.goal.y;speed=f.sp*1.8;turn=3;
+        if(Math.hypot(tx-f.x,ty-f.y)<24){startMorph(f);continue}}
+      else if(f.leave){tx=f.x<W/2?-200:W+200;ty=f.y;speed=f.sp*1.4;turn=2;if(f.x<-90||f.x>W+90){fish.splice(i,1);continue}}
+      else{
+        var best=1e9;for(k=0;k<food.length;k++){var d=Math.hypot(food[k].x-f.x,food[k].y-f.y);if(d<best){best=d;tx=food[k].x;ty=food[k].y}}
+        if(tx!==null){speed=f.sp*1.9;turn=2.2}
+        else if(mouse.x>-1e3&&Math.hypot(mouse.x-f.x,mouse.y-f.y)<340){var o=t*.8+f.orbit;tx=mouse.x+Math.cos(o)*70;ty=mouse.y+Math.sin(o)*50;speed=f.sp*1.2;turn=2.2}
+      }
+      var desired;
       if(tx!==null)desired=Math.atan2(ty-f.y,tx-f.x);
       else{f.turn+=(Math.random()-.5)*dt*3;f.turn*=.98;desired=f.a+f.turn}
-      // Stay in (or come back to) the viewport.
-      var m=50;if(f.x<m)desired=Math.atan2(Math.sin(desired),Math.abs(Math.cos(desired))+1);if(f.x>W-m)desired=Math.atan2(Math.sin(desired),-Math.abs(Math.cos(desired))-1);
-      if(f.y<m+60)desired=Math.atan2(Math.abs(Math.sin(desired))+1,Math.cos(desired));if(f.y>H-m)desired=Math.atan2(-Math.abs(Math.sin(desired))-1,Math.cos(desired));
-      if(f.flee>0){f.flee-=dt;want=f.sp*3.2}
-      else{f.a+=wrapA(desired-f.a)*Math.min(1,dt*(tx!==null?2.2:1.2))}
-      var sp=want*(1+.15*Math.sin(t*3+f.seed));f.x+=Math.cos(f.a)*sp*dt;f.y+=Math.sin(f.a)*sp*dt;
+      if(!f.leave&&f.mode==='swim'){var m=50;
+        if(f.x<m)desired=Math.atan2(Math.sin(desired),Math.abs(Math.cos(desired))+1);if(f.x>W-m)desired=Math.atan2(Math.sin(desired),-Math.abs(Math.cos(desired))-1);
+        if(f.y<m+60)desired=Math.atan2(Math.abs(Math.sin(desired))+1,Math.cos(desired));if(f.y>H-m)desired=Math.atan2(-Math.abs(Math.sin(desired))-1,Math.cos(desired))}
+      if(f.flee>0){f.flee-=dt;speed=f.sp*3.2}else f.a+=wrapA(desired-f.a)*Math.min(1,dt*turn);
+      var sp=speed*(1+.15*Math.sin(t*3+f.seed));f.x+=Math.cos(f.a)*sp*dt;f.y+=Math.sin(f.a)*sp*dt;
       var tr=f.trail;if(!tr.length||Math.hypot(tr[0]-f.x,tr[1]-f.y)>C*.9){tr.unshift(f.x,f.y);if(tr.length>f.len*2)tr.length=f.len*2}
-      for(k=food.length-1;k>=0;k--)if(Math.hypot(food[k].x-f.x,food[k].y-f.y)<16){rings.push({x:food[k].x,y:food[k].y,r:4,a:.8});food.splice(k,1);f.fed++;fedOne(f)}
+      for(k=food.length-1;k>=0;k--)if(Math.hypot(food[k].x-f.x,food[k].y-f.y)<16){rings.push({x:food[k].x,y:food[k].y,r:4,a:.8});food.splice(k,1);fedOne(f)}
     }
     for(k=0;k<food.length;k++){food[k].y+=14*dt;food[k].x+=Math.sin(t*2+k)*6*dt}
     for(k=rings.length-1;k>=0;k--){rings[k].r+=60*dt;rings[k].a-=dt*1.1;if(rings[k].a<=0)rings.splice(k,1)}
   }
+
+  // Shapeshift: every cell of the koi travels to a cell of the shape, and back.
+  function fishCells(f){var g=new Float32Array(cols*rows),c=new Uint8Array(cols*rows),cl=[];drawFish(f,g,c,cl);var out=[];
+    for(var k=0;k<g.length;k++)if(g[k]>0)out.push({x:(k%cols)*C,y:(k/cols|0)*C,c:cl[c[k]]});return out}
+  function pair(src,dst){var p=[];if(!src.length)src=[{x:dst[0].x,y:dst[0].y,c:dst[0].c}];
+    src=src.slice().sort(function(a,b){return a.x-b.x||a.y-b.y});var d=dst.slice().sort(function(a,b){return a.x-b.x||a.y-b.y});
+    var n=Math.max(src.length,d.length);for(var i=0;i<n;i++){var s=src[Math.floor(i*src.length/n)],e=d[Math.floor(i*d.length/n)];p.push({sx:s.x,sy:s.y,sc:s.c,ex:e.x,ey:e.y,ec:e.c,dl:Math.random()*.25})}return p}
+  function startMorph(f){f.mode='morph';f.mt=0;f.parts=pair(fishCells(f),shapeCells(f.goal.shape,f.goal.x,f.goal.y))}
+  function morphStep(f,dt){
+    if(f.mode==='morph'){f.mt+=dt/.9;if(f.mt>=1){f.mode='hold';f.mt=0;showSay(f)}}
+    else if(f.mode==='hold'){f.mt+=dt;if(f.mt>3.6){hideSay();f.mode='unmorph';f.mt=0;
+      // Turn back facing the other side of the screen, then swim across.
+      f.a=f.goal.x>W/2?Math.PI:0;f.trail=[];for(var k=0;k<f.len;k++){f.trail.push(f.x-Math.cos(f.a)*k*C*.9,f.y)}
+      var to=fishCells(f);f.parts=pair(shapeCells(f.goal.shape,f.goal.x,f.goal.y),to)}}
+    else if(f.mode==='unmorph'){f.mt+=dt/.8;if(f.mt>=1){f.mode='swim';f.parts=null;f.flee=.9;busy=false}}
+  }
+  function showSay(f){var g=f.goal,w=SHAPES[g.shape][0].length*C/2;say.innerHTML='';var b=document.createElement('b');b.textContent=g.who;say.appendChild(b);say.appendChild(document.createTextNode(g.say));
+    say.style.top=Math.max(70,g.y-30)+'px';if(g.x>W/2){say.style.left='';say.style.right=(W-g.x+w+12)+'px'}else{say.style.right='';say.style.left=(g.x+w+12)+'px'}
+    say.classList.add('on')}
+  function hideSay(){say.classList.remove('on')}
+
   function fedOne(f){eaten++;
-    if(eaten===3)say('Les gusta. Pero ojo: pez que come de más, nada lento.');
-    if(eaten===7){f.kind='ogon';f.len+=3;say('Apareció un koi dorado. Dicen que trae suerte en los parciales.')}
-    if(eaten===12)say('Los peces ya comieron. ¿Y vos? Estudiar con hambre no rinde.')}
-  function say(txt){note.textContent=txt;note.classList.add('on');clearTimeout(noteT);noteT=setTimeout(function(){note.classList.remove('on')},4200)}
-  function stamp(x,y,r,c,v){var ci=x/C,cj=y/C,R=Math.ceil(r);
+    if(eaten===3)tell('Les gusta. Pero ojo: pez que come de más, nada lento.');
+    if(eaten===7){f.kind='ogon';f.len+=3;tell('Apareció un koi dorado. Dicen que trae suerte en los parciales.')}
+    if(eaten===12)tell('Los peces ya comieron. ¿Y vos? Estudiar con hambre no rinde.')}
+  function tell(txt){note.textContent=txt;note.classList.add('on');clearTimeout(noteT);noteT=setTimeout(function(){note.classList.remove('on')},4200)}
+
+  function stamp(g,cc,x,y,r,c,v){var ci=x/C,cj=y/C,R=Math.ceil(r);
     for(var j=(cj|0)-R;j<=(cj|0)+R;j++){if(j<0||j>=rows)continue;for(var i=(ci|0)-R;i<=(ci|0)+R;i++){if(i<0||i>=cols)continue;
-      var dx=i+.5-ci,dy=j+.5-cj;if(dx*dx+dy*dy>r*r)continue;var q=j*cols+i;if(val[q]<v){val[q]=v;col[q]=c}}}}
+      var dx=i+.5-ci,dy=j+.5-cj;if(dx*dx+dy*dy>r*r)continue;var q=j*cols+i;if(g[q]<v){g[q]=v;cc[q]=c}}}}
+  function drawFish(f,g,cc,COLS){var tr=f.trail,L=tr.length/2,t=performance.now()/1000;if(L<4)return;
+    var b=COLS.length;COLS.push(PAL[f.kind][0],PAL[f.kind][1]);
+    for(var p=0;p<L;p++){var u=p/(L-1),prof=u<.2?.6+.4*u/.2:1-.8*(u-.2)/.8;
+      var patch=((Math.floor(u*7)*31+f.seed)%5===0)||(f.kind!=='ogon'&&u>.08&&u<.18),pc=b+(patch?1:0);
+      stamp(g,cc,tr[p*2],tr[p*2+1],f.r*prof,pc,1);if(p+1<L)stamp(g,cc,(tr[p*2]+tr[p*2+2])/2,(tr[p*2+1]+tr[p*2+3])/2,f.r*prof,pc,1);
+      if(p===Math.round(L*.28)&&p+1<L){var dx=tr[p*2]-tr[p*2+2],dy=tr[p*2+1]-tr[p*2+3],dl=Math.hypot(dx,dy)||1,nx=-dy/dl,ny=dx/dl,o=f.r*C*1.05,fl=Math.sin(t*6+f.seed)*.3;
+        stamp(g,cc,tr[p*2]+nx*o*(1+fl)-dx/dl*C,tr[p*2+1]+ny*o*(1+fl)-dy/dl*C,1.2,b,.85);stamp(g,cc,tr[p*2]-nx*o*(1-fl)-dx/dl*C,tr[p*2+1]-ny*o*(1-fl)-dy/dl*C,1.2,b,.85)}}
+    var e=(L-1)*2,ex=tr[e],ey=tr[e+1],bx=tr[e-2],by=tr[e-1],tx=ex-bx,ty=ey-by,tl=Math.hypot(tx,ty)||1,px=-ty/tl,py=tx/tl,sw=Math.sin(t*5+f.seed)*.5;
+    for(var q=1;q<=3;q++){stamp(g,cc,ex+tx/tl*q*C*.8+px*q*C*(.6+sw),ey+ty/tl*q*C*.8+py*q*C*(.6+sw),1,b,.8);stamp(g,cc,ex+tx/tl*q*C*.8-px*q*C*(.6-sw),ey+ty/tl*q*C*.8-py*q*C*(.6-sw),1,b,.8)}}
   var COLS=[];
   function paint(){
-    val.fill(0);COLS.length=0;var t=performance.now()/1000;
-    for(var i=0;i<fish.length;i++){var f=fish[i],tr=f.trail,L=tr.length/2;if(L<4)continue;
-      var base=COLS.length;COLS.push(PAL[f.kind][0],PAL[f.kind][1]);
-      for(var p=0;p<L;p++){var u=p/(L-1),prof=u<.2?.6+.4*u/.2:1-.8*(u-.2)/.8;
-        // Patches come from the fish's seed, so each koi keeps its own pattern.
-        var patch=((Math.floor(u*7)*31+f.seed)%5===0)||(f.kind!=='ogon'&&u>.08&&u<.18);
-        var pc=base+(patch?1:0);stamp(tr[p*2],tr[p*2+1],f.r*prof,pc,1);if(p+1<L)stamp((tr[p*2]+tr[p*2+2])/2,(tr[p*2+1]+tr[p*2+3])/2,f.r*prof,pc,1);
-        if(p===Math.round(L*.28)&&p+1<L){var dx=tr[p*2]-tr[p*2+2],dy=tr[p*2+1]-tr[p*2+3],dl=Math.hypot(dx,dy)||1,nx=-dy/dl,ny=dx/dl,o=f.r*C*1.05,fl=Math.sin(t*6+f.seed)*.3;
-          stamp(tr[p*2]+nx*o*(1+fl)-dx/dl*C,tr[p*2+1]+ny*o*(1+fl)-dy/dl*C,1.2,base,.85);stamp(tr[p*2]-nx*o*(1-fl)-dx/dl*C,tr[p*2+1]-ny*o*(1-fl)-dy/dl*C,1.2,base,.85)}}
-      var e=(L-1)*2,ex=tr[e],ey=tr[e+1],bx=tr[e-2],by=tr[e-1],tx=ex-bx,ty=ey-by,tl=Math.hypot(tx,ty)||1,px=-ty/tl,py=tx/tl,sw=Math.sin(t*5+f.seed)*.5;
-      for(var q=1;q<=3;q++){stamp(ex+tx/tl*q*C*.8+px*q*C*(.6+sw),ey+ty/tl*q*C*.8+py*q*C*(.6+sw),1,base,.8);stamp(ex+tx/tl*q*C*.8-px*q*C*(.6-sw),ey+ty/tl*q*C*.8-py*q*C*(.6-sw),1,base,.8)}
-    }
+    val.fill(0);COLS.length=0;
+    for(var i=0;i<fish.length;i++)if(!fish[i].parts)drawFish(fish[i],val,col,COLS);
     cx.clearRect(0,0,W,H);
     for(var c=0;c<COLS.length;c++){cx.fillStyle=COLS[c];
       for(var lv=0;lv<2;lv++){cx.globalAlpha=lv?.92:.6;cx.beginPath();var any=false;
         for(var k=0;k<val.length;k++){var v=val[k];if(!v||col[k]!==c||(lv?v<.9:v>=.9))continue;cx.rect((k%cols)*C+.5,(k/cols|0)*C+.5,C-1,C-1);any=true}
         if(any)cx.fill()}}
+    cx.globalAlpha=.95;
+    for(i=0;i<fish.length;i++){var f=fish[i];if(!f.parts)continue;var T=f.mode==='hold'?1:f.mt;
+      for(var j=0;j<f.parts.length;j++){var P=f.parts[j],u=ease(Math.max(0,Math.min(1,(T-P.dl)/(1-P.dl)))),wob=Math.sin(u*Math.PI)*8;
+        var x=P.sx+(P.ex-P.sx)*u,y=P.sy+(P.ey-P.sy)*u-wob;cx.fillStyle=u<.5?P.sc:P.ec;cx.fillRect(Math.round(x/C)*C+.5,Math.round(y/C)*C+.5,C-1,C-1)}}
     cx.globalAlpha=1;cx.fillStyle='#B8741F';
     for(k=0;k<food.length;k++)cx.fillRect((food[k].x/C|0)*C+1,(food[k].y/C|0)*C+1,C-2,C-2);
     for(k=0;k<rings.length;k++){var r=rings[k],n=Math.max(8,r.r/2|0);cx.globalAlpha=Math.max(0,r.a);cx.fillStyle='#8A590B';
@@ -880,21 +1117,33 @@ footer .wordmark .w::before{background:#6B5221}
   function loop(ts){raf=0;if(!running)return;var dt=Math.min(.033,(ts-last)/1000||.016);last=ts;step(dt);paint();raf=requestAnimationFrame(loop)}
   function live(){return heroOut&&!off&&!document.hidden}
   function start(){if(running||!live())return;running=true;last=performance.now();raf=requestAnimationFrame(loop)}
-  function stop(){running=false;if(raf)cancelAnimationFrame(raf);raf=0;cx.clearRect(0,0,W,H)}
+  function stop(){running=false;if(raf)cancelAnimationFrame(raf);raf=0;cx.clearRect(0,0,W,H);hideSay()}
   function sync(){btn.classList.toggle('show',heroOut);btn.setAttribute('aria-pressed',String(!off));lab.textContent=off?'Traer los peces':'Esconder los peces';live()?start():stop()}
   measure();
-  // The koi arrive when the hero is mostly gone, swimming down from the top as if they followed you.
   new IntersectionObserver(function(e){var was=heroOut;heroOut=e[0].intersectionRatio<.25;
-    if(heroOut&&!was)fish.forEach(function(f,i){if(f.y>-20&&f.y<H+20)return;f.x=W*(.2+.6*Math.random());f.y=-40-i*60;f.a=Math.PI/2;f.trail=[]});sync()},{threshold:[0,.25,.5]}).observe(hero);
-  // Scrolling moves the page under the water: the fish drift with it a bit, then swim to catch up.
+    if(heroOut&&!was)fish.forEach(function(f,i){if(f.mode!=='swim'||(f.y>-20&&f.y<H+20))return;f.x=W*(.2+.6*Math.random());f.y=-40-i*60;f.a=Math.PI/2;f.trail=[]});sync()},{threshold:[0,.25,.5]}).observe(hero);
+  var aq=document.getElementById('acuario');if(aq)new IntersectionObserver(function(e){inAqua=e[0].isIntersecting}).observe(aq);
+  // Sections that a koi presents. One at a time, once each, alternating sides.
+  var busy=false;
+  // Checked from the loop, so a section already on screen when the koi arrive still gets its visit.
+  var koiEls=[].slice.call(document.querySelectorAll('[data-koi]')),scoutT=0;
+  function scout(dt){scoutT+=dt;if(scoutT<.6||busy)return;scoutT=0;
+    for(var n=0;n<koiEls.length;n++){var el=koiEls[n];if(el.dataset.koiDone)continue;var b=el.getBoundingClientRect();
+      if(!(b.top<H*.55&&b.bottom>H*.45))continue;
+      var free=fish.filter(function(f){return f.mode==='swim'&&!f.leave});if(!free.length)return;
+      var gut=Math.max(0,(W-1120)/2),x=side>0?W-Math.max(46,gut/2):Math.max(46,gut/2),y=Math.round(H*.42);
+      free.sort(function(a,b){return Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y)});
+      var f=free[0];f.mode='goto';f.goal={x:x,y:y,shape:el.dataset.koi,say:el.dataset.koiSay,who:el.dataset.koi==='tutor'?'Stude':'Studere'};
+      el.dataset.koiDone='1';busy=true;side=-side;return}}
+  // Scrolling moves the page under the water: swimming koi drift with it, then catch up. Shapes stay put.
   addEventListener('scroll',function(){var dy=scrollY-lastY;lastY=scrollY;if(!running)return;var k=Math.max(-120,Math.min(120,dy))*.6;
-    fish.forEach(function(f){f.y-=k;for(var i=1;i<f.trail.length;i+=2)f.trail[i]-=k});food.forEach(function(p){p.y-=dy});rings.forEach(function(r){r.y-=dy})},{passive:true});
+    fish.forEach(function(f){if(f.mode!=='swim')return;var d=Math.max(Math.min(k,f.y-40),f.y-H+40);if(f.y<40||f.y>H-40)d=0;f.y-=d;for(var i=1;i<f.trail.length;i+=2)f.trail[i]-=d});food.forEach(function(p){p.y-=dy});rings.forEach(function(r){r.y-=dy})},{passive:true});
   addEventListener('pointermove',function(e){if(e.pointerType==='mouse'){mouse.x=e.clientX;mouse.y=e.clientY}},{passive:true});
   document.addEventListener('pointerleave',function(){mouse.x=mouse.y=-1e4});
-  document.addEventListener('click',function(e){if(!running||e.target.closest('a,button,input,label,summary,details,select,textarea,[role=tab],.frame,.deck'))return;
+  document.addEventListener('click',function(e){if(!running||e.target.closest('a,button,input,label,summary,details,select,textarea,[role=tab],.frame,.deck,.aw'))return;
     var sel=getSelection&&getSelection();if(sel&&String(sel).length)return;
     var x=e.clientX,y=e.clientY,near=false;
-    fish.forEach(function(f){if(Math.hypot(f.x-x,f.y-y)<110){near=true;f.flee=.7;f.a=Math.atan2(f.y-y,f.x-x)}});
+    fish.forEach(function(f){if(f.mode==='swim'&&Math.hypot(f.x-x,f.y-y)<110){near=true;f.flee=.7;f.a=Math.atan2(f.y-y,f.x-x)}});
     rings.push({x:x,y:y,r:4,a:.7});
     if(!near&&food.length<6)for(var i=0;i<3;i++)food.push({x:x+(i-1)*10,y:y+(i%2)*6});
   });
