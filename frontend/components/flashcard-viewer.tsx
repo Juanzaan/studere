@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import gsap from "gsap";
+import { animate, type AnimationPlaybackControls } from "motion";
+
+const EASE: [number, number, number, number] = [0.23, 1, 0.32, 1];
 import { ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
 import { Flashcard } from "@/lib/types";
 import { saveFlashcardAttempt } from "@/lib/analytics-storage";
@@ -32,7 +34,7 @@ const CONFIDENCE_BUTTONS: Array<{ value: NonNullable<Flashcard["confidence"]>; l
 ];
 
 /**
- * Interactive flashcard viewer with flip animation (GSAP), spaced repetition buttons,
+ * Interactive flashcard viewer with flip animation (Motion), spaced repetition buttons,
  * and slide navigation. Supports keyboard-accessible flip via click.
  *
  * Renders a progress bar (`role="progressbar"`), confidence rating buttons
@@ -101,38 +103,48 @@ export function FlashcardViewer({ flashcards, sessionId, onReviewComplete, onGen
 
   const progress = Math.round(((maxReached + 1) / total) * 100);
 
-  const flipTl = useRef<gsap.core.Timeline | null>(null);
+  // The flip turns the card edge-on (120ms), swaps the face, then turns it
+  // back (180ms). A second click during the first half undoes it from where
+  // it is; a click after that finishes the current flip and starts a new one.
+  const flip = useRef<{ anim: AnimationPlaybackControls; firstHalf: boolean } | null>(null);
   const handleFlip = () => {
-    if (!cardRef.current) { setFlipped((f) => !f); return; }
-    // A second click before the card is edge-on reverses the first flip
-    // (two clicks = back where you started); after it, a new flip starts.
-    const running = flipTl.current;
-    if (running?.isActive() && running.progress() < 0.4) { running.reverse(); flipTl.current = null; return; }
-    running?.progress(1);
-    flipTl.current = gsap.timeline()
-      .to(cardRef.current, { rotateY: 90, duration: 0.12, ease: "power1.out" })
-      .call(() => setFlipped((f) => !f))
-      .fromTo(cardRef.current, { rotateY: -90 }, { rotateY: 0, duration: 0.18, ease: "cubic-bezier(0.23, 1, 0.32, 1)", immediateRender: false });
+    const el = cardRef.current;
+    if (!el) { setFlipped((f) => !f); return; }
+    const running = flip.current;
+    if (running?.firstHalf) {
+      running.anim.stop();
+      flip.current = null;
+      animate(el, { rotateY: 0 }, { duration: 0.12, ease: EASE });
+      return;
+    }
+    running?.anim.complete();
+    const first = animate(el, { rotateY: [0, 90] }, { duration: 0.12, ease: "easeOut" });
+    const state = { anim: first, firstHalf: true };
+    flip.current = state;
+    first.then(() => {
+      if (flip.current !== state) return;
+      setFlipped((f) => !f);
+      state.firstHalf = false;
+      state.anim = animate(el, { rotateY: [-90, 0] }, { duration: 0.18, ease: EASE });
+      state.anim.then(() => { if (flip.current === state) flip.current = null; });
+    });
   };
 
-  const handleNext = () => {
-    if (!cardRef.current) { next(); return; }
-    next();
-    gsap.fromTo(cardRef.current, { x: 12, opacity: 0, rotateY: 0 }, { x: 0, opacity: 1, duration: 0.15, ease: "cubic-bezier(0.23, 1, 0.32, 1)", overwrite: true });
+  const slideIn = (from: number) => {
+    const el = cardRef.current;
+    if (!el) return;
+    flip.current?.anim.stop();
+    flip.current = null;
+    el.style.opacity = "0";
+    animate(el, { x: [from, 0], opacity: [0, 1], rotateY: 0 }, { duration: 0.15, ease: EASE });
   };
 
-  const handlePrev = () => {
-    if (!cardRef.current) { prev(); return; }
-    prev();
-    gsap.fromTo(cardRef.current, { x: -12, opacity: 0, rotateY: 0 }, { x: 0, opacity: 1, duration: 0.15, ease: "cubic-bezier(0.23, 1, 0.32, 1)", overwrite: true });
-  };
+  const handleNext = () => { next(); slideIn(12); };
+  const handlePrev = () => { prev(); slideIn(-12); };
 
   useEffect(() => {
     if (cardRef.current) {
-      gsap.fromTo(cardRef.current,
-        { y: 8, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.25, ease: "cubic-bezier(0.23, 1, 0.32, 1)" }
-      );
+      animate(cardRef.current, { y: [8, 0], opacity: [0, 1] }, { duration: 0.25, ease: EASE });
     }
   }, []);
 

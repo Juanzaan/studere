@@ -4,7 +4,7 @@
 
 ## Stack y estructura
 
-- **`frontend/`** — Next.js 16 (App Router), React 19, TypeScript strict, Tailwind 4 (tokens in `app/globals.css` `@theme inline`, no `tailwind.config.ts`), GSAP, Clerk 7, Vitest + Playwright
+- **`frontend/`** — Next.js 16 (App Router), React 19, TypeScript strict, Tailwind 4 (tokens in `app/globals.css` `@theme inline`, no `tailwind.config.ts`), Motion (animaciones), Recharts, Clerk 7, Vitest + Playwright
 - **API** — route handlers en `frontend/app/api/*` dentro de la misma app; modelo vía cualquier API compatible con OpenAI (`AI_BASE_URL`/`AI_API_KEY`/`AI_MODEL`), transcripción opcional Whisper-compatible, cuotas diarias por usuario/IP/global (Upstash Redis en prod). Ya no hay `backend/` ni Azure.
 - UI en español (es-AR); código y commits en inglés. No agregar emojis a archivos salvo que el usuario lo pida.
 
@@ -65,7 +65,7 @@ npm run build            # build de producción
 
 - **Storage:** patrón normalize-on-read — los datos se normalizan al LEER (`session-normalizer.ts`), `undefined` → backfill, `[]` intencional se respeta. No normalizar al escribir.
 - **Persistence:** `useThrottledPersist` para writes frecuentes; `upsertSession` devuelve `boolean` (quota); surface fallos al usuario con `useToastContext`.
-- **Temas:** colores vía CSS vars (`--c-blue`, `--c-surface`...). ECharts lee vars con `getComputedStyle` + MutationObserver en `<html>`.
+- **Temas:** colores vía CSS vars (`--c-blue`, `--c-surface`...). Recharts los usa directo como `var(--c-...)`.
 - **Seguridad:** nunca `innerHTML` con datos de usuario (usar `md-renderer.tsx`, ya sanitiza hrefs); escapar en tooltips/exporters.
 - **Side effects:** no poner efectos secundarios dentro de updaters de estado (`setState(fn)`) — usar `useEffect` con refs de dedupe.
 - **Tests unitarios** en `frontend/src/tests/unit/` con Vitest; tests E2E en `frontend/e2e/` con Playwright.

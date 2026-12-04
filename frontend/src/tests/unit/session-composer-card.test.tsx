@@ -18,17 +18,6 @@ vi.mock("@clerk/nextjs", () => ({
   useAuth: () => ({ getToken: vi.fn().mockResolvedValue("test-token") }),
 }));
 
-vi.mock("gsap", () => ({
-  gsap: {
-    registerPlugin: vi.fn(),
-    to: vi.fn(),
-    from: vi.fn(),
-    fromTo: vi.fn(),
-    timeline: vi.fn(() => ({ to: vi.fn(), set: vi.fn() })),
-  },
-}));
-vi.mock("@gsap/react", () => ({ useGSAP: () => {} }));
-
 vi.mock("@/src/shared/hooks/useAnimations", () => ({
   useScaleBounce: vi.fn(),
 }));

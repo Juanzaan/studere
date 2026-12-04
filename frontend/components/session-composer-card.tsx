@@ -3,8 +3,6 @@
 import { memo, ChangeEvent, FormEvent, useMemo, useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
-import { gsap } from "gsap";
-import { useGSAP } from "@gsap/react";
 import { useScaleBounce } from "@/src/shared/hooks/useAnimations";
 import { CheckCircle2, FileUp, Link2, Loader2, Mic, Plus, ScreenShare, Sparkles, Upload, Video, X } from "lucide-react";
 import { createStudySession } from "@/lib/study-generator";
@@ -16,7 +14,6 @@ import { validateAudioFile, getProcessingDescription, getAudioSizeLabel } from "
 import { useToastContext } from "@/components/toast-provider";
 import { SessionSkeleton } from "@/components/session-skeleton";
 
-gsap.registerPlugin(useGSAP);
 
 /**
  * Available session creation modes.

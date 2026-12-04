@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
@@ -17,8 +19,6 @@ import {
 } from "recharts";
 
 import type { StudySession, QuizAttempt, FlashcardAttempt } from "@/lib/types";
-import { EChartsQuizPilot } from "@/components/echarts-quiz-pilot";
-import { EChartsSessionsPilot } from "@/components/echarts-sessions-pilot";
 
 // ── Theme-aware chart palette ──────────────────────────────────────────────
 const PALETTE = [
@@ -116,7 +116,7 @@ export function AnalyticsCharts({
 
   return (
     <div className="grid gap-5 xl:grid-cols-2">
-      {/* ── 1. Sessions & reviews (ECharts) ──────────────────────── */}
+      {/* ── 1. Sessions & reviews ──────────────────────────────── */}
       <ChartCard title="Sesiones y repasos · últimos 7 días">
         <div
           className="h-56 sm:h-64"
@@ -124,7 +124,7 @@ export function AnalyticsCharts({
           aria-label="Gráfico de sesiones y repasos en los últimos 7 días"
         >
           {sessionsByDay.some((d) => d.sesiones > 0 || d.repasos > 0) ? (
-            <EChartsSessionsPilot data={sessionsByDay} />
+            <SessionsTrendChart data={sessionsByDay} />
           ) : (
             <ChartPlaceholder hint="Creá sesiones para ver tu actividad semanal." />
           )}
@@ -196,7 +196,7 @@ export function AnalyticsCharts({
           </div>
         </ChartCard>
 
-        {/* ── 3. Quiz evolution (ECharts pilot) ──────────────────── */}
+        {/* ── 3. Quiz evolution ─────────────────────────────────── */}
         {recentQuizAttempts.length > 0 && (
           <ChartCard title="Evolución de quiz">
             <div
@@ -204,7 +204,7 @@ export function AnalyticsCharts({
               role="img"
               aria-label="Gráfico de evolución de resultados en quizzes"
             >
-              <EChartsQuizPilot data={recentQuizAttempts} />
+              <QuizTrendChart data={recentQuizAttempts} />
             </div>
           </ChartCard>
         )}
@@ -318,5 +318,80 @@ function ChartTooltip({ active, payload, label }: any) {
         </p>
       ))}
     </div>
+  );
+}
+
+const AXIS = { stroke: "var(--c-muted)", tick: { fontSize: 11 }, tickLine: false, axisLine: false } as const;
+const CURSOR = { stroke: "var(--c-muted)", strokeDasharray: "4 4", strokeOpacity: 0.5 };
+
+/** Sessions and reviews per day: two lines with a soft area under each. */
+function SessionsTrendChart({ data }: { data: { date: string; sesiones: number; repasos: number }[] }) {
+  const series = [
+    { key: "sesiones", name: "Sesiones", color: "var(--c-blue)", fill: "var(--c-blue-soft)" },
+    { key: "repasos", name: "Repasos", color: "var(--c-teal)", fill: "var(--c-teal-soft)" },
+  ];
+  return (
+    <ResponsiveContainer width="100%" height="100%">
+      <AreaChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: -12 }}>
+        <CartesianGrid strokeDasharray="3 3" stroke="var(--c-border)" vertical={false} />
+        <XAxis dataKey="date" {...AXIS} />
+        <YAxis {...AXIS} allowDecimals={false} />
+        <Tooltip content={<ChartTooltip />} cursor={CURSOR} />
+        <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11, color: "var(--c-muted)" }} />
+        {series.map((s) => (
+          <Area
+            key={s.key}
+            type="monotone"
+            dataKey={s.key}
+            name={s.name}
+            stroke={s.color}
+            strokeWidth={2.5}
+            fill={s.fill}
+            fillOpacity={0.6}
+            dot={false}
+            activeDot={{ r: 4 }}
+            animationDuration={CHART_ANIM_DURATION}
+            animationEasing="ease-out"
+          />
+        ))}
+      </AreaChart>
+    </ResponsiveContainer>
+  );
+}
+
+/**
+ * Quiz score per attempt. Straight segments with a dot per attempt: a
+ * smoothed curve over a few attempts invents dips and peaks that never happened.
+ */
+function QuizTrendChart({ data }: { data: { intento: number; porcentaje: number }[] }) {
+  if (data.length === 0) return null;
+  return (
+    <ResponsiveContainer width="100%" height="100%">
+      <AreaChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: -12 }}>
+        <CartesianGrid strokeDasharray="3 3" stroke="var(--c-border)" vertical={false} />
+        <XAxis dataKey="intento" {...AXIS} tickFormatter={(v) => `#${v}`} />
+        <YAxis {...AXIS} domain={[0, 100]} tickFormatter={(v) => `${v}%`} />
+        <Tooltip
+          cursor={CURSOR}
+          content={({ active, payload, label }: any) =>
+            active && payload?.length ? (
+              <ChartTooltip active payload={[{ ...payload[0], name: "Resultado", value: `${payload[0].value}%` }]} label={`Intento #${label}`} />
+            ) : null
+          }
+        />
+        <Area
+          type="linear"
+          dataKey="porcentaje"
+          stroke="var(--c-violet)"
+          strokeWidth={2.5}
+          fill="var(--c-violet-soft)"
+          fillOpacity={0.6}
+          dot={{ r: 3, fill: "var(--c-violet)", strokeWidth: 0 }}
+          activeDot={{ r: 5 }}
+          animationDuration={CHART_ANIM_DURATION}
+          animationEasing="ease-out"
+        />
+      </AreaChart>
+    </ResponsiveContainer>
   );
 }

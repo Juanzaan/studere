@@ -1,6 +1,6 @@
 /**
  * Placeholder SVG illustrations for the IllustrationScene component.
- * Each layer is a <g data-layer-name="..."> so GSAP can target them individually.
+ * Each layer is a <g data-layer-name="..."> so animations can target them individually.
  *
  * TODO: Replace these placeholders with Blush SVGs when available.
  * Keep the data-layer-name and data-layer-skip convention.

@@ -2,7 +2,7 @@
  * Lazy-loaded dynamic imports for session detail panels and a completion rate helper.
  *
  * All panels use Next.js `dynamic()` with `ssr: false` to avoid
- * SSR issues with client-only libraries (GSAP, ReactFlow, Recharts).
+ * SSR issues with client-only libraries (ReactFlow, Recharts).
  * Each has a contextual loading placeholder via {@link ComponentLoader}.
  */
 
@@ -26,7 +26,7 @@ function ComponentLoader({ message }: { message: string }) {
   );
 }
 
-/** Lazy-loaded FlashcardViewer (GSAP animation, SSR disabled). */
+/** Lazy-loaded FlashcardViewer (flip animation, SSR disabled). */
 export const FlashcardViewer = dynamic(
   () => import("@/components/flashcard-viewer").then(mod => ({ default: mod.FlashcardViewer })),
   { 
@@ -53,7 +53,7 @@ export const MindMapCanvas = dynamic(
   }
 );
 
-/** Lazy-loaded StudeChatPopup (dialog with GSAP, focus trap, SSR disabled). */
+/** Lazy-loaded StudeChatPopup (dialog, focus trap, SSR disabled). */
 export const StudeChatPopup = dynamic(
   () => import("@/components/stude-chat-popup").then(mod => ({ default: mod.StudeChatPopup })),
   { 

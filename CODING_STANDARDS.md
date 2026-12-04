@@ -28,8 +28,8 @@
 - **Framework:** Next.js 16 (App Router; `proxy.ts` replaces `middleware.ts`)
 - **Language:** TypeScript 5.5.4 (strict mode)
 - **UI:** React 19, Tailwind CSS 4 (design tokens live in `app/globals.css` under `@theme inline`)
-- **Animations:** GSAP 3.14.2
-- **Visualizations:** SVG mind map (no library), ECharts 6.1 and Recharts 3.8 (analytics), KaTeX
+- **Animations:** Motion 14 (`motion`, vanilla `animate`/`stagger` through `src/shared/hooks/useAnimations.ts`); GSAP only in the static landing
+- **Visualizations:** SVG mind map (no library), Recharts 3.8 (analytics, Stude charts), KaTeX
 - **Testing:** Vitest (399 tests, 21 suites), Playwright (9 E2E specs)
 
 ### API (same Next.js app)
@@ -137,7 +137,7 @@ frontend/app/api/
 10. Don't use decodeAudioData() for routing — check size/duration first
 11. Don't hardcode colors — use CSS variables from globals.css
 12. Don't skip mobile breakpoints — all layouts must work at 375px
-13. Don't ignore `prefers-reduced-motion` — wrap GSAP animations with `!prefersReducedMotion`
+13. Don't ignore `prefers-reduced-motion` — check `prefersReducedMotion()` before any movement
 14. Don't use `<div>` for tabular data — use semantic `<table>` with `<th>`/`<td>`
 
 ---
@@ -211,7 +211,7 @@ const { scope, enter } = useFadeInStagger({
 7. `aria-live` — dynamic content regions (chat messages, loading states)
 8. `role="progressbar"` — progress indicators with `aria-valuenow/min/max`
 9. `role="img" + aria-label` — chart containers (Recharts)
-10. `prefers-reduced-motion` — all GSAP animations must respect this
+10. `prefers-reduced-motion` — all Motion animations must respect this
 
 ### Testing a11y
 - Run `npx playwright test accessibility-audit --project=chromium`

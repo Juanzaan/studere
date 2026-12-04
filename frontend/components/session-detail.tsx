@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { Brain } from "lucide-react";
 import { flashcardsToCsv, sessionToMarkdown, triggerDownload } from "@/lib/exporters";
@@ -11,9 +11,8 @@ import { createBookmarkFromSegment, createComment, createInsights } from "@/lib/
 import { evaluateExercise } from "@/lib/api";
 import { ActionItem, ChatMessage, StudySession } from "@/lib/types";
 import { useThrottledPersist } from "@/lib/use-throttled-persist";
-import { ANIMATION_CONFIG, prefersReducedMotion } from "@/src/shared/hooks/useAnimations";
-import { useGSAP } from "@gsap/react";
-import { gsap } from "gsap";
+import { enter, prefersReducedMotion } from "@/src/shared/hooks/useAnimations";
+import { stagger } from "motion";
 import { FLASHCARD_INTERVALS, QUIZ_ACCURACY_THRESHOLDS } from "@/lib/constants";
 import { compressImage } from "@/lib/image-compression";
 import { useFocus } from "@/lib/focus-context";
@@ -48,7 +47,7 @@ const PANEL_LABELS: Record<FocusPanel, string> = {
  *
  * Manages a two-column layout (concepts sidebar + content panels) with:
  * - 7 focus panels: Summary, Flashcards, Quiz, Mind Map, Tasks, Insights, Notes
- * - Animated panel transitions via GSAP
+ * - Animated panel transitions via Motion
  * - Pomodoro timer integration (focus mode)
  * - Exercise submission with AI evaluation (text + image)
  * - Flashcard spaced repetition (confidence-based intervals)
@@ -107,9 +106,9 @@ export function SessionDetail({ session }: { session: StudySession }) {
   }, [confirmDelete]);
 
   // ── Panel transition animation ────────────────────────────────────────
-  useGSAP(() => {
+  useLayoutEffect(() => {
     if (prefersReducedMotion() || !panelContainerRef.current) return;
-    const children = panelContainerRef.current.children;
+    const children = Array.from(panelContainerRef.current.children);
     if (!children.length) return;
 
     // Switching panels happens many times per session: the new panel fades in
@@ -118,22 +117,12 @@ export function SessionDetail({ session }: { session: StudySession }) {
     // section, with gaps that shrink so it reads as one wave.
     const fresh = !revealedFresh.current && Date.now() - new Date(session.createdAt).getTime() < 2 * 60_000;
     revealedFresh.current = true;
-    if (!fresh) {
-      gsap.fromTo(children, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.15, ease: ANIMATION_CONFIG.ease.out });
-      return;
-    }
-    gsap.fromTo(
-      children,
-      { autoAlpha: 0, y: 12 },
-      {
-        autoAlpha: 1,
-        y: 0,
-        duration: 0.3,
-        stagger: { each: 0.08, ease: "power2.out" },
-        ease: ANIMATION_CONFIG.ease.out,
-      },
-    );
-  }, { scope: panelContainerRef, dependencies: [focusPanel] });
+    const run = fresh
+      ? enter(children, { opacity: 0, y: 12 }, { duration: 0.3, delay: stagger(0.08, { ease: "easeOut" }) })
+      : enter(children, { opacity: 0 }, { duration: 0.15 });
+    return () => run?.complete();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusPanel]);
 
   // ── Focus management + scroll reset + a11y announcement ───────────────
   const isFirstPanelRef = useRef(true);

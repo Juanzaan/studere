@@ -1,12 +1,10 @@
 "use client";
 
 import { useRef, useEffect } from "react";
-import { gsap } from "gsap";
-import { useGSAP } from "@gsap/react";
+import { animate } from "motion";
 import { CheckCircle2, AlertCircle, Info, X, AlertTriangle } from "lucide-react";
 import { useSlideIn } from "@/src/shared/hooks/useAnimations";
 
-gsap.registerPlugin(useGSAP);
 
 /** Toast notification variant types. */
 export type ToastType = "success" | "error" | "info" | "warning";
@@ -32,7 +30,7 @@ export interface ToastProps {
  * and auto-dismiss.
  *
  * Features:
- * - Slide in from the right (400px offset) using GSAP
+ * - Slide in from the right (24px, 200ms) using Motion
  * - Progress bar that shrinks over `duration` then auto-closes
  * - Close button with shrink-out animation
  * - Themed icon and border per type (teal/red/amber/blue)
@@ -43,41 +41,21 @@ export function Toast({ id, type, title, message, duration = 5000, onClose }: To
   const toastRef = useRef<HTMLDivElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
 
-  useSlideIn(toastRef, 'right', { distance: 400, duration: 0.4 });
+  useSlideIn(toastRef, 'right', { distance: 24, duration: 0.2 });
 
-  // Progress bar and auto-close
-  useGSAP(() => {
-
-    // Progress bar animation
-    if (progressRef.current) {
-      gsap.fromTo(progressRef.current,
-        { scaleX: 1 },
-        {
-          scaleX: 0,
-          duration: duration / 1000,
-          ease: "none",
-          transformOrigin: "left"
-        }
-      );
-    }
-
-    // Auto close after duration
-    const timer = setTimeout(() => {
-      handleClose();
-    }, duration);
-
-    return () => clearTimeout(timer);
-  }, { scope: toastRef });
+  // Progress bar (linear: it is a clock) and auto-close.
+  useEffect(() => {
+    const bar = progressRef.current;
+    const progress = bar ? animate(bar, { scaleX: [1, 0] }, { duration: duration / 1000, ease: "linear" }) : null;
+    const timer = setTimeout(() => handleClose(), duration);
+    return () => { clearTimeout(timer); progress?.stop(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [duration]);
 
   const handleClose = () => {
-    gsap.to(toastRef.current, {
-      x: 400,
-      opacity: 0,
-      scale: 0.8,
-      duration: 0.3,
-      ease: "power2.in",
-      onComplete: () => onClose(id)
-    });
+    const el = toastRef.current;
+    if (!el) return onClose(id);
+    animate(el, { opacity: 0, x: 24 }, { duration: 0.15, ease: [0.23, 1, 0.32, 1] }).then(() => onClose(id));
   };
 
   const config = {

@@ -1,15 +1,13 @@
 "use client";
 
-import { useRef } from "react";
-import { gsap } from "gsap";
-import { useGSAP } from "@gsap/react";
+import { useLayoutEffect, useRef } from "react";
+import { animate } from "motion";
 import { AlertTriangle, X } from "lucide-react";
 import { useScaleBounce } from "@/src/shared/hooks/useAnimations";
 
-gsap.registerPlugin(useGSAP);
 
 /**
- * Modal confirmation dialog with GSAP scale-in animation and 3 visual variants.
+ * Modal confirmation dialog with a scale-in animation and 3 visual variants.
  *
  * Features:
  * - Overlay backdrop with blur and click-to-dismiss
@@ -64,21 +62,18 @@ export function ConfirmationDialog({
 
   useScaleBounce(dialogRef, { fromScale: 0.96, duration: 0.2 });
 
-  useGSAP(() => {
-    if (!isOpen) return;
-
-    // Overlay fade in
-    gsap.fromTo(overlayRef.current,
-      { opacity: 0 },
-      { opacity: 1, duration: 0.2, ease: "power2.out" }
-    );
-
-  }, { dependencies: [isOpen], scope: overlayRef });
+  useLayoutEffect(() => {
+    if (!isOpen || !overlayRef.current) return;
+    overlayRef.current.style.opacity = "0";
+    const a = animate(overlayRef.current, { opacity: [0, 1] }, { duration: 0.2, ease: [0.23, 1, 0.32, 1] });
+    return () => a.complete();
+  }, [isOpen]);
 
   // The action runs first; the exit is only a quick fade so nothing waits on it.
   const exit = (then: () => void) => {
     then();
-    gsap.to([dialogRef.current, overlayRef.current], { opacity: 0, duration: 0.15, ease: "cubic-bezier(0.23, 1, 0.32, 1)" });
+    const els = [dialogRef.current, overlayRef.current].filter((el): el is HTMLDivElement => el !== null);
+    if (els.length) animate(els, { opacity: 0 }, { duration: 0.15, ease: [0.23, 1, 0.32, 1] });
   };
   const handleClose = () => exit(onCancel);
   const handleConfirm = () => exit(onConfirm);

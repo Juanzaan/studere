@@ -201,15 +201,6 @@
   }
 }
 
-/* ── Focus ring override for ECharts charts ──────────────────────────── */
-.echarts-for-react:focus {
-  outline: none;
-}
-.echarts-for-react:focus-visible {
-  outline: 2px solid var(--c-ring);
-  outline-offset: 2px;
-}
-
 /* ── Base tokens (app-wide, outside landing) ──
    Same identity as the landing (public/landing-prototype.html): warm paper
    and ink, a highlighter-yellow accent, moss for success. The token names
@@ -365,7 +356,7 @@ html::-webkit-scrollbar-thumb:hover {
 .animate-popup-in { animation: popup-in 200ms cubic-bezier(0.23, 1, 0.32, 1); transform-origin: bottom right; }
 
 /* Press feedback on every button. Uses the independent `scale` property so it
-   never fights GSAP or Tailwind transforms; large surfaces opt out with
+   never fights Motion or Tailwind transforms; large surfaces opt out with
    data-no-press. Declared after the utilities so it extends their transitions. */
 button:not(:disabled):not([data-no-press]):active,
 [role="button"]:not([aria-disabled="true"]):not([data-no-press]):active { scale: 0.97; }

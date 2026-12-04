@@ -15,12 +15,9 @@
   },
   "dependencies": {
     "@clerk/nextjs": "^7.11.0",
-    "@gsap/react": "^2.1.2",
-    "echarts": "^6.1.0",
-    "echarts-for-react": "^3.0.6",
-    "gsap": "^3.14.2",
     "katex": "^0.16.42",
     "lucide-react": "^0.408.0",
+    "motion": "^14.14.0",
     "next": "^16.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

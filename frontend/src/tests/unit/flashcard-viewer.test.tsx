@@ -4,18 +4,15 @@ import { FlashcardViewer } from "@/components/flashcard-viewer";
 import { saveFlashcardAttempt } from "@/lib/analytics-storage";
 import type { Flashcard } from "@/lib/types";
 
-vi.mock("gsap", () => ({
-  default: {
-    to: (_t: unknown, vars: Record<string, unknown>) => {
-      (vars as any).onComplete?.();
-      return {};
-    },
-    fromTo: (_t: unknown, _from: unknown, vars: Record<string, unknown>) => {
-      (vars as any).onComplete?.();
-      return {};
-    },
-  },
-}));
+vi.mock("motion", () => {
+  // Animations finish at once in tests: `then` runs its callback immediately.
+  const controls = () => ({
+    then: (cb?: () => void) => { cb?.(); return Promise.resolve(); },
+    stop: vi.fn(),
+    complete: vi.fn(),
+  });
+  return { animate: vi.fn(() => controls()), stagger: vi.fn(() => 0) };
+});
 
 vi.mock("@/lib/analytics-storage", () => ({
   saveFlashcardAttempt: vi.fn(),

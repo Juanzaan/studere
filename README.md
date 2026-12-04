@@ -110,7 +110,7 @@ settings, and in GitHub Actions secrets — never in a commit.
 
 | Layer | What |
 |---|---|
-| App | Next.js 14 App Router, TypeScript strict, Tailwind 3.4, GSAP, ECharts (mind map), Recharts (analytics), KaTeX |
+| App | Next.js 16 App Router, React 19, TypeScript strict, Tailwind 4, Motion, SVG mind map, Recharts (analytics), KaTeX |
 | Auth | Clerk (`@clerk/nextjs` v6) with custom sign-in/sign-up UI |
 | API | Next.js route handlers (`app/api/*`), any OpenAI-compatible chat + transcription API via `fetch`, Upstash Redis for quotas |
 | Testing | Vitest + Testing Library, Playwright (Chromium), axe-core |

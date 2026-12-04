@@ -2,13 +2,11 @@
 
 import { memo, useCallback, useRef } from "react";
 import Link from "next/link";
-import { gsap } from "gsap";
-import { useGSAP } from "@gsap/react";
+import { animate } from "motion";
 import { Star } from "lucide-react";
 import { StudySession } from "@/lib/types";
 import { IllustrationScene } from "@/components/illustration-scene";
 
-gsap.registerPlugin(useGSAP);
 
 /**
  * Reusable session records table with empty state, star toggle, and
@@ -17,7 +15,7 @@ gsap.registerPlugin(useGSAP);
  * Desktop: full table with Sesión, Duración, Fecha, Creador, Fav columns.
  * Mobile: compact view showing session + inline meta · date on a single row.
  * Empty state: renders {@link IllustrationScene} with contextual title/description.
- * Star button: GSAP scale-bounce animation on click.
+ * Star button: a short scale pop on click (Motion).
  *
  * Memoized with React.memo for performance (used in Dashboard, Library, Starred).
  */
@@ -60,7 +58,6 @@ export const SessionRecordsTable = memo(function SessionRecordsTable({ sessions,
             src="placeholder-empty"
             animation={{
               delay: 0.1,
-              floatLayers: ["dots"],
             }}
           />
         </div>
@@ -142,7 +139,7 @@ export const SessionRecordsTable = memo(function SessionRecordsTable({ sessions,
                     onClick={(e) => {
                       const btn = e.currentTarget.querySelector(".star-icon");
                       if (btn && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-                        gsap.fromTo(btn, { scale: 1 }, { scale: 1.15, duration: 0.1, ease: "power1.out", yoyo: true, repeat: 1 });
+                        animate(btn, { scale: [1, 1.15, 1] }, { duration: 0.2, ease: "easeOut" });
                       }
                       onToggleStar?.(session.id);
                     }}

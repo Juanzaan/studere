@@ -2,8 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { gsap } from "gsap";
-import { useGSAP } from "@gsap/react";
 import { usePageEntrance } from "@/src/shared/hooks/useAnimations";
 import { UsageCard } from "@/components/usage-chip";
 import { seedMockData } from "@/lib/seed-data";
@@ -15,7 +13,6 @@ import {
   Upload,
 } from "lucide-react";
 
-gsap.registerPlugin(useGSAP);
 import { ANALYTICS_UPDATED_EVENT, getFlashcardAttempts, getQuizAttempts } from "@/lib/analytics-storage";
 import { getSessions, patchSession, SESSIONS_UPDATED_EVENT } from "@/lib/storage";
 import { StudySession } from "@/lib/types";

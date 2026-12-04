@@ -555,7 +555,6 @@ export function TutorialOverlay({
               src={step.illustration as any}
               animation={{
                 delay: 0.1,
-                floatLayers: ["sparkles", "dots", "confetti"],
               }}
               className="mx-auto h-28 w-28"
               aspectRatio={1}
