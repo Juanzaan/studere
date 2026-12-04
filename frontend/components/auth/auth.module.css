@@ -691,7 +691,8 @@
   }
 
   .foot {
-    padding: 8px 22px 28px;
+    /* Room for the "Pausar animaciones" button in the corner. */
+    padding: 8px 22px 72px;
   }
 
   /* 16px keeps iOS Safari from zooming into the field on focus. */

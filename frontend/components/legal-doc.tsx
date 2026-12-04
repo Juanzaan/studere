@@ -18,7 +18,7 @@ function formatLegalDate(iso: string, lang: "es" | "en") {
 
 export function LegalDocPage({ doc, otherLang, backHref, backLabel }: LegalDocPageProps) {
   return (
-    <main lang={doc.lang} className="mx-auto w-full max-w-[44rem] px-5 pb-16 pt-6 sm:px-6 sm:pt-8">
+    <main lang={doc.lang} className="mx-auto w-full max-w-[44rem] px-5 pb-24 pt-6 sm:px-6 sm:pt-8">
       <header className="mb-10">
         <div className="flex items-center justify-between gap-4">
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- "/" is the static landing (proxy rewrite) */}
