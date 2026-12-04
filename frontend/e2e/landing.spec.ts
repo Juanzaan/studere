@@ -100,6 +100,32 @@ test('head never overlaps a button', async ({ page }) => {
   }
 });
 
+/** Letters of the typed line that are showing so far. */
+const shown = (page: Page) => page.evaluate(() => [...document.querySelectorAll('.profe-line .typed i')]
+  .filter((i) => getComputedStyle(i).visibility === 'visible').map((i) => i.textContent).join(''));
+
+test('the line types itself and completes on click', async ({ page }) => {
+  await open(page);
+  await restAfterHero(page);
+  await expect(page.locator('.profe-line .typed')).toBeVisible({ timeout: 4000 });
+  const full = (await page.locator('.profe-line .sr-only').textContent())!.trim();
+  expect(full.length).toBeGreaterThan(0);
+  expect((await shown(page)).length).toBeLessThan(full.length);
+  await page.locator('.profe-line .typed').click();
+  expect(await shown(page)).toBe(full);
+});
+
+test('scrolling mid-line clears it', async ({ page }) => {
+  await open(page);
+  await restAfterHero(page);
+  await expect(page.locator('.profe-line .typed')).toBeVisible({ timeout: 4000 });
+  await page.mouse.wheel(0, 150);
+  await expect(page.locator('.profe-line')).toBeHidden({ timeout: 400 });
+  const n = (await shown(page)).length;
+  await page.waitForTimeout(1000);
+  expect((await shown(page)).length).toBe(n);
+});
+
 /** Past the hero, then a burst of fast wheel steps. */
 async function fastScroll(page: Page) {
   await page.mouse.move(700, 450);
@@ -136,6 +162,15 @@ test.describe('walkthrough', () => {
     await fastScroll(page);
     await page.waitForTimeout(2500);
     await expect(page.locator('html')).not.toHaveAttribute('data-tour', /.+/);
+  });
+
+  test('no Salir button in the tour', async ({ page }) => {
+    await open(page);
+    await fastScroll(page);
+    await page.getByRole('button', { name: 'Mostrame' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-tour', 'on');
+    await expect(page.locator('.profe-line')).toBeVisible({ timeout: 6000 });
+    await expect(page.getByRole('button', { name: 'Salir' })).toHaveCount(0);
   });
 
   test('Mostrame runs the tour and Esc ends it', async ({ page }) => {

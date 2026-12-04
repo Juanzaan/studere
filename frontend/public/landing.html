@@ -426,8 +426,11 @@ section.block.pinned{padding:0;height:400vh}
 .aqua.pinned .aqua-dots{display:flex}
 .aqua-dots i{width:24px;height:3px;border-radius:2px;background:rgba(237,230,216,.2);transition:background-color .3s ease}
 .aqua-dots i.on{background:var(--marker)}
-.profe-line{position:fixed;z-index:46;max-width:240px;margin:0;font:400 14px/1.45 'Space Mono',monospace;color:var(--ink);opacity:0;transition:opacity .3s ease;pointer-events:none}
-.profe-line.on{opacity:1;pointer-events:auto}
+.profe-line{position:fixed;z-index:46;max-width:240px;margin:0;font:400 14px/1.45 'Space Mono',monospace;color:var(--ink);text-shadow:0 0 2px var(--sheet),0 0 4px var(--sheet),0 0 8px var(--sheet),0 0 12px var(--paper);opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s linear .3s;pointer-events:none}
+.profe-line.on{opacity:1;visibility:visible;transition:opacity .3s ease;pointer-events:auto}
+.profe-line.dark{color:var(--sheet);text-shadow:0 0 2px #1A1714,0 0 4px #1A1714,0 0 8px #1A1714,0 0 12px #1A1714}
+.profe-line .typed{cursor:pointer}
+.profe-line i{font-style:normal}
 .profe-btns{display:flex;flex-wrap:wrap;gap:14px;margin-top:8px}
 .profe-btns button{padding:4px 0;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .profe-btns button.go{text-decoration-color:var(--amber);text-decoration-thickness:2px}
@@ -471,7 +474,7 @@ section.block.pinned{padding:0;height:400vh}
 </header>
 
 <main id="main">
-  <section class="hero" id="hero" aria-labelledby="hero-title">
+  <section class="hero" id="hero" aria-labelledby="hero-title" data-dark>
     <canvas class="field" id="field" aria-hidden="true"></canvas>
     <div class="wrap">
       <div class="hero-copy">
@@ -564,7 +567,7 @@ section.block.pinned{padding:0;height:400vh}
           </div>
         </div>
 
-        <div class="panel" role="tabpanel" id="p-cards" aria-labelledby="t-cards" data-spot data-spot-say="Tocá la tarjeta. Según cómo te fue, vuelve en un rato o en una semana.">
+        <div class="panel" role="tabpanel" id="p-cards" aria-labelledby="t-cards" data-spot data-spot-say="Tocá la tarjeta. Según cómo te fue, vuelve en un rato o en días.">
           <p class="panel-title"><svg class="ico" aria-hidden="true"><use href="#i-cards"/></svg>Flashcards</p>
           <div class="cards">
             <button class="card" id="card" aria-label="Flashcard. Tocá para ver la respuesta" aria-pressed="false">
@@ -659,12 +662,12 @@ section.block.pinned{padding:0;height:400vh}
     </div>
   </section>
 
-  <section class="aqua" id="acuario" aria-labelledby="aqua-title">
+  <section class="aqua" id="acuario" aria-labelledby="aqua-title" data-dark>
     <div class="aqua-stage">
       <div class="aqua-words" aria-hidden="true"></div>
       <div class="wrap aqua-copy">
         <h2 class="aqua-kicker" id="aqua-title">Por qué existe Studere</h2>
-        <ol class="aqua-lines" data-spot data-spot-say="Acá está lo que nos importa. Pasá el mouse por las palabras que flotan.">
+        <ol class="aqua-lines" data-spot data-spot-say="Esto es lo que nos importa. Pasá por las palabras que flotan.">
           <li class="on">Estudiar no es juntar información. <em>Es entender.</em></li>
           <li>Por eso Studere te responde con <em>tu clase</em>, no con internet.</li>
           <li>Queremos que llegues al parcial <em>sabiendo</em>, no adivinando.</li>
@@ -722,7 +725,7 @@ section.block.pinned{padding:0;height:400vh}
   </section>
 </main>
 
-<section class="close" aria-labelledby="close-title">
+<section class="close" aria-labelledby="close-title" data-dark>
   <div class="wrap">
     <h2 id="close-title">Tu próxima clase, <span class="hl-wrap"><span class="hl">lista para estudiar</span></span>.</h2>
     <p>Subila esta semana y fijate si te cambia el repaso.</p>
@@ -1227,12 +1230,28 @@ section.block.pinned{padding:0;height:400vh}
   hooks.stop=function(){unsay();if(P.mode!=='koi'){P.parts=null;prof.mode='swim';setMode('koi')}};
   // His words: a plain line next to the head, no box.
   var line=document.createElement('p');line.className='profe-line';document.body.appendChild(line);
-  function say(text,opts){line.innerHTML='';var t=document.createElement('span');t.className='typed';t.textContent=text;line.appendChild(t);
+  // Typed letter by letter, the whole line laid out first so words never jump; read once by screen readers
+  // (the letters are aria-hidden, a hidden copy carries the line). A click or tap completes it.
+  var lineTok=0,lineT=0;
+  function say(text,opts){var tk=++lineTok;clearTimeout(lineT);line.innerHTML='';
+    var typed=document.createElement('span'),letters=[];typed.className='typed';typed.setAttribute('aria-hidden','true');
+    for(var n=0;n<text.length;n++){var ch=document.createElement('i');ch.textContent=text[n];ch.style.visibility='hidden';typed.appendChild(ch);letters.push(ch)}
+    var sr=document.createElement('span');sr.className='sr-only';sr.setAttribute('role','status');line.appendChild(typed);line.appendChild(sr);
+    var k=0;
+    function done(){if(tk!==lineTok)return;letters.forEach(function(c){c.style.visibility='visible'});if(opts&&opts.buttons)return;
+      // Then it rests a moment and fades; on phones he gets out of the way once he has said it.
+      lineT=setTimeout(function(){if(tk!==lineTok)return;unsay();if(W<700&&!P.busy&&P.mode==='float')deflate()},1500+60*text.length)}
+    function next(){if(tk!==lineTok)return;if(k>=letters.length)return done();var c=letters[k++];c.style.visibility='visible';
+      var x=c.textContent;lineT=setTimeout(next,35+('.?!'.indexOf(x)>=0?300:x===','?120:0))}
+    typed.addEventListener('click',function(){if(tk!==lineTok)return;clearTimeout(lineT);k=letters.length;done()});
     if(opts&&opts.buttons){var row=document.createElement('span');row.className='profe-btns';opts.buttons.forEach(function(x){var bt=document.createElement('button');bt.type='button';bt.textContent=x[0];bt.className=x[2]||'';bt.addEventListener('click',x[1]);row.appendChild(bt)});line.appendChild(row)}
-    line.classList.add('on');placeLine()}
-  function unsay(){line.classList.remove('on')}
+    line.classList.add('on');placeLine();sr.textContent=text;next()}
+  function unsay(){lineTok++;clearTimeout(lineT);line.classList.remove('on')}
   function placeLine(){if(!line.classList.contains('on'))return;var w=HW*C,left=P.x+w/2<W/2;line.style.top=Math.round(P.y+C*3)+'px';
-    if(left){line.style.left=Math.round(P.x+w+8)+'px';line.style.right='auto'}else{line.style.right=Math.round(W-P.x+8)+'px';line.style.left='auto'}}
+    if(left){line.style.left=Math.round(P.x+w+8)+'px';line.style.right='auto'}else{line.style.right=Math.round(W-P.x+8)+'px';line.style.left='auto'}
+    // Paper on the dark sections, ink on the light ones.
+    var cy=P.y+C*3+10,dark=[].some.call(document.querySelectorAll('[data-dark]'),function(d){var r=d.getBoundingClientRect();return cy>r.top&&cy<r.bottom});
+    line.classList.toggle('dark',dark)}
   // ---------- Fast-scroll offer and the optional walkthrough ----------
   var tour={on:false,offer:false,fastSince:0,lastFast:0,token:0,prevFocus:null,tween:0};
   var TOUR=[
