@@ -25,4 +25,4 @@ Where things are:
 - `lib/server/` — model client, prompts, quality gate, quotas, cache
 - `lib/` — browser-side API client, local storage, audio chunking, types
 - `components/` — UI
-- `public/landing-prototype.html` — the landing page, served at `/` by `middleware.ts`
+- `public/landing-prototype.html` — the landing page, served at `/` by `proxy.ts`

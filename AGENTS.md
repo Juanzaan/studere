@@ -57,7 +57,7 @@ npm run build            # build de producción
 3. **Los agentes no generan ni rotan keys.** `CLERK_SECRET_KEY` la rota el owner desde el dashboard de Clerk. Un agente nunca inventa una key, nunca la commitea y no imprime su valor completo en logs ni en respuestas.
 4. **Commits estilo Conventional Commits** (`fix(frontend): ...`, `feat(api): ...`). Sin amend, sin force-push.
 5. **Antes de usar una librería nueva, verificar que no exista ya en `package.json`.** Seguir los patrones existentes (contexts, hooks, componentes).
-6. **Landing cerrada:** el swap ya está hecho (commit `88263fe`) — `/` sirve `public/landing-prototype.html` vía middleware rewrite; `app/page.tsx` solo redirige. `components/landing-page.tsx` quedó como código muerto (nadie lo importa): no resucitarlo para nuevos cambios.
+6. **Landing cerrada:** el swap ya está hecho (commit `88263fe`) — `/` sirve `public/landing-prototype.html` vía rewrite en `frontend/proxy.ts`; `app/page.tsx` solo redirige. `components/landing-page.tsx` quedó como código muerto (nadie lo importa): no resucitarlo para nuevos cambios.
 7. **Presupuesto:** las sesiones de desarrollo tienen presupuesto en USD. Parar y reportar al llegar al límite, no seguir silenciosamente.
 8. **Docs a fecha en el mismo commit:** todo cambio de comportamiento o estructura actualiza en el MISMO commit los docs que lo referencian (`README.md`, `CHANGELOG.md`, `AGENTS.md`, `CODING_STANDARDS.md`, `frontend/README.md`, `frontend/e2e/README.md`). Antes de dar una tarea por terminada, grepear `*.md` por el archivo/feature tocada y verificar que nada quedó desactualizado — no copiar texto de docs viejos sin contrastarlo contra el código actual.
 
@@ -74,7 +74,7 @@ npm run build            # build de producción
 
 - **Frontend:** `app/` (páginas), `components/` (UI), `lib/` (lógica: storage, api, generadores, analytics), `src/shared/` (hooks y componentes compartidos)
 - **API:** `app/api/{generate-study-session,transcribe-audio,stude-chat,evaluate-exercise,usage}/route.ts`; la lógica vive en `lib/server/` (ai, prompts, study-session-config, generate, rate-limit, cache, http). Los archivos `route.ts` solo exportan handlers: los helpers van en `lib/server/` (Next rechaza exports extra en rutas).
-- **Auth:** Clerk. Las rutas `/api/*` las saltea el middleware y cada handler llama `requireCaller()` (`lib/server/http.ts`) → 401 JSON si no hay sesión.
+- **Auth:** Clerk. Las rutas `/api/*` las saltea el proxy (`proxy.ts`, ex `middleware.ts`) y cada handler llama `requireCaller()` (`lib/server/http.ts`) → 401 JSON si no hay sesión.
 - **Cuotas:** toda ruta de IA llama `chargeQuota()` después de validar y de mirar el cache (un cache hit no se cobra). Si el store de cuotas falla, se rechaza (fail closed).
 - **Flujo de audio:** el navegador decodifica y parte en WAV de ~100 s (≤4 MB por request, límite de body serverless); máximo 30 min. `MAX_TRANSCRIPT_LENGTH` = 60000 chars en `lib/server/generate.ts`.
 

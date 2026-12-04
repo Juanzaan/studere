@@ -29,9 +29,5 @@ export default function nextConfig(phase) {
       generateEtags: true,
     }),
 
-    // Experimental features
-    experimental: {
-      typedRoutes: false,
-    },
   };
 }

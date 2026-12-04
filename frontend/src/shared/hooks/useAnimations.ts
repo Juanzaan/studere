@@ -64,7 +64,7 @@ export function prefersReducedMotion(): boolean {
  * user opens many times a day). The group settles by ~260ms. With reduced
  * motion everything fades in together, without movement.
  */
-export function usePageEntrance(rootRef: React.RefObject<Element>) {
+export function usePageEntrance(rootRef: React.RefObject<Element | null>) {
   useGSAP(() => {
     const root = rootRef.current;
     if (!root) return;
@@ -91,7 +91,7 @@ export function usePageEntrance(rootRef: React.RefObject<Element>) {
  * Respects prefers-reduced-motion (no animation) and mobile breakpoints.
  */
 export function useFadeInStagger(
-  containerRef: React.RefObject<Element>,
+  containerRef: React.RefObject<Element | null>,
   selector: string,
   options: {
     y?: number;
@@ -135,7 +135,7 @@ export function useFadeInStagger(
  * Scale bounce entrance — great for badges, stat numbers, buttons.
  */
 export function useScaleBounce(
-  ref: React.RefObject<Element>,
+  ref: React.RefObject<Element | null>,
   options: { fromScale?: number; duration?: number; delay?: number } = {},
 ) {
   const isMobile = useIsMobile();
@@ -160,7 +160,7 @@ export function useScaleBounce(
  * Continuous pulse loop — use sparingly (recording indicator, loading dots).
  */
 export function usePulseLoop(
-  ref: React.RefObject<Element>,
+  ref: React.RefObject<Element | null>,
   options: { scale?: number; opacity?: number; duration?: number } = {},
 ) {
   useGSAP(() => {
@@ -182,7 +182,7 @@ export function usePulseLoop(
  * On mobile the slide distance is reduced.
  */
 export function useSlideIn(
-  ref: React.RefObject<Element>,
+  ref: React.RefObject<Element | null>,
   direction: "right" | "left" | "up" | "down" = "right",
   options: { distance?: number; duration?: number } = {},
 ) {
@@ -215,7 +215,7 @@ export function useSlideIn(
  * refs — useful when items are virtualised or dynamically generated.
  */
 export function useStaggeredList(
-  itemsRefs: React.RefObject<Element>[],
+  itemsRefs: React.RefObject<Element | null>[],
   options: {
     y?: number;
     duration?: number;

@@ -10,7 +10,7 @@ vi.mock('next/navigation', () => ({
 const signUp = { create: vi.fn(), prepareEmailAddressVerification: vi.fn() };
 const signIn = { create: vi.fn() };
 
-vi.mock('@clerk/nextjs', () => ({
+vi.mock('@clerk/nextjs/legacy', () => ({
   useSignUp: () => ({ isLoaded: true, signUp, setActive: vi.fn() }),
   useSignIn: () => ({ isLoaded: true, signIn, setActive: vi.fn() }),
 }));

@@ -14,6 +14,8 @@ All notable changes to the Studere project will be documented in this file.
 - Terms: right of withdrawal of five business days (Ley 17.250, art. 16), the buyer's own mandatory consumer rules (e.g. Argentina, EU) when more favourable, cancellation through the same channel, and consumers may claim at their domicile. Privacy: names the AI providers as still to be defined and requires a no-training contract, transfers rely on contractual clauses (Ley 18.331, art. 23), GDPR rights for EU residents, technical logs without content, URCDP registration number to be completed.
 
 ### Changed
+- **Stack upgrade:** Next.js 14 to 16 (`middleware.ts` is now `proxy.ts`, route `params` are awaited), React 18 to 19, Clerk 6 to 7 (`<Show when="signed-in">` replaces `<SignedIn>`; the custom auth form keeps the classic `useSignIn`/`useSignUp` through `@clerk/nextjs/legacy` until it moves to the new signals API).
+- The 404 page is a plain page in the app's own style instead of a black 3D "404" scene; three.js, React Three Fiber and drei are removed.
 - **Interface polish pass** (break-ui, motion review, taste-skill, impeccable and design-engineering audits):
   - Library table keeps the star column on screen with long titles (fixed layout, truncation with the full title on hover); dashboard stats and quick actions fit at 320px. `/dev/seed?data=worst|empty|one|huge` loads stress fixtures (dev only).
   - Motion: one strong ease-out curve app-wide, no bounce or `scale(0)`; page entrances capped at 250ms and only the dashboard greeting animates; the confirm dialog runs its action before its exit; the flashcard flip is one interruptible timeline; progress bars animate `scaleX` instead of `width`; reduced motion keeps short fades instead of removing everything.

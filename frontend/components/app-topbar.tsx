@@ -2,7 +2,7 @@
 
 import { memo, FormEvent, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { SignedIn, UserButton } from "@clerk/nextjs";
+import { Show, UserButton } from "@clerk/nextjs";
 import { Moon, Search, Sun } from "lucide-react";
 import { UsageChip } from "@/components/usage-chip";
 import { getStoredTheme, setTheme, type Theme } from "@/lib/theme";
@@ -115,7 +115,7 @@ export const AppTopbar = memo(function AppTopbar() {
         >
           {dark === "dark" ? <Sun className="h-[16px] w-[16px] sm:h-[14px] sm:w-[14px]" /> : <Moon className="h-[16px] w-[16px] sm:h-[14px] sm:w-[14px]" />}
         </button>
-        <SignedIn>
+        <Show when="signed-in">
           <UserButton
             appearance={{
               elements: {
@@ -124,7 +124,7 @@ export const AppTopbar = memo(function AppTopbar() {
               },
             }}
           />
-        </SignedIn>
+        </Show>
       </div>
     </header>
   );
