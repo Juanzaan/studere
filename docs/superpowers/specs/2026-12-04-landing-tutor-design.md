@@ -60,6 +60,13 @@ moment. Cells 7 px (6 on phones), bodies a bit thicker and longer. Livelier: sho
 the ambient koi, a fast cursor startles them, a slow cursor attracts them, hold the mouse down to call them, food
 and click-to-scatter stay. The "S" shapeshift is replaced by the tutor; card/book shapes go away.
 
+**Finale.** When the closing band ("Tu próxima clase, lista para estudiar") is in view and the page is at rest,
+all koi and the profe swim to the empty band area and their pixels assemble the word "Studere" (pixel lettering in
+the wordmark's style, marker underline). After ~2 s a big pixel whale (~4× a koi, ink with marker belly) crosses
+from the side, opens its mouth and swallows the word letter by letter, then swims off; a few bubbles rise and the
+koi pop back out of the bubbles (nobody gets hurt), and the profe waves. Once per visit; replays if you click the
+band's empty space. The CTA button stays clickable and is never covered.
+
 **Reduced motion / no JS.** Nothing of this renders; the page reads as it does today.
 
 ## Left to the builder
