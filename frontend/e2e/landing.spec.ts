@@ -152,7 +152,8 @@ test.describe('koi and the content', () => {
       const img = cx.getImageData(x0 * d, y0 * d, (x1 - x0) * d, (y1 - y0) * d), w = img.width;
       for (let k = 3; k < img.data.length; k += 4) {
         const px = x0 + ((k >> 2) % w) / d, py = y0 + Math.floor((k >> 2) / w) / d;
-        if (hd.w && px >= hd.x - 8 && px <= hd.x + hd.w + 8 && py >= hd.y - 8 && py <= hd.y + hd.h + 8) continue;
+        // The head leans by shifting rows up to 2 cells, so its box gets 3 cells of slack.
+        if (hd.w && px >= hd.x - 24 && px <= hd.x + hd.w + 24 && py >= hd.y - 8 && py <= hd.y + hd.h + 8) continue;
         sum += img.data[k];
       }
     });
