@@ -44,12 +44,12 @@ export const QuizViewer = dynamic(
   }
 );
 
-/** Lazy-loaded MindMapGraph (ECharts force-directed graph, SSR disabled). */
+/** Lazy-loaded MindMapGraph (SVG tree layout, measured on the client, SSR disabled). */
 export const MindMapCanvas = dynamic(
   () => import("@/components/mind-map-graph").then(mod => ({ default: mod.MindMapGraph })),
   { 
     ssr: false,
-    loading: () => <ComponentLoader message="Cargando grafo conceptual..." />
+    loading: () => <ComponentLoader message="Cargando mapa mental..." />
   }
 );
 
