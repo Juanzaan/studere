@@ -58,7 +58,8 @@ let client: Polar | null = null;
 export function polar(): Polar {
   client ??= createPolar({
     accessToken: env("POLAR_ACCESS_TOKEN")!,
-    environment: env("POLAR_SERVER") === "sandbox" ? "sandbox" : "production",
+    // POLAR_ENVIRONMENT is the name Polar's own setup uses; POLAR_SERVER is kept for older configs.
+    environment: (env("POLAR_ENVIRONMENT") ?? env("POLAR_SERVER")) === "sandbox" ? "sandbox" : "production",
     timeout: 10,
   });
   return client;

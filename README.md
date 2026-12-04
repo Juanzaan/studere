@@ -105,7 +105,7 @@ every variable):
 | `TRANSCRIBE_BASE_URL` / `TRANSCRIBE_API_KEY` / `TRANSCRIBE_MODEL` | no | Whisper-compatible endpoint; without it audio upload is disabled |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | prod | quota counters; without them they live in memory |
 | `RATE_LIMIT_*` | no | per-user, per-IP and global daily limits |
-| `POLAR_ACCESS_TOKEN` / `POLAR_PRODUCT_ID` / `POLAR_SERVER` | for payments | Polar organization token and the monthly product; `POLAR_SERVER=sandbox` to test. Without them billing is off and everything is open |
+| `POLAR_ACCESS_TOKEN` / `POLAR_PRODUCT_ID` / `POLAR_ENVIRONMENT` | for payments | Polar organization token and the monthly product; `POLAR_ENVIRONMENT=sandbox` to test. Without them billing is off and everything is open |
 | `E2E_CLERK_USER_EMAIL` | E2E only | Clerk test user, e.g. `e2e+clerk_test@example.com` |
 
 Keys belong in the Clerk and provider dashboards, in the hosting provider's project
