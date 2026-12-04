@@ -77,23 +77,24 @@ test('profe deflates where the head is when you scroll', async ({ page }) => {
   expect(Math.hypot(koi.x - (head.x + head.w / 2), koi.y - (head.y + head.h / 2))).toBeLessThan(160);
 });
 
-test('head never overlaps a button', async ({ page }) => {
+test('head never overlaps a button, a link or the price', async ({ page }) => {
   // The finale is already played, so the closing band only shows the profe.
   await page.addInitScript(() => sessionStorage.setItem('studere-final', 'whale'));
-  for (const vp of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+  for (const vp of [{ width: 1280, height: 800 }, { width: 390, height: 844 }, { width: 375, height: 740 }, { width: 768, height: 1024 }]) {
     await page.setViewportSize(vp);
     await open(page);
     await page.mouse.move(5, 5);
     for (const sel of ['#precio .plan', 'section.close']) {
       await page.evaluate((s) => { const el = document.querySelector(s)!; scrollTo({ top: scrollY + el.getBoundingClientRect().top - 100, behavior: 'instant' }); }, sel);
+      // The scroll event lands a frame later: wait for the old head to go before waiting for the new one.
+      await expect(page.locator('html')).not.toHaveAttribute('data-profe', 'float', { timeout: 1000 });
       await expect(page.locator('html')).toHaveAttribute('data-profe', 'float', { timeout: 3000 });
       await page.waitForTimeout(1500);
       const bad = await page.evaluate(() => {
         const p = (window as any).__pond.profe;
-        return [...document.querySelectorAll('a.btn, button, .btn')].some((b) => {
-          const r = b.getBoundingClientRect();
-          return r.width && r.bottom > 0 && r.top < innerHeight && p.x < r.right && p.x + p.w > r.left && p.y < r.bottom && p.y + p.h > r.top;
-        });
+        // Line boxes, not the bounding box: a link wrapped over two lines has empty corners.
+        return [...document.querySelectorAll('a, button, .btn, .amount, input')].some((b) => [...b.getClientRects()].some((r) =>
+          r.width && r.bottom > 0 && r.top < innerHeight && p.x < r.right && p.x + p.w > r.left && p.y < r.bottom && p.y + p.h > r.top));
       });
       expect(bad, `${vp.width}px ${sel}`).toBe(false);
     }
@@ -108,11 +109,31 @@ test('the line types itself and completes on click', async ({ page }) => {
   await open(page);
   await restAfterHero(page);
   await expect(page.locator('.profe-line .typed')).toBeVisible({ timeout: 4000 });
-  const full = (await page.locator('.profe-line .sr-only').textContent())!.trim();
+  const full = (await page.locator('#profeSaid').textContent())!.trim();
   expect(full.length).toBeGreaterThan(0);
   expect((await shown(page)).length).toBeLessThan(full.length);
   await page.locator('.profe-line .typed').click();
   expect(await shown(page)).toBe(full);
+});
+
+test('the line is announced through one live region that exists from the start', async ({ page }) => {
+  await open(page);
+  await expect(page.locator('#profeSaid')).toHaveAttribute('role', 'status');
+  expect(await page.locator('.profe-line [role=status]').count()).toBe(0);
+  await restAfterHero(page);
+  await expect(page.locator('.profe-line .typed')).toBeVisible({ timeout: 4000 });
+  expect((await page.locator('#profeSaid').textContent())!.trim().length).toBeGreaterThan(0);
+});
+
+test('on phones the head rests after its line', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await restAfterHero(page);
+  await expect(page.locator('.profe-line .typed')).toBeVisible({ timeout: 4000 });
+  await page.locator('.profe-line .typed').click();
+  await expect(page.locator('html')).toHaveAttribute('data-profe', 'koi', { timeout: 8000 });
+  await page.waitForTimeout(2000);
+  await expect(page.locator('html')).toHaveAttribute('data-profe', 'koi');
 });
 
 test('scrolling mid-line clears it', async ({ page }) => {
@@ -258,6 +279,20 @@ test.describe('walkthrough', () => {
     await expect(page.getByRole('button', { name: 'Salir' })).toHaveCount(0);
   });
 
+  test('the head is not drawn while the tour scrolls the page', async ({ page }) => {
+    await open(page);
+    await fastScroll(page);
+    await page.getByRole('button', { name: 'Mostrame' }).click();
+    let bad = 0, prev = await page.evaluate(() => scrollY);
+    for (let i = 0; i < 120; i++) {
+      const s = await page.evaluate(() => ({ y: scrollY, p: (window as any).__pond.profe }));
+      if (Math.abs(s.y - prev) > 2 && s.p.mode === 'float' && !s.p.hidden) bad++;
+      prev = s.y;
+      await page.waitForTimeout(50);
+    }
+    expect(bad).toBe(0);
+  });
+
   test('Mostrame runs the tour and Esc ends it', async ({ page }) => {
     await open(page);
     await fastScroll(page);
@@ -298,6 +333,31 @@ test.describe('pause switch', () => {
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-motion', 'paused');
     await expect(page.getByRole('button', { name: 'Reanudar animaciones' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('pausing stops the CSS animations too', async ({ page }) => {
+    await open(page);
+    const loops = () => page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running' && a.effect!.getComputedTiming().iterations === Infinity).length);
+    // Wait until the demo shows something looping (the recording dot, the caret or the dots), then pause.
+    await expect.poll(loops, { timeout: 15000, intervals: [100] }).toBeGreaterThan(0);
+    await page.getByRole('button', { name: 'Pausar animaciones' }).click();
+    await page.waitForTimeout(300);
+    expect(await loops()).toBe(0);
+  });
+
+  test('a hidden tab mid-tour ends the tour instead of hanging it', async ({ page }) => {
+    await open(page);
+    await fastScroll(page);
+    await page.getByRole('button', { name: 'Mostrame' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-tour', 'on');
+    await page.waitForTimeout(1000);
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect(page.locator('html')).not.toHaveAttribute('data-tour', /.+/, { timeout: 2000 });
   });
 
   test('pausing ends the finale and the tour', async ({ page }) => {

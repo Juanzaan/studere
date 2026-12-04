@@ -370,6 +370,8 @@ footer .wordmark .w::before{background:#6B5221}
 .js .pond-toggle{display:inline-flex}
 .js footer .wrap{padding-bottom:76px}
 @media (prefers-reduced-motion:reduce){.pond,.js .pond,.js .pond-toggle{display:none}}
+/* The pause switch also freezes the CSS loops (recording dot, caret, typing dots). */
+html[data-motion=paused] *,html[data-motion=paused] *::before,html[data-motion=paused] *::after{animation-play-state:paused!important}
 /* Story: the hero frame plays itself, sections rise in, materials pin while their tabs advance, then the page sinks into the aquarium. */
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .js .rv{opacity:0;transform:translateY(28px);transition:opacity .7s var(--ease),transform .7s var(--ease);transition-delay:var(--d,0s)}
@@ -1229,9 +1231,10 @@ section.block.pinned{padding:0;height:400vh}
   // Where the head rests for a target: the gutter beside it on wide screens, else just outside its top corner
   // or a bottom corner, whichever covers no button (the CTA above all).
   function perch(el){var hw=HW*C,hh=HH*C,g=(W-1120)/2,cand=[];
-    var btns=[].slice.call(document.querySelectorAll('a.btn, button, .btn')).map(function(b){return b.getBoundingClientRect()}).filter(function(r){return r.width&&r.bottom>0&&r.top<H});
     function clamp(p){return {x:Math.max(8,Math.min(W-hw-8,p.x)),y:Math.max(80,Math.min(H-hh-16,p.y))}}
-    measureClips();var soft=clips.filter(function(c){return !c.hard}).map(function(c){return {left:c.l,right:c.r,top:c.t,bottom:c.b}});
+    measureClips();function box(c){return {left:c.l,right:c.r,top:c.t,bottom:c.b}}
+    // Links, buttons, inputs and the price weigh like the CTA; cards and text much less.
+    var btns=clips.filter(function(c){return c.hard}).map(box),soft=clips.filter(function(c){return !c.hard}).map(box);
     function area(p,r,m){var ix=Math.min(p.x+hw+m,r.right)-Math.max(p.x-m,r.left),iy=Math.min(p.y+hh+m,r.bottom)-Math.max(p.y-m,r.top);return ix>0&&iy>0?ix*iy:0}
     // A button under the head is far worse than a card or a line of text.
     // The line sits beside the head on the inward side and counts too, at half weight.
@@ -1246,7 +1249,7 @@ section.block.pinned{padding:0;height:400vh}
     cand.push({x:W-hw-8,y:my},{x:8,y:my},{x:12,y:H-hh-16},{x:W-hw-12,y:H-hh-16},{x:12,y:80},{x:W-hw-12,y:80});
     var best=null,ba=1e18;for(var k=0;k<cand.length;k++){var p=clamp(cand[k]),a=hits(p);if(!a)return p;if(a<ba){ba=a;best=p}}
     return best}
-  function profeView(){var head=P.mode!=='koi';return {x:head?P.x:prof.x,y:head?P.y:prof.y,w:head?HW*C:0,h:head?HH*C:0,mode:P.mode}}
+  function profeView(){var head=P.mode!=='koi';return {x:head?P.x:prof.x,y:head?P.y:prof.y,w:head?HW*C:0,h:head?HH*C:0,mode:P.mode,hidden:!!P.tourScroll}}
   hooks.profeView=profeView;
   function aim(el){var p=perch(el);P.spot=el;P.tx=p.x;P.ty=p.y;P.arrived=false}
   // Inflates where the koi is, then floats over to the target.
@@ -1278,29 +1281,33 @@ section.block.pinned{padding:0;height:400vh}
       // While you scroll he swims along that way, staying on screen; otherwise he keeps to the free side.
       if(now-P.lastScroll<900){var gy=H*(sv>0?.7:.3);prof.goal=Math.abs(gy-prof.y)>60?{x:Math.max(W*.1,Math.min(W*.9,prof.x)),y:gy,speed:1.4}:null}
       else{var gx=W*(prof.x<W/2?.12:.88),gy2=H*.6;prof.goal=Math.hypot(gx-prof.x,gy2-prof.y)>220?{x:gx,y:gy2,speed:1.3}:null}
-      if(heroOut&&!P.busy&&now-P.lastScroll>900){prof.goal=null;var el=nearest();inflate(el,el?el.dataset.spotSay:'')}}};
+      if(heroOut&&!P.busy&&!P.rest&&now-P.lastScroll>900){prof.goal=null;var el=nearest();inflate(el,el?el.dataset.spotSay:'')}}};
   hooks.paint=function(){if(P.parts){drawParts(P.parts,P.T);return}
-    if(P.mode==='float')drawCells(headCells(P.x,P.y+Math.sin(performance.now()/1000*2.2)*3,P.tilt),1)};
-  hooks.scroll=function(dy){if(Math.abs(dy)<2)return;P.lastScroll=performance.now();if(!P.tourScroll&&!P.busy)deflate()};
-  hooks.stop=function(){unsay();if(P.mode!=='koi'){P.parts=null;prof.mode='swim';setMode('koi')}};
+    // While the walkthrough scrolls the page the head would slide over whatever passes under it: it hides until the next stop.
+    if(P.mode==='float'&&!P.tourScroll)drawCells(headCells(P.x,P.y+Math.sin(performance.now()/1000*2.2)*3,P.tilt),1)};
+  hooks.scroll=function(dy){if(Math.abs(dy)<2)return;P.lastScroll=performance.now();P.rest=false;if(!P.tourScroll&&!P.busy)deflate()};
+  // Pausing or leaving the tab ends a running walkthrough or offer: its steps wait on the head, which is gone now.
+  hooks.stop=function(){unsay();P.onArrive=null;if(tour.on)endTour();else if(tour.offer)declineTour();if(P.mode!=='koi'){P.parts=null;prof.mode='swim';setMode('koi')}};
   // His words: a plain line next to the head, no box.
   var line=document.createElement('p');line.className='profe-line';document.body.appendChild(line);
+  // One live region for his words, there from the start: a region inserted already filled is often not read.
+  var said=document.createElement('p');said.id='profeSaid';said.className='sr-only';said.setAttribute('role','status');document.body.appendChild(said);
   // Typed letter by letter, the whole line laid out first so words never jump; read once by screen readers
   // (the letters are aria-hidden, a hidden copy carries the line). A click or tap completes it.
   var lineTok=0,lineT=0;
   function say(text,opts){var tk=++lineTok;clearTimeout(lineT);line.innerHTML='';
     var typed=document.createElement('span'),letters=[];typed.className='typed';typed.setAttribute('aria-hidden','true');
     for(var n=0;n<text.length;n++){var ch=document.createElement('i');ch.textContent=text[n];ch.style.visibility='hidden';typed.appendChild(ch);letters.push(ch)}
-    var sr=document.createElement('span');sr.className='sr-only';sr.setAttribute('role','status');line.appendChild(typed);line.appendChild(sr);
+    line.appendChild(typed);said.textContent='';setTimeout(function(){if(tk===lineTok)said.textContent=text},60);
     var k=0;
     function done(){if(tk!==lineTok)return;letters.forEach(function(c){c.style.visibility='visible'});if(opts&&opts.buttons)return;
       // Then it rests a moment and fades; on phones he gets out of the way once he has said it.
-      lineT=setTimeout(function(){if(tk!==lineTok)return;unsay();if(W<700&&!P.busy&&P.mode==='float')deflate()},1500+60*text.length)}
+      lineT=setTimeout(function(){if(tk!==lineTok)return;unsay();if(W<700&&!P.busy&&P.mode==='float'){P.rest=true;deflate()}},1500+60*text.length)}
     function next(){if(tk!==lineTok)return;if(k>=letters.length)return done();var c=letters[k++];c.style.visibility='visible';
       var x=c.textContent;lineT=setTimeout(next,35+('.?!'.indexOf(x)>=0?300:x===','?120:0))}
     typed.addEventListener('click',function(){if(tk!==lineTok)return;clearTimeout(lineT);k=letters.length;done()});
     if(opts&&opts.buttons){var row=document.createElement('span');row.className='profe-btns';opts.buttons.forEach(function(x){var bt=document.createElement('button');bt.type='button';bt.textContent=x[0];bt.className=x[2]||'';bt.addEventListener('click',x[1]);row.appendChild(bt)});line.appendChild(row)}
-    line.classList.add('on');placeLine();sr.textContent=text;next()}
+    line.classList.add('on');placeLine();next()}
   function unsay(){lineTok++;clearTimeout(lineT);line.classList.remove('on')}
   function placeLine(){if(!line.classList.contains('on'))return;var w=HW*C,left=P.x+w/2<W/2;line.style.top=Math.round(P.y+C*3)+'px';
     if(left){line.style.left=Math.round(P.x+w+8)+'px';line.style.right='auto'}else{line.style.right=Math.round(W-P.x+8)+'px';line.style.left='auto'}
