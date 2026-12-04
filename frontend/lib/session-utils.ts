@@ -43,7 +43,9 @@ function summarizeForChat(session: Pick<StudySession, "summary" | "title" | "cou
     return `La sesión ${session.title} de ${session.course || "estudio general"} todavía no tiene un resumen generado.`;
   }
 
-  return summaryParagraphs(session.summary).slice(0, 2).join(" ");
+  // Prose only: headings ("## Tema") would show as raw markup in the bubble.
+  const prose = summaryParagraphs(session.summary).filter((p) => !/^#{1,6}\s/.test(p.trim()));
+  return prose.slice(0, 2).join(" ");
 }
 
 /**
@@ -230,7 +232,7 @@ export function createWelcomeChat(session: Pick<StudySession, "id" | "title" | "
     {
       id: stableId("chat", `${session.id}-welcome`),
       role: "assistant",
-      content: `Soy Stude. Ya revisé ${session.title} ${session.course ? `de ${session.course}` : ""}. ${summarizeForChat(session)}`,
+      content: `Soy Stude. Ya revisé ${session.course ? `${session.title} de ${session.course}` : session.title}. ${summarizeForChat(session)}`,
       createdAt: new Date().toISOString(),
     },
   ];

@@ -13,7 +13,7 @@
  * production: every cold start would hand out a fresh quota.
  */
 
-export type UsageKind = "generate" | "chat" | "evaluate" | "transcribe";
+export type UsageKind = "generate" | "chat" | "evaluate" | "transcribe" | "board";
 
 type Limits = { user: number; ip: number };
 
@@ -23,6 +23,7 @@ const DEFAULT_LIMITS: Record<UsageKind, Limits> = {
   chat: { user: 40, ip: 80 },
   evaluate: { user: 15, ip: 30 },
   transcribe: { user: 20, ip: 40 },
+  board: { user: 20, ip: 40 },
 };
 
 const DEFAULT_GLOBAL_DAILY = 500;
@@ -33,6 +34,7 @@ const GLOBAL_WEIGHT: Record<UsageKind, number> = {
   chat: 1,
   evaluate: 1,
   transcribe: 1,
+  board: 1,
 };
 
 function readInt(name: string, fallback: number): number {

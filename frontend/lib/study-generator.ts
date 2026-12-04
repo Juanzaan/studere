@@ -93,16 +93,38 @@ function formatTimestamp(totalSeconds: number) {
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
-function buildTranscript(text: string) {
-  const sentences = splitSentences(text);
-  const speakers = ["Profesor", "Clase", "Profesor", "Clase"];
-
-  return sentences.map((sentence, index) => ({
-    id: `seg-${index + 1}`,
-    speaker: speakers[index % speakers.length],
-    timestamp: formatTimestamp(index * 68),
-    text: sentence
-  }));
+/**
+ * The transcript as blocks. With timed segments from a transcription, short
+ * segments are joined into blocks of about 20 s and each block keeps the
+ * real start time. Without timing (pasted text, notes) blocks are sentences
+ * with no time: an invented minute would be cited as if it were real.
+ * Speech-to-text does not tell speakers apart, so no speaker is set.
+ */
+function buildTranscript(text: string, segments?: { start: number; text: string }[]) {
+  if (segments && segments.length > 0) {
+    const blocks: { start: number; text: string }[] = [];
+    for (const seg of segments) {
+      const last = blocks[blocks.length - 1];
+      if (last && seg.start - last.start < 20 && last.text.length < 280) last.text += ` ${seg.text}`;
+      else blocks.push({ start: seg.start, text: seg.text });
+    }
+    return blocks.map((block, index) => ({
+      id: `seg-${index + 1}`,
+      speaker: "",
+      timestamp: formatTimestamp(Math.floor(block.start)),
+      text: block.text.trim(),
+    }));
+  }
+  return splitSentences(text)
+    // Text read from a board photo is Markdown; the transcript shows plain lines.
+    .map((sentence) => sentence.replace(/^(#{1,6}|[-*+]|\d+\.)\s+/, "").trim())
+    .filter(Boolean)
+    .map((sentence, index) => ({
+      id: `seg-${index + 1}`,
+      speaker: "",
+      timestamp: "",
+      text: sentence,
+    }));
 }
 
 function generateSummary(sentences: string[]): string {
@@ -287,7 +309,8 @@ function generateQuiz(summary: string, concepts: ReturnType<typeof extractConcep
  */
 export function createStudySession(input: SessionDraftInput): StudySession {
   const baseText = input.notes?.trim() || buildFallbackTranscript(input.title, input.course, input.fileName);
-  const transcript = buildTranscript(baseText);
+  const timed = Boolean(input.segments?.length);
+  const transcript = buildTranscript(baseText, input.segments);
   const sentences = transcript.map((item) => item.text);
   const summary = generateSummary(sentences);
   const keyConcepts = extractConcepts(sentences);
@@ -312,6 +335,7 @@ export function createStudySession(input: SessionDraftInput): StudySession {
     templateId: input.templateId || "class-summary",
     sourceUrl: input.sourceUrl,
     transcript,
+    transcriptTimed: timed,
     summary,
     keyConcepts,
     flashcards,
@@ -339,6 +363,7 @@ export function createStudySession(input: SessionDraftInput): StudySession {
     | "templateId"
     | "sourceUrl"
     | "transcript"
+    | "transcriptTimed"
     | "summary"
     | "keyConcepts"
     | "flashcards"

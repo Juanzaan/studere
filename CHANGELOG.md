@@ -4,6 +4,16 @@ All notable changes to the Studere project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **Stude cites the minute of the class.** Transcription keeps the provider's timed segments (shifted by each audio chunk's place in the recording) and the session stores them as ~20 s blocks with their real start. Stude receives the part of the transcript that matches the question with `[mm:ss]` times and is told to cite them; citations that match the class become chips that open the transcript on that block. Times the model invents stay plain text.
+- **Session from a photo of the whiteboard.** The composer takes an image; the browser downscales it to a 1600 px JPEG and `/api/read-board` reads it with the vision model into Markdown (formulas in LaTeX, `[ilegible]` for what it cannot read), which becomes the class text. Daily quota `board` (20 per user, 40 per IP).
+
+### Fixed
+- The transcript no longer invents speakers ("Profesor"/"Clase" alternating) or minutes (sentence number times 68 s); speech-to-text does not tell speakers apart, and only a timed transcription shows minutes (`transcriptTimed`).
+- "Stude está pensando…" stayed on after the answer arrived in development and on any effect replay: the popup's mounted flag was never set back to true.
+- Creating a session or chatting no longer waits forever when Clerk's script does not load: the token wait is capped at 5 s and the request goes ahead with the session cookie (`lib/session-token.ts`).
+- Stude's welcome message no longer shows the summary's Markdown headings.
+
 ### Legal
 - Landing: removed the invented testimonials and usage numbers (hours transcribed, flashcards generated, "99% precisión") and the "78% de la clase" demo line; the stats strip now states facts about the product. The price reads "USD 12" (a bare "$" means pesos in Uruguay and Argentina) and the "no training" promise is about Studere itself, with a link to the privacy policy.
 - Landing: fonts and GSAP are served from the site (`public/fonts`, `public/vendor`) instead of Google Fonts and jsDelivr, so a visit sends no request to a third party.

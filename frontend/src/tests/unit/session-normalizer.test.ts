@@ -67,7 +67,7 @@ describe('normalizeSession — transcript normalization', () => {
     expect(normalized.transcript[1].id).toBe('seg-2');
   });
 
-  it('should assign alternating speakers when speaker is missing', () => {
+  it('does not invent speakers when they are missing', () => {
     const session = makeMinimalSession({
       transcript: [
         { id: 's1', text: 'First' } as any,
@@ -76,12 +76,10 @@ describe('normalizeSession — transcript normalization', () => {
       ],
     });
     const normalized = normalizeSession(session);
-    expect(normalized.transcript[0].speaker).toBe('Profesor'); // even index
-    expect(normalized.transcript[1].speaker).toBe('Clase');    // odd index
-    expect(normalized.transcript[2].speaker).toBe('Profesor'); // even index
+    expect(normalized.transcript.map((s) => s.speaker)).toEqual(['', '', '']);
   });
 
-  it('should generate timestamp when missing', () => {
+  it('does not invent timestamps when they are missing', () => {
     const session = makeMinimalSession({
       transcript: [
         { id: 's1', text: 'First' } as any,
@@ -89,8 +87,14 @@ describe('normalizeSession — transcript normalization', () => {
       ],
     });
     const normalized = normalizeSession(session);
-    expect(normalized.transcript[0].timestamp).toBe('00:00');
-    expect(normalized.transcript[1].timestamp).toBe('01:00');
+    expect(normalized.transcript[0].timestamp).toBe('');
+    expect(normalized.transcript[1].timestamp).toBe('');
+    expect(normalized.transcriptTimed).toBe(false);
+  });
+
+  it('keeps transcriptTimed only when it is true', () => {
+    expect(normalizeSession(makeMinimalSession({ transcriptTimed: true } as any)).transcriptTimed).toBe(true);
+    expect(normalizeSession(makeMinimalSession({ transcriptTimed: 'yes' } as any)).transcriptTimed).toBe(false);
   });
 
   it('should set empty text to empty string', () => {

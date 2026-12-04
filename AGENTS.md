@@ -65,6 +65,7 @@ npm run build            # build de producción
 ## Convenciones de código
 
 - **Storage:** patrón normalize-on-read — los datos se normalizan al LEER (`session-normalizer.ts`), `undefined` → backfill, `[]` intencional se respeta. No normalizar al escribir.
+- **Minutos de la clase:** el transcript solo tiene tiempos reales si `session.transcriptTimed` es `true` (viene de una transcripción con segmentos). Texto pegado, fotos y sesiones viejas no tienen tiempos ni hablantes: no mostrar ni citar minutos inventados. Helpers en `lib/transcript-excerpt.ts`.
 - **Persistence:** `useThrottledPersist` para writes frecuentes; `upsertSession` devuelve `boolean` (quota); surface fallos al usuario con `useToastContext`.
 - **Temas:** colores vía CSS vars (`--c-blue`, `--c-surface`...). Recharts los usa directo como `var(--c-...)`.
 - **Seguridad:** nunca `innerHTML` con datos de usuario (usar `md-renderer.tsx`, ya sanitiza hrefs); escapar en tooltips/exporters.
@@ -74,7 +75,7 @@ npm run build            # build de producción
 ## Arquitectura clave
 
 - **Frontend:** `app/` (páginas), `components/` (UI), `lib/` (lógica: storage, api, generadores, analytics), `src/shared/` (hooks y componentes compartidos)
-- **API:** `app/api/{generate-study-session,transcribe-audio,stude-chat,evaluate-exercise,usage}/route.ts`; la lógica vive en `lib/server/` (ai, prompts, study-session-config, generate, rate-limit, cache, http). Los archivos `route.ts` solo exportan handlers: los helpers van en `lib/server/` (Next rechaza exports extra en rutas).
+- **API:** `app/api/{generate-study-session,transcribe-audio,read-board,stude-chat,evaluate-exercise,usage}/route.ts`; la lógica vive en `lib/server/` (ai, prompts, study-session-config, generate, rate-limit, cache, http). Los archivos `route.ts` solo exportan handlers: los helpers van en `lib/server/` (Next rechaza exports extra en rutas).
 - **Auth:** Clerk. Las rutas `/api/*` las saltea el proxy (`proxy.ts`, ex `middleware.ts`) y cada handler llama `requireCaller()` (`lib/server/http.ts`) → 401 JSON si no hay sesión.
 - **Cuotas:** toda ruta de IA llama `chargeQuota()` después de validar y de mirar el cache (un cache hit no se cobra). Si el store de cuotas falla, se rechaza (fail closed).
 - **Flujo de audio:** el navegador decodifica y parte en WAV de ~100 s (≤4 MB por request, límite de body serverless); máximo 30 min. `MAX_TRANSCRIPT_LENGTH` = 60000 chars en `lib/server/generate.ts`.

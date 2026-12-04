@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { sessionToken } from "@/lib/session-token";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { Brain } from "lucide-react";
@@ -21,6 +22,7 @@ import { PomodoroTimer } from "@/components/pomodoro-timer";
 
 import { useToastContext } from "@/components/toast-provider";
 import { PanelErrorBoundary } from "@/components/error-boundary";
+import { SEEK_EVENT, type SeekDetail } from "@/lib/transcript-excerpt";
 import { SummaryPanel, InsightsPanel, NotesPanel } from "@/components/session-panels";
 import {
   FlashcardViewer,
@@ -85,6 +87,17 @@ export function SessionDetail({ session }: { session: StudySession }) {
   const [resizing, setResizing] = useState(false);
   const revealedFresh = useRef(false);
   const [focusPanel, setFocusPanel] = useState<FocusPanel>("summary");
+  // A minute chip in a Stude answer was clicked: show it in the transcript.
+  const [seekTo, setSeekTo] = useState<{ seconds: number; nonce: number } | null>(null);
+  useEffect(() => {
+    const onSeek = (event: Event) => {
+      const { seconds } = (event as CustomEvent<SeekDetail>).detail;
+      setFocusPanel("summary");
+      setSeekTo({ seconds, nonce: Date.now() });
+    };
+    window.addEventListener(SEEK_EVENT, onSeek);
+    return () => window.removeEventListener(SEEK_EVENT, onSeek);
+  }, []);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [showChat, setShowChat] = useState(false);
   const [pendingChatMessage, setPendingChatMessage] = useState<string | undefined>(undefined);
@@ -231,7 +244,7 @@ export function SessionDetail({ session }: { session: StudySession }) {
     persist(withSubmission);
 
     try {
-      const token = await getToken();
+      const token = await sessionToken(getToken);
       const feedback = await evaluateExercise({
         exercise: task.exercisePrompt || task.title,
         studentAnswer: content,
@@ -529,6 +542,7 @@ export function SessionDetail({ session }: { session: StudySession }) {
                   onAddComment={addComment}
                   onAddFlashcard={addFlashcardFromSegment}
                   onOpenChat={handleOpenChatWith}
+                  seekTo={seekTo}
                 />
               </PanelErrorBoundary>
             )}

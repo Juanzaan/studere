@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { sessionToken } from "@/lib/session-token";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 import { Mic, MicOff, Square, Loader2 } from "lucide-react";
@@ -75,11 +76,13 @@ export function AudioRecorderWidget() {
 
       // Step 1: Transcribe audio with Whisper
       let rawText = "";
+      let segments: { start: number; text: string }[] = [];
       try {
         const audioFile = new File([result.blob], fileName, { type: result.mimeType });
-        const token = await getToken();
+        const token = await sessionToken(getToken);
         const transcription = await transcribeAudio(audioFile, undefined, undefined, { token: token || undefined });
         rawText = transcription.text || "";
+        segments = transcription.segments;
         if (rawText.length < 10) {
           toast.warning("Transcripción muy corta", "El audio no generó suficiente texto.");
         }
@@ -98,13 +101,14 @@ export function AudioRecorderWidget() {
         fileName,
         fileType: result.mimeType,
         notes: rawText,
+        segments,
       });
 
       // Step 3: AI enhancement if we got a real transcript
       if (rawText.length > 30) {
         setState("generating");
         try {
-          const token = await getToken();
+          const token = await sessionToken(getToken);
           const ai = await generateStudySession({ transcript: rawText, language: "auto" }, token || undefined);
           if (ai.summary?.trim()) session.summary = ai.summary;
           if (ai.keyConcepts.length > 0) session.keyConcepts = ai.keyConcepts;

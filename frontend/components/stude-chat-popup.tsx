@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { sessionToken } from "@/lib/session-token";
 import { useUser, useAuth } from "@clerk/nextjs";
 import { Brain, Copy, GripVertical, Loader2, Minus, X } from "lucide-react";
 import { BRAIN_PROMPT_TEMPLATES, buildBrainReply, createChatMessage } from "@/lib/session-utils";
@@ -10,6 +11,7 @@ import { ChatMessage, StudySession } from "@/lib/types";
 import { useToastContext } from "@/components/toast-provider";
 
 import Md from "@/components/lazy-md";
+import { buildTranscriptExcerpt, linkMinuteCitations } from "@/lib/transcript-excerpt";
 
 /**
  * Props for the StudeChatPopup component.
@@ -198,8 +200,12 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
     window.addEventListener("mouseup", onUp);
   }, [size]);
 
+  // Set on every mount, not only at creation: Strict Mode (and React's
+  // effect replays) unmount and remount, and a flag left false would keep
+  // "Stude está pensando" on screen after the answer arrived.
   const isMountedRef = useRef(true);
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
     };
@@ -233,7 +239,7 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
     let reply: string;
     let usedFallback = false;
     try {
-      const token = await getToken();
+      const token = await sessionToken(getToken);
       reply = await sendStudeChat({
         message,
         userId: user?.id,
@@ -242,7 +248,8 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
           course: session.course,
           summary: session.summary,
           concepts: session.keyConcepts,
-          transcriptSnippet: session.transcript.slice(0, 20).map((s) => `[${s.timestamp}] ${s.speaker}: ${s.text}`).join("\n"),
+          transcriptSnippet: buildTranscriptExcerpt(session, message),
+          transcriptTimed: session.transcriptTimed === true,
         },
         chatHistory: withUser.slice(-16).map((m) => ({ role: m.role, content: m.content })),
       }, token || undefined);
@@ -336,7 +343,7 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
               >
                 {msg.role === "assistant" ? (
                   <div className="prose-sm max-w-none">
-                    <Md compact>{msg.content}</Md>
+                    <Md compact>{linkMinuteCitations(msg.content, session)}</Md>
                   </div>
                 ) : (
                   <p className="text-[12px] text-c-text">{msg.content}</p>

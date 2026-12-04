@@ -19,8 +19,10 @@ import { createActionItems, createMindMap, createInsights, createWelcomeChat } f
 function normalizeTranscriptSegment(segment: TranscriptSegment, index: number): TranscriptSegment {
   return {
     id: segment.id || `seg-${index + 1}`,
-    speaker: segment.speaker || (index % 2 === 0 ? "Profesor" : "Clase"),
-    timestamp: segment.timestamp || `${String(index).padStart(2, "0")}:00`,
+    // No invented speakers or times: a minute is only shown or cited when the
+    // session says its transcript is timed (see StudySession.transcriptTimed).
+    speaker: segment.speaker ?? "",
+    timestamp: segment.timestamp ?? "",
     text: segment.text || "",
   };
 }
@@ -197,6 +199,7 @@ export function normalizeSession(raw: StudySession): StudySession {
       ? raw.createdAt
       : new Date().toISOString(),
     transcript,
+    transcriptTimed: raw.transcriptTimed === true,
     summary,
     keyConcepts,
     flashcards,

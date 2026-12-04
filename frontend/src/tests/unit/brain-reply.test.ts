@@ -255,13 +255,15 @@ describe('buildBrainReply - Brain chat responses', () => {
     it('should find relevant transcript segments', () => {
       const reply = buildBrainReply(mockSession, '¿Qué dijo sobre neuroplasticidad?');
       expect(reply).toContain('Fragmentos relevantes del transcript');
-      expect(reply).toContain('Profesor');
+      expect(reply).toContain('neuroplasticidad permite al cerebro');
     });
 
-    it('should show timestamp and speaker', () => {
-      const reply = buildBrainReply(mockSession, 'razonamiento crucial importante');
-      expect(reply).toContain('Profesor');
-      expect(reply).toContain('[02:30]');
+    it('shows the minute only when the transcript is timed', () => {
+      const untimed = buildBrainReply(mockSession, 'razonamiento crucial importante');
+      expect(untimed).not.toContain('[02:30]');
+      expect(untimed).not.toContain('Profesor');
+      const timed = buildBrainReply({ ...mockSession, transcriptTimed: true }, 'razonamiento crucial importante');
+      expect(timed).toContain('[02:30] La memoria de trabajo');
     });
 
     it('should provide tip for transcript usage', () => {

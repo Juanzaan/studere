@@ -8,6 +8,7 @@ import { POST as chat } from '@/app/api/stude-chat/route';
 import { POST as evaluate } from '@/app/api/evaluate-exercise/route';
 import { POST as transcribeRoute } from '@/app/api/transcribe-audio/route';
 import { GET as usage } from '@/app/api/usage/route';
+import { POST as readBoard } from '@/app/api/read-board/route';
 import { __resetMemoryStore } from '@/lib/server/rate-limit';
 import { __clearCache } from '@/lib/server/cache';
 
@@ -156,6 +157,66 @@ describe('POST /api/transcribe-audio', () => {
     form.append('file', new Blob([new Uint8Array(200)]), 'a.wav');
     const res = await transcribeRoute(new Request('http://localhost/api/transcribe-audio', { method: 'POST', body: form }));
     expect(res.status).toBe(503);
+  });
+});
+
+describe('POST /api/transcribe-audio with a provider', () => {
+  it('returns the provider segments with their start times', async () => {
+    vi.stubEnv('TRANSCRIBE_BASE_URL', 'https://stt.example/v1');
+    vi.stubEnv('TRANSCRIBE_API_KEY', 'k');
+    vi.stubEnv('TRANSCRIBE_MODEL', 'whisper');
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({
+        text: 'Hola. Un subespacio.',
+        language: 'es',
+        duration: 9.5,
+        segments: [{ start: 0, text: ' Hola.' }, { start: 4.26, text: ' Un subespacio.' }, { start: 'x', text: 'roto' }],
+      }), { status: 200 }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const form = new FormData();
+    form.append('file', new Blob([new Uint8Array(200)]), 'a.wav');
+    const res = await transcribeRoute(new Request('http://localhost/api/transcribe-audio', { method: 'POST', body: form }));
+    const body = await res.json();
+    expect(res.status).toBe(200);
+    expect(body.segments).toEqual([{ start: 0, text: 'Hola.' }, { start: 4.3, text: 'Un subespacio.' }]);
+    const sent = fetchMock.mock.calls[0][1].body as FormData;
+    expect(sent.get('timestamp_granularities[]')).toBe('segment');
+  });
+});
+
+describe('POST /api/read-board', () => {
+  const photo = 'data:image/jpeg;base64,' + 'A'.repeat(400);
+
+  it('answers 503 without a vision model', async () => {
+    const res = await readBoard(post('/api/read-board', { image: photo }));
+    expect(res.status).toBe(503);
+  });
+
+  it('only accepts inline images', async () => {
+    vi.stubEnv('AI_VISION_MODEL', 'vision-model');
+    const res = await readBoard(post('/api/read-board', { image: 'https://evil.example/a.jpg' }));
+    expect(res.status).toBe(400);
+  });
+
+  it('returns the board as text and sends the photo to the vision model', async () => {
+    vi.stubEnv('AI_VISION_MODEL', 'vision-model');
+    const fetchMock = vi.fn().mockResolvedValue(modelReply('## Subespacios\n\n- Contiene al $\\vec 0$'));
+    vi.stubGlobal('fetch', fetchMock);
+    const res = await readBoard(post('/api/read-board', { image: photo }));
+    const body = await res.json();
+    expect(res.status).toBe(200);
+    expect(body.text).toContain('Subespacios');
+    const sent = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(sent.model).toBe('vision-model');
+    expect(sent.messages[1].content[1].image_url.url).toBe(photo);
+  });
+
+  it('says so when the photo has no class content', async () => {
+    vi.stubEnv('AI_VISION_MODEL', 'vision-model');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(modelReply('NO_CONTENT')));
+    const res = await readBoard(post('/api/read-board', { image: photo }));
+    expect(res.status).toBe(422);
   });
 });
 

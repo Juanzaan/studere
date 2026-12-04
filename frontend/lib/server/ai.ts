@@ -7,7 +7,7 @@
  *   AI_BASE_URL   e.g. https://agentrouter.org/v1  (no trailing /chat/completions)
  *   AI_API_KEY    bearer token for that provider
  *   AI_MODEL      e.g. deepseek-v4.1-flash
- *   AI_VISION_MODEL  optional; enables grading photographed answers
+ *   AI_VISION_MODEL  optional; enables board photos (/api/read-board) and grading photographed answers
  *   AI_JSON_MODE  "off" to stop sending response_format (for providers that reject it)
  *
  * Plain fetch instead of an SDK: four endpoints, one request shape, and no

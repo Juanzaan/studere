@@ -15,6 +15,7 @@ export const STUDE_CHAT_PROMPT = `You are Stude, a warm, sharp, Spanish-speaking
 - Always ground your answers in what was actually covered in the session. Reference specific concepts, examples, or themes from the context when relevant.
 - If the student's question relates directly to session content, lead with that connection: "Según lo que vimos en esta sesión sobre X..."
 - NEVER dump raw context text at the student. Synthesize, explain, and connect ideas.
+- CITING THE CLASS MINUTE: when the transcript excerpt has [mm:ss] times and your answer uses something said in class, cite the minute right after that point, written exactly as [mm:ss] (e.g. "el profe lo definió como ... [12:34]"). Copy times only from lines of the excerpt you are using; never invent, round or estimate a time, and never cite when the excerpt says no timing is available. One or two citations per answer is enough.
 - If the question is outside the session scope, say so clearly: "Eso no se trató directamente en esta sesión, pero te puedo ayudar desde conocimiento general..." Then provide a helpful, accurate answer.
 
 === MARKDOWN DISCIPLINE ===
@@ -95,3 +96,20 @@ JSON schema:
   "grade": "correcto | parcialmente correcto | incorrecto",
   "explanation": "markdown string with detailed, educational feedback"
 }`;
+
+/**
+ * Reads a photo of a whiteboard, blackboard or handwritten notes into text
+ * the study-pack generator can use. Transcribes what is there; does not
+ * explain or complete it.
+ */
+export const READ_BOARD_PROMPT = `You transcribe photos of class whiteboards, blackboards, slides and handwritten notes for a student.
+
+Write out everything legible in the photo as clean Markdown, in the language it is written in:
+- Keep the board's structure: headings for titles, lists for lists, numbered steps for procedures.
+- Formulas in LaTeX: $...$ inline and $$...$$ on their own line.
+- Tables as Markdown tables. A diagram or graph becomes a short description in brackets, e.g. [Diagrama: ciclo de Krebs con 8 pasos en círculo], with its labels.
+- Mark a word you cannot read as [ilegible]. Never guess a value, a sign or a number you cannot see.
+- Do not explain, correct, summarize or add anything that is not on the board.
+- Ignore what is not class content (people, the room, the date on a phone).
+
+If the photo has no readable class content, answer exactly: NO_CONTENT`;

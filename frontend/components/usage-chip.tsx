@@ -6,7 +6,7 @@ import { SESSIONS_UPDATED_EVENT } from "@/lib/storage";
 type UsageEntry = { limit: number; used: number; remaining: number };
 type UsageResponse = {
   features: { ai: boolean; vision: boolean; transcription: boolean };
-  usage: Record<"generate" | "chat" | "evaluate" | "transcribe", UsageEntry>;
+  usage: Record<"generate" | "chat" | "evaluate" | "transcribe" | "board", UsageEntry>;
 };
 
 export const USAGE_LABELS: Record<keyof UsageResponse["usage"], string> = {
@@ -14,6 +14,7 @@ export const USAGE_LABELS: Record<keyof UsageResponse["usage"], string> = {
   chat: "Mensajes a Stude",
   evaluate: "Ejercicios corregidos",
   transcribe: "Partes de audio transcritas",
+  board: "Fotos del pizarrón leídas",
 };
 
 /**

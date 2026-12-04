@@ -68,6 +68,8 @@ function encodeWav(samples: Float32Array): Blob {
 }
 
 export type AudioChunk = {
+  /** Where this chunk starts in the original recording, in seconds. */
+  startSec: number;
   file: File;
   index: number;
   total: number;
@@ -87,7 +89,7 @@ export async function chunkAudioFile(
   }
 
   if (file.size <= PASSTHROUGH_MAX_BYTES) {
-    return [{ file, index: 0, total: 1 }];
+    return [{ file, index: 0, total: 1, startSec: 0 }];
   }
   onProgress?.("Decodificando audio...");
   
@@ -123,7 +125,7 @@ export async function chunkAudioFile(
     const wavBlob = encodeWav(segment);
     const wavFile = new File([wavBlob], `chunk-${i}.wav`, { type: "audio/wav" });
 
-    chunks.push({ file: wavFile, index: i, total: totalChunks });
+    chunks.push({ file: wavFile, index: i, total: totalChunks, startSec: i * MAX_CHUNK_SECONDS });
   }
 
   return chunks;

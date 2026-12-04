@@ -9,6 +9,7 @@
  * Used as fallback when the chat endpoint is unreachable or not configured.
  */
 
+import { segmentTime } from "@/lib/transcript-excerpt";
 import { StudySession } from "@/lib/types";
 
 /** Extract the first sentence from a text block. */
@@ -56,7 +57,7 @@ function findRelevantTranscriptSegments(transcript: StudySession["transcript"], 
   }
 
   return transcript
-    .filter((segment) => terms.some((term) => segment.text.toLowerCase().includes(term) || segment.speaker.toLowerCase().includes(term)))
+    .filter((segment) => terms.some((term) => segment.text.toLowerCase().includes(term)))
     .slice(0, 3);
 }
 
@@ -386,8 +387,8 @@ export function buildBrainReply(session: StudySession, message: string, allSessi
     parts.push(`Encontré ${matches.length} parte(s) del transcript que podrían responder tu pregunta. Te los muestro tal cual aparecen para que tengas el contexto original:`);
     parts.push("");
     matches.forEach((seg) => {
-      parts.push(`**[${seg.timestamp}] ${seg.speaker}:**`);
-      parts.push(seg.text);
+      const time = segmentTime(session, seg);
+      parts.push(time ? `[${time}] ${seg.text}` : `> ${seg.text}`);
       parts.push("");
     });
     parts.push("¿Querés que te explique en palabras más simples lo que dice este fragmento?");

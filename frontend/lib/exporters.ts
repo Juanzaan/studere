@@ -8,6 +8,7 @@
  * - {@link triggerDownload}: Trigger a browser file download from string content
  */
 
+import { segmentTime } from "@/lib/transcript-excerpt";
 import { StudySession } from "@/lib/types";
 
 /**
@@ -33,7 +34,10 @@ export function sessionToMarkdown(session: StudySession) {
     .map((item, index) => `${index + 1}. ${escLine(item.question)}\n   - Respuesta: ${escLine(item.options?.[item.correct] || "")} ${item.explanation ? `— ${escLine(item.explanation)}` : ""}`)
     .join("\n");
   const transcript = session.transcript
-    .map((item) => `- [${item.timestamp}] ${item.speaker}: ${escLine(item.text)}`)
+    .map((item) => {
+      const time = segmentTime(session, item);
+      return time ? `- [${time}] ${escLine(item.text)}` : `- ${escLine(item.text)}`;
+    })
     .join("\n");
 
   return `# ${escLine(session.title)}\n\n## Materia\n${escLine(session.course || "Sin materia")}\n\n## Resumen\n${summary}\n\n## Conceptos clave\n${concepts}\n\n## Flashcards\n${flashcards}\n\n## Quiz\n${quiz}\n\n## Transcripción\n${transcript}\n`;

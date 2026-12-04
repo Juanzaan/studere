@@ -4,6 +4,7 @@ import { type ComponentPropsWithoutRef } from "react";
 import "katex/dist/katex.min.css";
 import "highlight.js/styles/github-dark.css";
 import ReactMarkdown from "react-markdown";
+import { SEEK_EVENT, type SeekDetail } from "@/lib/transcript-excerpt";
 import remarkMath from "remark-math";
 import remarkGfm from "remark-gfm";
 import rehypeKatex from "rehype-katex";
@@ -193,6 +194,21 @@ export default function Md({
         ),
         hr: () => <hr className="my-5 border-c-border" />,
         a: ({ children: inner, href, ...props }: ComponentPropsWithoutRef<"a">) => {
+          // "#t=<seconds>": a minute of the class (see linkMinuteCitations).
+          const seek = href && /^#t=(\d+)$/.exec(href);
+          if (seek) {
+            const seconds = Number(seek[1]);
+            return (
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new CustomEvent<SeekDetail>(SEEK_EVENT, { detail: { seconds } }))}
+                aria-label={`Ir al minuto ${String(inner)} de la clase`}
+                className="mx-0.5 inline-flex items-baseline rounded-pill border border-c-blue-border bg-c-blue-soft px-1.5 font-mono text-[10.5px] font-semibold leading-[1.6] text-c-text tabular-nums transition-colors hover:bg-c-blue hover:text-c-surface focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-c-ring active:scale-[0.97]"
+              >
+                {inner}
+              </button>
+            );
+          }
           // Sanitize href — content is AI/user-generated. Only allow safe
           // schemes (http/https/mailto/#/relative); javascript: etc. drops the link.
           let safeHref = href;

@@ -1,4 +1,5 @@
 import type { Concept, Flashcard, QuizItem, ActionItem, MindMapNode, SessionInsight, ExerciseFeedback } from "@/lib/types";
+import { photoToDataUrl } from "@/lib/image-downscale";
 import { chunkAudioFile } from "@/lib/audio-chunker";
 import { BACKEND_URL } from "@/lib/constants";
 
@@ -25,6 +26,11 @@ export type TranscriptionResult = {
   language: string;
   /** Duration in seconds, or null if not available */
   duration: number | null;
+  /**
+   * Speech segments with their start in seconds from the beginning of the
+   * whole recording. Empty when the provider returns no timing.
+   */
+  segments: { start: number; text: string }[];
 };
 
 /**
@@ -80,11 +86,18 @@ async function transcribeChunk(file: File, language?: string, token?: string): P
     throw new Error(`Error al transcribir audio: ${errorMsg}`);
   }
 
+  let data: Partial<TranscriptionResult>;
   try {
-    return await res.json();
+    data = await res.json();
   } catch {
     throw new Error('Invalid response from server — expected JSON');
   }
+  return {
+    text: typeof data.text === "string" ? data.text : "",
+    language: typeof data.language === "string" ? data.language : "unknown",
+    duration: typeof data.duration === "number" ? data.duration : null,
+    segments: Array.isArray(data.segments) ? data.segments : [],
+  };
 }
 
 /**
@@ -116,6 +129,7 @@ export async function transcribeAudio(
   }
 
   const texts: string[] = [];
+  const segments: TranscriptionResult["segments"] = [];
   let detectedLanguage = "unknown";
   let duration = 0;
 
@@ -123,11 +137,38 @@ export async function transcribeAudio(
     onProgress?.(`Transcribiendo parte ${chunk.index + 1} de ${chunk.total}...`);
     const result = await transcribeChunk(chunk.file, language, options?.token);
     texts.push(result.text);
+    // Each chunk's times start at 0: shift them to the chunk's place in the class.
+    for (const seg of result.segments) segments.push({ start: seg.start + chunk.startSec, text: seg.text });
     if (result.language && result.language !== "unknown") detectedLanguage = result.language;
     duration += result.duration ?? 0;
   }
 
-  return { text: texts.join(" "), language: detectedLanguage, duration: duration || null };
+  return { text: texts.join(" "), language: detectedLanguage, duration: duration || null, segments };
+}
+
+/**
+ * Read a photo of the whiteboard (or of handwritten notes) into Markdown
+ * text. The photo is downscaled in the browser first.
+ *
+ * @param file - Image file (JPG, PNG, WEBP; phones convert HEIC on upload)
+ * @param token - Optional Clerk session token
+ * @returns The board's text as Markdown
+ */
+export async function readBoardPhoto(file: File, token?: string): Promise<string> {
+  const image = await photoToDataUrl(file);
+  const res = await fetchWithTimeout(
+    `${BACKEND_URL}/api/read-board`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders(token) },
+      body: JSON.stringify({ image }),
+    },
+    70000, // server-side vision timeout is 50 s
+  );
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(body?.error || "No se pudo leer la foto.");
+  if (typeof body?.text !== "string" || !body.text.trim()) throw new Error("La foto no devolvió texto.");
+  return body.text;
 }
 
 /**
@@ -273,6 +314,8 @@ export type StudeChatRequest = {
     summary?: string;
     concepts?: Array<{ term: string; description: string }>;
     transcriptSnippet?: string;
+    /** The snippet's [mm:ss] times are real minutes of the recording. */
+    transcriptTimed?: boolean;
   };
   chatHistory?: Array<{ role: string; content: string }>;
 };

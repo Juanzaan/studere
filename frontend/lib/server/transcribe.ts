@@ -19,13 +19,31 @@ export function isTranscriptionConfigured(): boolean {
   return Boolean(env("TRANSCRIBE_BASE_URL") && env("TRANSCRIBE_API_KEY") && env("TRANSCRIBE_MODEL"));
 }
 
-export type Transcription = { text: string; language: string; duration: number | null };
+/** A stretch of speech, `start` in seconds from the beginning of the audio sent. */
+export type TimedSegment = { start: number; text: string };
+
+export type Transcription = { text: string; language: string; duration: number | null; segments: TimedSegment[] };
+
+const MAX_SEGMENTS = 2000;
+
+/** Whisper-style `segments` ({ start, text }) when the provider returns them; [] otherwise. */
+export function readSegments(raw: unknown): TimedSegment[] {
+  if (!Array.isArray(raw)) return [];
+  const out: TimedSegment[] = [];
+  for (const item of raw.slice(0, MAX_SEGMENTS)) {
+    const start = Number(item?.start);
+    const text = typeof item?.text === "string" ? item.text.trim() : "";
+    if (Number.isFinite(start) && start >= 0 && text) out.push({ start: Math.round(start * 10) / 10, text: text.slice(0, 2000) });
+  }
+  return out;
+}
 
 export async function transcribe(audio: Blob, fileName: string, language?: string): Promise<Transcription> {
   const form = new FormData();
   form.append("file", audio, fileName);
   form.append("model", env("TRANSCRIBE_MODEL")!);
   form.append("response_format", "verbose_json");
+  form.append("timestamp_granularities[]", "segment");
   if (language && language !== "auto") form.append("language", language.split("-")[0]);
 
   const controller = new AbortController();
@@ -47,6 +65,7 @@ export async function transcribe(audio: Blob, fileName: string, language?: strin
       text: typeof data.text === "string" ? data.text.trim() : "",
       language: typeof data.language === "string" ? data.language : language || "unknown",
       duration: typeof data.duration === "number" ? data.duration : null,
+      segments: readSegments(data.segments),
     };
   } finally {
     clearTimeout(timer);

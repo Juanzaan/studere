@@ -270,9 +270,10 @@ describe('session-utils.ts', () => {
       expect(chat[0].content).toContain('Test Course');
     });
 
-    it('should include summary in welcome message', () => {
+    it('should include the summary prose, without Markdown headings', () => {
       const chat = createWelcomeChat(mockSession);
-      expect(chat[0].content).toContain('Main Concept');
+      expect(chat[0].content).toContain('This is the first paragraph.');
+      expect(chat[0].content).not.toContain('##');
     });
 
     it('should handle missing course gracefully', () => {
@@ -403,10 +404,10 @@ describe('session-utils.ts', () => {
       const normalized = normalizeSession(session);
       
       expect(normalized.transcript[0].id).toBe('seg-1');
-      expect(normalized.transcript[0].speaker).toBe('Profesor');
-      expect(normalized.transcript[0].timestamp).toBe('00:00');
+      expect(normalized.transcript[0].speaker).toBe('');
+      expect(normalized.transcript[0].timestamp).toBe('');
       expect(normalized.transcript[1].id).toBe('seg-2');
-      expect(normalized.transcript[1].speaker).toBe('Clase');
+      expect(normalized.transcript[1].speaker).toBe('');
     });
 
     it('should create default actionItems if missing', () => {

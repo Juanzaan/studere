@@ -50,14 +50,16 @@ input are served from cache and cost nothing.
 ## How it works
 
 ```
-audio ─→ browser: decode → 16 kHz mono → ~100 s WAV chunks ─→ /api/transcribe-audio ×N ─→ transcript
+audio ─→ browser: decode → 16 kHz mono → ~100 s WAV chunks ─→ /api/transcribe-audio ×N ─→ transcript + [mm:ss] segments
+board photo ─→ browser: downscale to 1600 px JPEG ─→ /api/read-board (vision model) ─→ transcript
 
 transcript ─→ /api/generate-study-session ─→ quality gate ─┬─ passes ──────→ study pack
                                                  ▲         └─ weak sections ─┐
                                                  └───────── enrichment pass ─┘
 
 study pack ─→ summary · flashcards · quiz · mind map · action items · exercises
-              /api/stude-chat answers follow-ups · /api/evaluate-exercise grades answers
+              /api/stude-chat answers follow-ups, citing the class minute as [mm:ss] when the transcript is timed
+              /api/evaluate-exercise grades answers
 
 every AI route: Clerk session → daily quota (user · IP · global) → model
 ```
@@ -96,7 +98,7 @@ every variable):
 |---|---|---|
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` / `CLERK_SECRET_KEY` | yes | Clerk dashboard → API keys |
 | `AI_BASE_URL` / `AI_API_KEY` / `AI_MODEL` | for AI | any OpenAI-compatible chat API, e.g. `https://agentrouter.org/v1` + `deepseek-v4.1-flash` |
-| `AI_VISION_MODEL` | no | enables grading photographed answers |
+| `AI_VISION_MODEL` | no | enables sessions from a whiteboard photo and grading photographed answers |
 | `AI_JSON_MODE` | no | `off` if the provider rejects `response_format` |
 | `TRANSCRIBE_BASE_URL` / `TRANSCRIBE_API_KEY` / `TRANSCRIBE_MODEL` | no | Whisper-compatible endpoint; without it audio upload is disabled |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | prod | quota counters; without them they live in memory |
@@ -124,7 +126,8 @@ Every AI route is metered (429 with `Retry-After` when a daily quota is spent).
 | Route | Purpose |
 |---|---|
 | `POST /api/generate-study-session` | Transcript to study pack, with the quality gate |
-| `POST /api/transcribe-audio` | One multipart audio chunk (≤ 4 MB) to text |
+| `POST /api/transcribe-audio` | One multipart audio chunk (≤ 4 MB) to text and timed segments |
+| `POST /api/read-board` | A photo of the whiteboard or of notes (≤ 3 MB data URL) to Markdown text; needs a vision model |
 | `POST /api/stude-chat` | Session-aware tutor |
 | `POST /api/evaluate-exercise` | Exercise grading; photographed answers need a vision model |
 | `GET /api/usage` | Enabled AI features and today's remaining quota |

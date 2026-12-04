@@ -111,6 +111,12 @@ export type StudySession = {
   templateId: "class-summary" | "exam-review" | "meeting-notes";
   sourceUrl?: string;
   transcript: TranscriptSegment[];
+  /**
+   * True only when the transcript's timestamps come from the recording (a
+   * transcription with timing). Pasted text, notes and older sessions have
+   * no real times, so nothing shows or cites a minute for them.
+   */
+  transcriptTimed?: boolean;
   summary: string;
   keyConcepts: Concept[];
   flashcards: Flashcard[];
@@ -142,4 +148,6 @@ export type SessionDraftInput = {
   sourceUrl?: string;
   templateId?: StudySession["templateId"];
   notes?: string;
+  /** Timed speech segments from a transcription; when given, the transcript keeps their real times. */
+  segments?: { start: number; text: string }[];
 };

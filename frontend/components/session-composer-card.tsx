@@ -1,12 +1,13 @@
 "use client";
 
 import { memo, ChangeEvent, FormEvent, useMemo, useState, useEffect, useRef } from "react";
+import { sessionToken } from "@/lib/session-token";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 import { useScaleBounce } from "@/src/shared/hooks/useAnimations";
 import { CheckCircle2, FileUp, Link2, Loader2, Mic, Plus, ScreenShare, Sparkles, Upload, Video, X } from "lucide-react";
 import { createStudySession } from "@/lib/study-generator";
-import { generateStudySession, transcribeAudio } from "@/lib/api";
+import { generateStudySession, readBoardPhoto, transcribeAudio } from "@/lib/api";
 import { upsertSession } from "@/lib/storage";
 import { StudySession } from "@/lib/types";
 import { createWelcomeChat, createMindMap } from "@/lib/session-utils";
@@ -28,7 +29,7 @@ type ComposerMode = "upload" | "record" | "online" | "url" | "screen";
 const MODE_COPY: Record<ComposerMode, { label: string; hint: string; icon: typeof Upload; templateId: StudySession["templateId"] }> = {
   upload: {
     label: "Subir y transcribir",
-    hint: "Subí audio, video o texto. Si es la grabación de una clase, usala solo si tenés permiso del docente.",
+    hint: "Subí audio, video, texto o una foto del pizarrón. Si es la grabación de una clase, usala solo si tenés permiso del docente.",
     icon: Upload,
     templateId: "class-summary",
   },
@@ -66,13 +67,14 @@ async function readOptionalText(file: File | null) {
   return file.text();
 }
 
-/** Whether the attached file can feed the AI: transcribable media or readable text. */
+/** Whether the attached file can feed the AI: transcribable media, a board photo or readable text. */
 function canFileFeedAI(file: File | null): boolean {
   if (!file) return false;
   const lower = file.name.toLowerCase();
   return (
     file.type.startsWith("audio/") ||
     file.type.startsWith("video/") ||
+    file.type.startsWith("image/") ||
     file.type.startsWith("text/") ||
     lower.endsWith(".txt") ||
     lower.endsWith(".md")
@@ -143,14 +145,23 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
         }
       }
       let rawText = notes.trim() || fileText;
+      // Timed segments from a transcription; they keep the class minutes.
+      let segments: { start: number; text: string }[] | undefined;
 
       const isAudioVideo = file && (file.type.startsWith("audio/") || file.type.startsWith("video/"));
+      const isPhoto = Boolean(file?.type.startsWith("image/"));
+
+      if (isPhoto && !useAI) {
+        toast.warning("La foto necesita la IA", "Activá la IA para leer el pizarrón, o pegá el texto en Notas.");
+        setIsCreating(false);
+        return;
+      }
       const isReadableTextFile = file && (file.type.startsWith("text/") || /\.(txt|md)$/i.test(file.name));
 
       // AI promised but nothing usable attached: a file the app cannot transcribe
       // or read (e.g. a PDF) would otherwise build a session on boilerplate that
       // names the file without quoting any of its content.
-      if (useAI && file && !isAudioVideo && !isReadableTextFile && !rawText) {
+      if (useAI && file && !isAudioVideo && !isPhoto && !isReadableTextFile && !rawText) {
         toast.warning(
           "No se pudo leer el archivo",
           "Adjuntá un audio, video o texto (.txt/.md) para que la IA genere contenido, o pegá apuntes en Notas."
@@ -176,15 +187,36 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
       if (useAI && isAudioVideo && file) {
         setAiStatus("transcribing");
         try {
-          const token = await getToken();
+          const token = await sessionToken(getToken);
           const transcription = await transcribeAudio(file, undefined, (msg) => setProgressMsg(msg), { token: token || undefined });
-          rawText = transcription.text || rawText;
+          if (transcription.text) {
+            rawText = transcription.text;
+            segments = transcription.segments;
+          }
           if (rawText.length < 10) {
             toast.warning("Transcripción muy corta", "El audio no generó suficiente texto. Continuando con datos locales.");
           }
         } catch (transcribeError) {
           const errorMessage = transcribeError instanceof Error ? transcribeError.message : "Error desconocido";
           toast.error("Error al transcribir audio", errorMessage);
+          setAiStatus("idle");
+          setProgressMsg("");
+          setIsCreating(false);
+          return;
+        }
+      }
+
+      // Step 1b: a photo of the board becomes text; typed notes stay above it.
+      if (useAI && isPhoto && file) {
+        setAiStatus("transcribing");
+        setProgressMsg("Leyendo la foto del pizarrón...");
+        try {
+          const token = await sessionToken(getToken);
+          const boardText = await readBoardPhoto(file, token || undefined);
+          rawText = [notes.trim(), boardText].filter(Boolean).join("\n\n");
+        } catch (photoError) {
+          const errorMessage = photoError instanceof Error ? photoError.message : "Error desconocido";
+          toast.error("No se pudo leer la foto", errorMessage);
           setAiStatus("idle");
           setProgressMsg("");
           setIsCreating(false);
@@ -201,6 +233,7 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
         notes: rawText,
         sourceUrl: sourceUrl.trim() || undefined,
         templateId: modeConfig.templateId,
+        segments,
       });
 
       // Step 3: AI enhancement if enabled and there's real text
@@ -208,7 +241,7 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
         setAiStatus("generating");
         setProgressMsg("");
         try {
-          const token = await getToken();
+          const token = await sessionToken(getToken);
           const ai = await generateStudySession({
             transcript: rawText,
             language: "auto",
@@ -343,7 +376,7 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
           >
             <input
               type="file"
-              accept="audio/*,video/*,.txt,.md,text/plain"
+              accept="audio/*,video/*,image/*,.txt,.md,text/plain"
               onChange={handleFileChange}
               className="sr-only"
             />
@@ -358,7 +391,7 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
                   {file ? "Archivo listo" : "Arrastrá un archivo o hacé click para subir"}
                 </p>
                 <p className="mt-1 text-[11px] text-c-muted">
-                  Audio, video, `.txt` o `.md`. Se transcribe multimedia y se usa texto directo cuando es posible.
+                  Audio, video, una foto del pizarrón o de tus apuntes, `.txt` o `.md`.
                 </p>
               </div>
             </div>

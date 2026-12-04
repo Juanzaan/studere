@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronDown,
   ChevronUp,
@@ -15,6 +15,7 @@ import {
   Film,
 } from "lucide-react";
 import { StudySession } from "@/lib/types";
+import { segmentTime, timestampSeconds } from "@/lib/transcript-excerpt";
 import { Highlight } from "@/src/shared/components/Highlight";
 
 import Md from "@/components/lazy-md";
@@ -41,6 +42,8 @@ interface SummaryPanelProps {
   onAddFlashcard: (text: string) => void;
   /** Open Stude chat with a pre-filled message about a segment */
   onOpenChat: (message: string) => void;
+  /** A minute Stude cited; the transcript opens on the block that holds it. */
+  seekTo?: { seconds: number; nonce: number } | null;
 }
 
 export function SummaryPanel({
@@ -49,6 +52,7 @@ export function SummaryPanel({
   onAddComment,
   onAddFlashcard,
   onOpenChat,
+  seekTo,
 }: SummaryPanelProps) {
   const [transcriptOpen, setTranscriptOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -57,10 +61,33 @@ export function SummaryPanel({
 
   const filteredTranscript = useMemo(() => {
     if (!q) return session.transcript;
-    return session.transcript.filter((segment) =>
-      [segment.text, segment.speaker].join(" ").toLowerCase().includes(q)
-    );
+    return session.transcript.filter((segment) => segment.text.toLowerCase().includes(q));
   }, [session.transcript, q]);
+
+  // Open the transcript on the block that holds a cited minute: the last
+  // block that starts at or before it.
+  const listRef = useRef<HTMLDivElement>(null);
+  const [target, setTarget] = useState<string | null>(null);
+  useEffect(() => {
+    if (!seekTo || !session.transcriptTimed) return;
+    let found: string | null = null;
+    for (const segment of session.transcript) {
+      const start = timestampSeconds(segment.timestamp);
+      if (start !== null && start <= seekTo.seconds) found = segment.id;
+    }
+    if (!found) return;
+    setTranscriptOpen(true);
+    setQuery("");
+    setTarget(found);
+  }, [seekTo, session.transcript, session.transcriptTimed]);
+  useEffect(() => {
+    if (!target || !transcriptOpen) return;
+    const el = listRef.current?.querySelector<HTMLElement>(`[data-segment="${target}"]`);
+    el?.scrollIntoView({ block: "center", behavior: "smooth" });
+    el?.focus({ preventScroll: true });
+    const timer = setTimeout(() => setTarget(null), 2400);
+    return () => clearTimeout(timer);
+  }, [target, transcriptOpen]);
 
   const sourceIcon =
     session.sourceKind === "video" ? Film : session.sourceKind === "audio" ? FileAudio2 : FileText;
@@ -89,12 +116,12 @@ export function SummaryPanel({
         >
           <span className="flex items-center gap-2">
             <SourceIcon className="h-3.5 w-3.5" />
-            Transcripción ({session.transcript.length} bloques)
+            {session.sourceKind === "text" ? "Texto de la clase" : "Transcripción"} ({session.transcript.length} bloques)
           </span>
           {transcriptOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
         </button>
         {transcriptOpen && (
-          <div className="space-y-2 border-t border-c-border p-3">
+          <div ref={listRef} className="space-y-2 border-t border-c-border p-3">
             <label className="relative block">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3 w-3 -translate-y-1/2 text-c-muted" />
               <input
@@ -106,20 +133,21 @@ export function SummaryPanel({
             </label>
             {filteredTranscript.map((segment) => {
               const bookmarked = session.bookmarks.some((b) => b.segmentId === segment.id);
+              const time = segmentTime(session, segment);
+              const isTarget = target === segment.id;
               return (
                 <div
                   key={segment.id}
-                  className="group mb-2 border-l-2 border-c-border pl-3 transition-colors hover:border-c-blue"
+                  data-segment={segment.id}
+                  tabIndex={isTarget ? -1 : undefined}
+                  className={`group mb-2 border-l-2 pl-3 outline-hidden transition-colors duration-500 hover:border-c-blue ${
+                    isTarget ? "border-c-blue bg-c-blue-soft" : "border-c-border"
+                  }`}
                 >
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-semibold text-c-muted">
-                      {segment.timestamp}
-                    </span>
-                    <span className="rounded-btn bg-c-surface-2 px-1.5 py-0.5 text-[10px] text-c-muted">
-                      {segment.speaker}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-[12px] leading-relaxed text-c-muted">
+                  {time && (
+                    <span className="font-mono text-[10px] font-semibold tabular-nums text-c-muted">{time}</span>
+                  )}
+                  <p className={`${time ? "mt-1 " : ""}text-[12px] leading-relaxed text-c-muted`}>
                     <Highlight text={segment.text} query={q} />
                   </p>
                   <div className="mt-1.5 flex items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100">
