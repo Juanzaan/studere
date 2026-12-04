@@ -115,3 +115,55 @@ test.describe('walkthrough', () => {
     await expect(page.locator('html')).not.toHaveAttribute('data-tour', /.+/);
   });
 });
+
+test.describe('finale', () => {
+  async function toClose(page: Page) {
+    await page.mouse.move(700, 300);
+    for (let i = 0; i < 8; i++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(60); }
+    await page.evaluate(() => {
+      const c = document.querySelector('section.close')!;
+      scrollTo({ top: scrollY + c.getBoundingClientRect().top - 120, behavior: 'instant' });
+    });
+  }
+
+  test('pickFinale order', async ({ page }) => {
+    await open(page);
+    const order = await page.evaluate(() => {
+      const p = (window as any).__pond, f = p.flags, out: string[] = [];
+      const set = (o: any) => { Object.assign(f, { mate: false, deckDone: false, eaten: 0, scares: 0, tourTaken: false }, o); out.push(p.pickFinale()); };
+      set({}); set({ tourTaken: true }); set({ tourTaken: true, scares: 8 }); set({ scares: 8, eaten: 7 });
+      set({ eaten: 7, deckDone: true }); set({ deckDone: true, mate: true });
+      return out;
+    });
+    expect(order).toEqual(['whale', 'ride', 'sharks', 'gold', 'deck', 'mate']);
+  });
+
+  test('the whale eats Studere', async ({ page }) => {
+    await open(page);
+    await toClose(page);
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('data-finale', 'word', { timeout: 6000 });
+    await expect(html).toHaveAttribute('data-finale-kind', 'whale');
+    await expect(html).toHaveAttribute('data-finale', 'whale', { timeout: 6000 });
+    await expect(html).toHaveAttribute('data-finale', 'done', { timeout: 12000 });
+  });
+
+  test('the CTA stays clickable', async ({ page }) => {
+    await open(page);
+    await toClose(page);
+    await expect(page.locator('html')).toHaveAttribute('data-finale', 'whale', { timeout: 10000 });
+    const hit = await page.evaluate(() => {
+      const a = document.querySelector('section.close .btn') as HTMLElement, b = a.getBoundingClientRect();
+      const el = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+      return !!el && (el === a || a.contains(el));
+    });
+    expect(hit).toBe(true);
+  });
+
+  test('typing mate gives the mate finale', async ({ page }) => {
+    await open(page);
+    await page.keyboard.type('mate');
+    await toClose(page);
+    await expect(page.locator('html')).toHaveAttribute('data-finale-kind', 'mate', { timeout: 6000 });
+  });
+});

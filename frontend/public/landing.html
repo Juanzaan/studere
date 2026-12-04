@@ -296,6 +296,8 @@ section.stude{padding-top:0}
 .close .btn{margin-top:36px;background:var(--paper);color:var(--ink)}
 @media (hover:hover) and (pointer:fine){.close .btn:hover{background:#FFFFFF}}
 .close .fine{color:#A89B8C;margin-top:14px}
+.finale-tag{margin-top:20px;font:400 13px/1.4 var(--mono);color:#A89B8C;opacity:0;transition:opacity .4s ease}
+.finale-tag.on{opacity:1}
 footer{background:var(--ink);color:#A89B8C;border-top:1px solid #3A3229;font-size:14px}
 footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;padding-top:28px;padding-bottom:28px}
 footer nav{display:flex;flex-wrap:wrap;gap:8px 24px}
@@ -1007,13 +1009,13 @@ section.block.pinned{padding:0;height:400vh}
   if(!cv||!cv.getContext||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   var cx=cv.getContext('2d'),C=7,W,H,dpr,cols,rows,val,col,fish=[],food=[],rings=[];
   var mouse={x:-1e4,y:-1e4,v:0,t:0,down:0},sv=0,lastY=scrollY,lastS=performance.now(),heroOut=false,inAqua=false,off=false,running=false,raf=0,last=0,noteT=0;
-  var flags={mate:false,deckDone:false,eaten:0,scares:0,tourTaken:false};
+  var flags={mate:false,deckDone:false,eaten:0,scares:0,tourTaken:false},fin=null;
   try{off=localStorage.getItem('studere-peces')==='off'}catch(e){}
   var PAL={kohaku:['#B8741F','#F4EFE6'],sumi:['#2A231C','#EFC75F'],ogon:['#EFC75F','#B8741F']};
   function measure(){W=innerWidth;H=innerHeight;C=W<700?6:7;dpr=Math.min(devicePixelRatio||1,2);cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
     cols=Math.ceil(W/C);rows=Math.ceil(H/C);val=new Float32Array(cols*rows);col=new Uint8Array(cols*rows);if(!fish.length)for(var i=0;i<base();i++)fish.push(spawn(i,true))}
   function base(){return W<700?2:3}
-  function want(){return inAqua?(W<700?4:7):base()}
+  function want(){if(fin&&fin.hide)return 0;return inAqua?(W<700?4:7):base()}
   function spawn(i,top){var fromLeft=Math.random()<.5;
     return {x:top?W*(.2+.6*Math.random()):(fromLeft?-60:W+60),y:top?-60-i*70:H*(.25+.5*Math.random()),a:top?Math.PI/2:(fromLeft?0:Math.PI),sp:80+Math.random()*30,turn:0,
       len:14+(Math.random()*5|0),r:2.6+Math.random()*.6,kind:i%3===1?'sumi':'kohaku',seed:Math.random()*1e3|0,orbit:i*2.1,flee:0,dart:0,dartT:2+Math.random()*5,trail:[],mode:'swim',leave:false}}
@@ -1144,7 +1146,7 @@ section.block.pinned{padding:0;height:400vh}
   document.addEventListener('visibilitychange',sync);
   var rt;addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(measure,150)});
   // Read-only view for tests and curious people in the console; flags stay live.
-  Object.defineProperty(window,'__pond',{get:function(){return {fish:fish.map(function(f){return {x:f.x,y:f.y,mode:f.mode}}),profe:hooks.profeView?hooks.profeView():null,flags:flags}}});
+  Object.defineProperty(window,'__pond',{get:function(){return {fish:fish.map(function(f){return {x:f.x,y:f.y,mode:f.mode}}),profe:hooks.profeView?hooks.profeView():null,flags:flags,pickFinale:pickFinale}}});
   // ---------- El profe: one koi that stands up as a tutor when you stop scrolling ----------
   var PC={h:'#2A231C',g:'#1F1A15',s:'#E3B98C',y:'#EFC75F',d:'#C99A2E',i:'#3A3129',b:'#8A590B',w:'#1F1A15',p:'#FBF8F2'};
   var HEAD=['....hhhh.......','...hhhhhh......','..hhhhhhhh.....','..hhssssss.....','..hsggsggs.....','...ssssss......','....ssss.......'];
@@ -1215,12 +1217,14 @@ section.block.pinned{padding:0;height:400vh}
     {sel:'#materiales',line:'De una sola clase sale todo esto. Mirá:',act:'tabs'},
     {sel:'#stude .frame',line:'Y si algo no te quedó claro, Stude te lo explica con lo que se dijo en clase.'},
     {sel:'#precio .plan',line:'Todo esto, USD 12 por mes. Los primeros 7 días son gratis y sin tarjeta.'}];
+  // No offer once the closing band is on screen: you already got to the end.
+  function atEnd(){var c=document.querySelector('section.close');return !!c&&c.getBoundingClientRect().top<innerHeight}
   function seenTour(){try{return sessionStorage.getItem('studere-tour')}catch(e){return null}}
   function markTour(v){try{sessionStorage.setItem('studere-tour',v)}catch(e){}}
   function setTour(v){if(v)document.documentElement.dataset.tour=v;else delete document.documentElement.dataset.tour}
   var prevScroll=hooks.scroll;
   hooks.scroll=function(dy,v){
-    if(!tour.on&&!tour.offer&&heroOut&&!seenTour()){var now=performance.now();
+    if(!tour.on&&!tour.offer&&heroOut&&!seenTour()&&!atEnd()){var now=performance.now();
       // Fast = more than 1,500 px down within 400 ms (about 3,750 px/s), however the browser batches scroll events.
       var w=tour.win||(tour.win=[]);w.push([now,dy]);while(w.length&&now-w[0][0]>400)w.shift();
       var sum=0;for(var k=0;k<w.length;k++)sum+=w[k][1];if(sum>1500){w.length=0;offerTour()}}
@@ -1263,6 +1267,174 @@ section.block.pinned{padding:0;height:400vh}
   function endTour(){if(!tour.on)return;tour.on=false;P.hold=false;tour.token++;cancelAnimationFrame(tour.tween);P.tourScroll=false;P.busy=false;setTour(null);hideSay();
     removeEventListener('wheel',endTour);removeEventListener('touchstart',endTour);restoreFocus();sync()}
   addEventListener('keydown',function(e){if(e.key==='Escape'){if(tour.on)endTour();else if(tour.offer)declineTour()}else if(tour.on&&e.key!=='Tab'&&e.key!=='Enter'&&e.key!==' ')endTour()});
+  // ---------- The finale: at the closing band the koi spell Studere, then something carries it off ----------
+  // Which ending you get depends on what you did on the page; the first match wins (see pickFinale).
+  var GL={S:['.####','#....','#....','.###.','....#','....#','####.'],t:['.#...','.#...','####.','.#...','.#...','.#..#','..##.'],
+    u:['.....','.....','#...#','#...#','#...#','#..##','.##.#'],d:['....#','....#','.####','#...#','#...#','#...#','.####'],
+    e:['.....','.....','.###.','#...#','#####','#....','.###.'],r:['.....','.....','#.##.','##..#','#....','#....','#....'],
+    B:['####.','#...#','#...#','####.','#...#','#...#','####.'],n:['.....','.....','#.##.','##..#','#...#','#...#','#...#'],
+    s:['.....','.....','.####','#....','.###.','....#','####.'],i:['..#..','.....','.##..','..#..','..#..','..#..','.###.'],
+    o:['.....','.....','.###.','#...#','#...#','#...#','.###.']};
+  var KINDS=['whale','ride','sharks','gold','deck','mate'],
+    NAMES={whale:'la ballena',ride:'el paseo en ballena',sharks:'los tiburones',gold:'el cardumen dorado',deck:'el mazo',mate:'el mate'};
+  var PAPER='#F4EFE6',GOLD='#EFC75F',INK='#1F1A15',CARD='#FBF8F2',EDGE='#C9BEAF';
+  function pickFinale(){var f=flags,dc=document.getElementById('deckCount');
+    if(f.mate)return 'mate';
+    if(f.deckDone||(dc&&/completo/i.test(dc.textContent)))return 'deck';
+    if(f.eaten>=7)return 'gold';
+    if(f.scares>=8)return 'sharks';
+    if(f.tourTaken)return 'ride';
+    return 'whale'}
+  var band=document.querySelector('section.close'),tag=null,fin={state:null,kind:null,hide:false,oy:0,t:0,T:0,parts:null,A:null,drops:[]};
+  if(band){tag=document.createElement('p');tag.className='finale-tag';tag.setAttribute('aria-live','polite');band.querySelector('.wrap').appendChild(tag)}
+  function setFin(v){document.documentElement.dataset.finale=v}
+  function showTag(k){if(!tag)return;tag.textContent='Final secreto '+(KINDS.indexOf(k)+1)+' de 6: '+NAMES[k]+'. Tocá la banda para verlo otra vez.';tag.classList.add('on')}
+  // Once per visit; after that the line under the band offers a replay.
+  try{var played=sessionStorage.getItem('studere-final');if(KINDS.indexOf(played)>=0){fin.state='done';fin.kind=played;showTag(played)}}catch(e){}
+
+  function layWord(text,x0,y0,s,first){var cells=[],letters=[],gx=0;
+    for(var n=0;n<text.length;n++){var ch=text[n];if(ch===' '){gx+=4;continue}var g=GL[ch];
+      var L={x:x0+gx*s*C,y:y0,w:5*s*C,h:7*s*C,dx:0,dy:0,s:1,sx:1,a:1,alive:true,card:false,c:n===0&&first?first:PAPER,cells:[]};L.cx=L.x+L.w/2;L.cy=L.y+L.h/2;letters.push(L);
+      for(var j=0;j<7;j++)for(var i=0;i<5;i++)if(g[j][i]==='#')for(var a=0;a<s;a++)for(var b=0;b<s;b++){var c={x:x0+((gx+i)*s+a)*C,y:y0+(j*s+b)*C,c:L.c};L.cells.push(c);cells.push(c)}
+      gx+=6}
+    return {cells:cells,letters:letters,w:(gx-1)*s*C,h:7*s*C,s:s}}
+  var tX=0,tY=0;
+  function tf(L,x,y){tX=L.cx+(x-L.cx)*L.sx*L.s+L.dx;tY=L.cy+(y-L.cy)*L.s+L.dy}
+  function px(x,y,c){cx.fillStyle=c;cx.fillRect(Math.round(x/C)*C+.5,Math.round(y/C)*C+.5,C-1,C-1)}
+  function drawWord(wd){var Ls=wd.letters,pad=wd.s*C;
+    for(var k=0;k<Ls.length;k++){var L=Ls[k];if(!L.alive||L.a<=0)continue;cx.globalAlpha=L.a;
+      if(L.card)for(var yy=L.y-pad;yy<L.y+L.h+pad-1;yy+=C)for(var xx=L.x-pad;xx<L.x+L.w+pad-1;xx+=C){
+        var edge=yy<L.y-pad+1||xx<L.x-pad+1||yy+C>L.y+L.h+pad-1||xx+C>L.x+L.w+pad-1;tf(L,xx+C/2,yy+C/2);px(tX-C/2,tY-C/2,edge?EDGE:CARD)}
+      for(var j=0;j<L.cells.length;j++){var c=L.cells[j];tf(L,c.x+C/2,c.y+C/2);px(tX-C/2,tY-C/2,L.card?INK:c.c)}}
+    cx.globalAlpha=1}
+  // Whales and sharks: one side-on body built from cells, nose toward dir.
+  function creature(x,y,dir,o){var L=o.L,hh=o.hh,t=fin.t,i0=L*.38,i1=L*.56,ey=Math.round(L*.8);
+    for(var i=-Math.ceil(hh*.7);i<L;i++){var u=Math.max(0,i)/(L-1),gx=x+dir*(i-L/2)*C,gy=y+Math.sin(t*5-i*.22)*(1-u)*C*.8;
+      if(i<0){var k=-i,fl=Math.round(Math.sin(t*5));for(var sg=-1;sg<=1;sg+=2){px(gx,gy+(sg*k+fl)*C,o.body);px(gx,gy+(sg*(k-1)+fl)*C,o.body)}continue}
+      var pr=o.shark?(u<.5?.3+.7*Math.sin(u/.5*Math.PI/2):1-.85*Math.pow((u-.5)/.5,1.6)):(u<.55?.3+.7*Math.sin(u/.55*Math.PI/2):1-.5*Math.pow((u-.55)/.45,2));
+      var h=hh*pr,jm=h*.2,gap=o.open*Math.max(0,(u-.62)/.38)*h*.8,top=Math.ceil(h);
+      for(var j=-top;j<=top;j++){if(Math.abs(j)>h+.3)continue;
+        if(gap>.4&&j>jm-gap&&j<jm+gap){if(o.shark&&i%2===0&&(j<jm-gap+1.2||j>jm+gap-1.2))px(gx,gy+j*C,CARD);continue}
+        var c=(j>jm+gap&&j>h*.25&&u>.15)?o.belly:o.body;
+        if(i===ey&&j===Math.round(-h*.45))c=CARD;
+        else if(!o.shark&&o.open<.1&&u>.74&&j===Math.round(jm))c='#5E544A';
+        px(gx,gy+j*C,c)}
+      if(o.shark&&i>=i0&&i<=i1){var fh=Math.round((i1-i)/(i1-i0)*hh*.9);for(var q=1;q<=fh;q++)px(gx,gy-(top+q)*C,o.body)}}}
+  var fg=null,fc=null,FC=[];
+  function renderFishes(list){if(!fg||fg.length!==cols*rows){fg=new Float32Array(cols*rows);fc=new Uint8Array(cols*rows)}fg.fill(0);FC.length=0;
+    for(var i=0;i<list.length;i++)drawFish(list[i],fg,fc,FC);
+    for(var c=0;c<FC.length;c++){cx.fillStyle=FC[c];cx.beginPath();var any=false;
+      for(var k=0;k<fg.length;k++){if(!fg[k]||fc[k]!==c)continue;cx.rect((k%cols)*C+.5,(k/cols|0)*C+.5,C-1,C-1);any=true}if(any)cx.fill()}}
+  function makeTrail(f){f.trail=[];for(var k=0;k<f.len;k++)f.trail.push(f.x-Math.cos(f.a)*k*C*.85,f.y-Math.sin(f.a)*k*C*.85)}
+  function trailOf(f){var tr=f.trail;if(!tr.length||Math.hypot(tr[0]-f.x,tr[1]-f.y)>C*.85){tr.unshift(f.x,f.y);if(tr.length>f.len*2)tr.length=f.len*2}}
+  function koi(kind,x,y,len,r){var f={x:x,y:y,a:0,len:len,r:r,kind:kind,seed:Math.random()*1e3|0};makeTrail(f);return f}
+  function steer(f,tx,ty,sp,dt){var d=Math.hypot(tx-f.x,ty-f.y);if(d>2)f.a+=wrapA(Math.atan2(ty-f.y,tx-f.x)-f.a)*Math.min(1,dt*6);var s=Math.min(sp*dt,d);f.x+=Math.cos(f.a)*s;f.y+=Math.sin(f.a)*s;trailOf(f)}
+  function burst(x,y,n,c,up){for(var k=0;k<n;k++)fin.drops.push({x:x,y:y,vx:(Math.random()-.5)*(up?140:300),vy:up?-220-Math.random()*160:(Math.random()-.5)*300,g:up?460:260,life:.5+Math.random()*.5,c:c})}
+  function clamp01(v){return v<0?0:v>1?1:v}
+
+  // Each ending: setup builds its actors, run advances them and returns true when it is over, draw paints a frame.
+  var END={
+    whale:{setup:function(A){A.L=Math.round(fin.word.h/C*3.6);A.hh=Math.max(4,fin.word.h/C*.5);A.x=-A.L*C/2-30;A.y=fin.cy;A.sp=(W+A.L*C+80)/5.2;A.op=0},
+      run:function(A,dt){A.x+=A.sp*dt;var nose=A.x+A.L*C/2,near=0;
+        fin.word.letters.forEach(function(L){if(!L.alive)return;if(nose>L.cx+C){L.alive=false;burst(L.cx,L.cy-C,2,EDGE,true)}else if(L.x-nose<220)near=1});
+        A.op+=((near?.65+.35*Math.abs(Math.sin(fin.t*9)):0)-A.op)*Math.min(1,dt*10);
+        if(!near&&!A.spout&&nose>fin.right+40){A.spout=1;burst(nose-A.L*C*.3,A.y-A.hh*C,22,EDGE,true)}
+        return A.x-A.L*C/2>W+20&&!fin.drops.length},
+      draw:function(A){drawWord(fin.word);creature(A.x,A.y,1,{L:A.L,hh:A.hh,open:A.op,body:'#8C8073',belly:GOLD})}},
+    ride:{setup:function(A){A.L=Math.round(fin.word.h/C*3.6);A.hh=Math.max(4,fin.word.h/C*.5);A.x=-A.L*C/2-40;A.y=fin.cy;A.sp=(W+A.L*C+fin.word.w+160)/6.6;A.hist=[];A.cum=0;A.bob=0},
+      run:function(A,dt){A.x+=A.sp*dt;if(A.att){A.bob+=dt;A.y=fin.cy+Math.sin(A.bob*3)*C*1.6}
+        var tx=A.x-A.L*C/2-C*2,ty=A.y,h=A.hist,l=h[h.length-1];if(l)A.cum+=Math.hypot(tx-l[0],ty-l[1]);h.push([tx,ty,A.cum]);
+        // Once the whale is past, the word hooks on behind its tail and follows the same path, like a little train.
+        if(!A.att&&tx>=fin.right+C*2){A.att=true;fin.word.letters.forEach(function(L){L.off=tx-L.cx})}
+        if(A.att){var gone=true;fin.word.letters.forEach(function(L){var q=A.cum-L.off,k=h.length-1;while(k>0&&h[k][2]>q)k--;L.dx=h[k][0]-L.cx;L.dy=h[k][1]-fin.cy;if(h[k][0]-L.w<W+10)gone=false});return gone}
+        return false},
+      draw:function(A){drawWord(fin.word);creature(A.x,A.y,1,{L:A.L,hh:A.hh,open:0,body:'#8C8073',belly:GOLD});
+        drawCells(spriteCells((fin.t*3|0)%2?PROFE.wave:PROFE.idle[0],A.x+A.L*C*.1-PW*C/2,A.y-A.hh*C*.9-PH*C+C,1),1)}},
+    sharks:{setup:function(A){var wd=fin.word,Ls=wd.letters,L=Math.round(wd.h/C*2.1),hh=Math.max(2.5,wd.h/C*.32),y=fin.cy;
+        A.px=Math.max(8,Ls[0].x-PW*C-3*C);A.py=fin.cy-PH*C/2;
+        A.hide=[0,1,2].map(function(k){return koi(k===1?'sumi':'kohaku',0,0,7,wd.s>1?2:1.6)});
+        A.sh=[{x:-L*C,y:y,q:[0,1],from:-1,at:0},{x:W+L*C,y:y,q:[6,5,4],from:1,at:.35},{x:-L*C,y:y,q:[2,3],from:-1,at:1.1}].map(function(s){s.L=L;s.hh=hh;s.dir=-s.from;s.op=0;return s})},
+      run:function(A,dt){var t=fin.t,Ls=fin.word.letters,left=0;
+        A.sh.forEach(function(s){if(s.out||t<s.at){if(!s.out)left++;return}left++;var tx,ty;
+          while(s.q.length&&!Ls[s.q[0]].alive)s.q.shift();
+          if(s.q.length){var L=Ls[s.q[0]],d=L.cx>s.x?1:-1;tx=L.cx-d*s.L*C*.42;ty=L.cy}else{tx=s.from<0?W+s.L*C+60:-s.L*C-60;ty=s.y}
+          var dx=tx-s.x,dy=ty-s.y,dd=Math.hypot(dx,dy),st=Math.min(dd,560*dt);if(dd>1){s.x+=dx/dd*st;s.y+=dy/dd*st}if(Math.abs(dx)>3)s.dir=dx>0?1:-1;
+          s.op+=((s.q.length&&dd<220?.6+.4*Math.abs(Math.sin(t*12)):.15)-s.op)*Math.min(1,dt*10);
+          if(s.q.length&&dd<6){var E=Ls[s.q.shift()];E.alive=false;burst(E.cx,E.cy,10,E.c,false)}
+          if(!s.q.length&&(s.x<-s.L*C||s.x>W+s.L*C))s.out=true});
+        A.hide.forEach(function(f,k){f.a=0;f.x=A.px+PW*C*.55+(Math.sin(t*2.2+k*1.7)>.3?C*3:-C);f.y=A.py+PH*C*(.5+.14*k);makeTrail(f)});
+        return !left&&!fin.drops.length},
+      draw:function(A){drawWord(fin.word);A.sh.forEach(function(s){if(!s.out&&fin.t>=s.at)creature(s.x,s.y,s.dir,{L:s.L,hh:s.hh,open:s.op,body:'#9A8F82',belly:CARD,shark:1})});
+        renderFishes(A.hide);drawCells(spriteCells(PROFE.idle[(fin.t*8|0)%2],A.px+((fin.t*14|0)%2?C*.4:0),A.py,1),1)}},
+    gold:{setup:function(A){var wd=fin.word,Ls=wd.letters,s=wd.s>1;
+        A.slots=Ls.map(function(L){return [L.cx,fin.cy+wd.h*.1]}).concat([[Ls[1].cx+3*C,fin.cy-wd.h*.3],[Ls[3].cx+3*C,fin.cy+wd.h*.3],[Ls[5].cx+3*C,fin.cy-wd.h*.3]]);
+        A.school=A.slots.map(function(sl,k){return koi('ogon',-60-k*36,fin.cy+(k%3-1)*C*3,s?9:7,s?2.4:1.8)})},
+      run:function(A,dt){var t=fin.t,Ls=fin.word.letters,u=Math.max(0,t-2.4),dx=110*u*u+40*u;
+        A.school.forEach(function(f,k){var sl=A.slots[k];
+          if(t<2.4)steer(f,sl[0]+Math.cos(t*3+k)*C*2,sl[1]+Math.sin(t*3+k)*C,440,dt);
+          else{var tx=sl[0]+dx,ty=sl[1]+Math.sin(t*5+k*.8)*C*.8;f.a=0;f.x+=(tx-f.x)*Math.min(1,dt*10);f.y+=(ty-f.y)*Math.min(1,dt*10);trailOf(f)}});
+        Ls.forEach(function(L,k){L.dx=dx;L.dy=u?Math.sin(t*5+k*.8)*C*.8:0});
+        return Ls[0].x+dx>W+20},
+      draw:function(A){renderFishes(A.school);drawWord(fin.word)}},
+    deck:{setup:function(A){A.cx=W/2;A.cy=fin.cy},
+      run:function(A,dt){var t=fin.t,Ls=fin.word.letters;
+        Ls.forEach(function(L,k){var p=clamp01((t-k*.12)/.5);L.sx=Math.max(.08,Math.abs(Math.cos(Math.PI*p)));L.card=p>.5;
+          var g=ease(clamp01((t-1.7-k*.06)/.9));L.dx=(A.cx+(k-3)*C*.6-L.cx)*g;L.dy=(A.cy-(k-3)*C*.6-L.cy)*g;
+          if(t>3&&t<4)L.dy-=Math.abs(Math.sin((t-3)*Math.PI*3))*C*1.6*(4-t);
+          var r=clamp01((t-4.2)/1.2);if(r){L.dy-=r*r*H*.35;L.a=1-r}});
+        return t>5.6},
+      draw:function(){drawWord(fin.word)}},
+    mate:{setup:function(A){var wd=fin.word,Ls=wd.letters;A.R=Math.max(5,Math.round(wd.h/C*.6));A.mx=Math.max(A.R*C+10,Ls[0].x-A.R*C-3*C);A.my=fin.cy+A.R*C*.15;
+        A.tx=A.mx+A.R*C*.95;A.ty=A.my-A.R*C*1.9;
+        // The steam spells a line where the word was: one line if it fits, two if not.
+        var one=71*C<=W-24,cells;
+        if(one)cells=layWord('Buen estudio',Math.round((W-71*C)/2/C)*C,fin.cy-3.5*C,1).cells;
+        else cells=layWord('Buen',Math.round((W-23*C)/2/C)*C,fin.cy-8*C,1).cells.concat(layWord('estudio',Math.round((W-41*C)/2/C)*C,fin.cy+C,1).cells);
+        var src=[];for(var k=0;k<24;k++)src.push({x:A.mx+(Math.random()-.5)*A.R*C,y:A.my-A.R*C*.7,c:EDGE});A.steam=pair(src,cells)},
+      run:function(A,dt){var t=fin.t;A.g=t<.6?1+2.7*Math.pow(t/.6-1,3)+1.7*Math.pow(t/.6-1,2):1;A.wob=0;
+        fin.word.letters.forEach(function(L,k){var p=clamp01((t-.7-k*.32)/.45);if(!L.alive)return;if(p>0){A.wob=Math.sin(t*20)*.6;var e=ease(p);L.dx=(A.tx-L.cx)*e;L.dy=(A.ty-L.cy)*e;L.s=1-.85*p}if(p>=1)L.alive=false});
+        A.T=clamp01((t-3.4)/1.4);A.fade=1-clamp01((t-5.6)/1);return t>6.8},
+      draw:function(A){var R=A.R,g=Math.max(0,A.g)*A.fade,top=-Math.round(R*.55);
+        if(A.T>0)drawParts(A.steam,A.T,.75*A.fade);
+        drawWord(fin.word);if(g<=0)return;cx.globalAlpha=Math.min(1,A.fade);
+        // Bombilla first, then the gourd over its foot.
+        for(var q=0;q<=20;q++){var bx=A.mx+(A.tx-A.mx)*q/20,by=A.my+top*C+(A.ty-A.my-top*C)*q/20;px(A.mx+(bx-A.mx)*g,A.my+(by-A.my)*g,q>17?EDGE:'#A89B8C')}
+        for(var j=-R;j<=R;j++)for(var i=-R;i<=R;i++){if(i*i+j*j>R*R+R*.6||j<top)continue;
+          var c=j===top?'#6B7F3A':j===top+1?GOLD:(i<-R*.35&&j<R*.3)?'#B8741F':'#8A590B';px(A.mx+i*C*g+A.wob*C,A.my+j*C*g,c)}
+        cx.globalAlpha=1}}};
+
+  function startFinale(kind){if(!band)return;
+    var b=band.getBoundingClientRect(),h2=band.querySelector('h2').getBoundingClientRect(),free=h2.top-b.top;
+    var s=(W>=700&&free>=14*C+12&&82*C<=W-40)?2:1,ww=41*s*C,wh=7*s*C;
+    var wd=layWord('Studere',Math.round((W-ww)/2/C)*C,b.top+Math.max(6,(free-wh)/2),s,GOLD);
+    // Whatever is swimming now, profe included, becomes the word.
+    var src=[];fish.forEach(function(f){if(f.mode==='swim'&&!f.isProfe)src=src.concat(fishCells(f))});
+    if(P.mode!=='koi')src=src.concat(spriteCells(curMap(),P.x,P.y,P.facing));else if(prof.mode==='swim')src=src.concat(fishCells(prof));
+    hideSay();P.busy=true;P.parts=null;P.onArrive=null;setMode('finale');prof.mode='fin';fish.length=0;fish.push(prof);
+    fin.kind=kind;fin.word=wd;fin.cy=b.top+Math.max(6,(free-wh)/2)+wh/2;fin.right=wd.letters[6].x+wd.letters[6].w;fin.oy=0;fin.t=0;fin.T=0;fin.drops=[];fin.hide=true;
+    fin.parts=pair(src,wd.cells);fin.A={};fin.state='word';
+    document.documentElement.dataset.finaleKind=kind;setFin('word');try{sessionStorage.setItem('studere-final',kind)}catch(e){}}
+  function finish(play){if(!fin.state||fin.state==='done')return;var ride=fin.kind==='ride';
+    fin.state='done';fin.parts=null;fin.A=null;fin.drops=[];fin.hide=false;setFin('done');showTag(fin.kind);P.busy=false;
+    if(P.mode==='finale'){prof.mode='swim';setMode('koi');prof.a=ride?Math.PI:0;
+      prof.x=play&&!ride?fin.word.letters[0].cx:ride?W+40:W*.12;prof.y=play&&!ride?fin.cy+fin.oy:H*.6;makeTrail(prof);
+      // He stands up where the S was (so his walk to the corner stays left of the CTA) and waves; the other koi swim back in from the sides.
+      if(play&&!ride)assemble(null,'')}}
+  function finStep(dt){fin.t+=dt;var b=band.getBoundingClientRect();if(b.bottom<0||b.top>H){finish(false);return}
+    for(var d=fin.drops,k=d.length-1;k>=0;k--){var p=d[k];p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(p.life<=0)d.splice(k,1)}
+    if(fin.state==='word'){fin.T=Math.min(1,fin.t/1.2);if(fin.t>=2.2){fin.parts=null;fin.state=fin.kind;fin.t=0;setFin(fin.kind);showTag(fin.kind);END[fin.kind].setup(fin.A)}return}
+    if(END[fin.kind].run(fin.A,dt)||fin.t>8.5)finish(true)}
+  var prevAfter=hooks.after,prevPaint=hooks.paint,prevScroll2=hooks.scroll,prevStop=hooks.stop;
+  hooks.after=function(dt,t){
+    if(fin.state&&fin.state!=='done'){finStep(dt);return}
+    if(!fin.state&&band&&heroOut&&!tourLive()&&performance.now()-P.lastScroll>900){var b=band.getBoundingClientRect();if(b.top>-20&&b.top<H*.55){startFinale(pickFinale());return}}
+    prevAfter(dt,t)};
+  hooks.paint=function(){prevPaint();if(!fin.state||fin.state==='done')return;cx.save();cx.translate(0,fin.oy);
+    if(fin.parts)drawParts(fin.parts,fin.T);else END[fin.kind].draw(fin.A);
+    for(var k=0;k<fin.drops.length;k++){var p=fin.drops[k];cx.globalAlpha=Math.min(1,p.life*2);px(p.x,p.y,p.c)}cx.globalAlpha=1;cx.restore()};
+  hooks.scroll=function(dy,v){if(fin.state&&fin.state!=='done')fin.oy-=dy;prevScroll2(dy,v)};
+  hooks.stop=function(){finish(false);prevStop()};
+  hooks.click=function(e){if(!band||!band.contains(e.target))return false;if(fin.state==='done'&&fin.kind)startFinale(fin.kind);return true};
   /*@EXT@*/
 })();
 </script>
