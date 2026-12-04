@@ -103,7 +103,7 @@ test.describe('Navegación', () => {
     const steps = [
       { label: 'Biblioteca', url: /\/library$/ },
       { label: 'Próximos', url: /\/upcoming$/ },
-      { label: 'Destacados', url: /\/starred$/ },
+      { label: 'Destacadas', url: /\/starred$/ },
       { label: 'Estadísticas', url: /\/analytics$/ },
       { label: 'Inicio', url: /\/dashboard$/ },
     ];
@@ -185,7 +185,7 @@ test.describe('Tabla de sesiones del dashboard', () => {
     await gotoEmpty(page, '/dashboard');
 
     // A different copy from the library's — same component, different props.
-    await expect(page.getByRole('heading', { name: 'Sin sesiones aún' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sin clases todavía' })).toBeVisible();
     await expect(rows(page)).toHaveCount(0);
   });
 
@@ -193,9 +193,9 @@ test.describe('Tabla de sesiones del dashboard', () => {
     await seedAndGoto(page, SESSIONS, '/dashboard');
     const target = rows(page).filter({ hasText: SESSIONS[0].title });
 
-    await target.getByRole('button', { name: 'Destacar sesión' }).click();
+    await target.getByRole('button', { name: 'Destacar clase' }).click();
 
-    await expect(target.getByRole('button', { name: 'Quitar de destacados' })).toBeVisible();
+    await expect(target.getByRole('button', { name: 'Quitar de destacadas' })).toBeVisible();
     const stored = await readStoredJson<Array<{ id: string; starred: boolean }>>(
       page,
       'studere.sessions.v1',

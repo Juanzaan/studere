@@ -472,3 +472,18 @@ button[class], [role="button"][class] {
   }
   *:not(.motion-keep), *::before, *::after { transition-property: color, background-color, border-color, opacity, box-shadow !important; transition-duration: 150ms !important; }
 }
+
+/* ── Touch ──
+   Fields at 16px or more so iOS Safari does not zoom in on focus, and
+   `.tap` grows small controls to a 44px target where the pointer is a finger. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+  .tap {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}

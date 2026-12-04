@@ -109,7 +109,7 @@ export function AnalyticsCharts({
   if (totalSessions === 0) {
     return (
       <ChartCard title="Actividad">
-        <ChartPlaceholder hint="Creá sesiones y completá quizzes para ver tus estadísticas." />
+        <ChartPlaceholder hint="Subí clases y completá quizzes para ver tus estadísticas." />
       </ChartCard>
     );
   }
@@ -117,23 +117,23 @@ export function AnalyticsCharts({
   return (
     <div className="grid gap-5 xl:grid-cols-2">
       {/* ── 1. Sessions & reviews ──────────────────────────────── */}
-      <ChartCard title="Sesiones y repasos · últimos 7 días">
+      <ChartCard title="Clases y repasos · últimos 7 días">
         <div
           className="h-56 sm:h-64"
           role="img"
-          aria-label="Gráfico de sesiones y repasos en los últimos 7 días"
+          aria-label="Gráfico de clases y repasos en los últimos 7 días"
         >
           {sessionsByDay.some((d) => d.sesiones > 0 || d.repasos > 0) ? (
             <SessionsTrendChart data={sessionsByDay} />
           ) : (
-            <ChartPlaceholder hint="Creá sesiones para ver tu actividad semanal." />
+            <ChartPlaceholder hint="Subí clases para ver tu actividad semanal." />
           )}
         </div>
       </ChartCard>
 
         {/* ── 2. Course distribution ─────────────────────────────── */}
         <ChartCard title="Distribución por materia">
-          <div className="h-56 sm:h-64" role="img" aria-label="Gráfico circular de distribución de sesiones por materia">
+          <div className="h-56 sm:h-64" role="img" aria-label="Gráfico circular de distribución de clases por materia">
             {sessionsByCourse.length > 0 ? (
               <div className="relative h-full w-full">
                 <ResponsiveContainer width="100%" height="100%">
@@ -185,13 +185,13 @@ export function AnalyticsCharts({
                       {sessions.length}
                     </span>
                     <span className="mt-1 text-[10px] leading-tight" style={{ color: 'var(--c-muted)' }}>
-                      sesiones
+                      clases
                     </span>
                   </div>
                 </div>
               </div>
             ) : (
-              <ChartPlaceholder hint="Agregá el nombre de la materia al crear sesiones." />
+              <ChartPlaceholder hint="Agregá el nombre de la materia al crear una clase." />
             )}
           </div>
         </ChartCard>
@@ -327,7 +327,7 @@ const CURSOR = { stroke: "var(--c-muted)", strokeDasharray: "4 4", strokeOpacity
 /** Sessions and reviews per day: two lines with a soft area under each. */
 function SessionsTrendChart({ data }: { data: { date: string; sesiones: number; repasos: number }[] }) {
   const series = [
-    { key: "sesiones", name: "Sesiones", color: "var(--c-blue)", fill: "var(--c-blue-soft)" },
+    { key: "sesiones", name: "Clases", color: "var(--c-blue)", fill: "var(--c-blue-soft)" },
     { key: "repasos", name: "Repasos", color: "var(--c-teal)", fill: "var(--c-teal-soft)" },
   ];
   return (

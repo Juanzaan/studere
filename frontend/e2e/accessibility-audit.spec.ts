@@ -249,7 +249,7 @@ test.describe("Auditoría de accesibilidad @a11y", () => {
     // The sidebar carries a search input with the same label, so scope to the
     // page body rather than matching both.
     await expect(
-      page.locator('main [aria-label="Buscar sesiones en la biblioteca"]')
+      page.locator('main [aria-label="Buscar clases en la biblioteca"]')
     ).toBeVisible();
   });
 

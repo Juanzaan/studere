@@ -129,7 +129,7 @@ export function AnalyticsDashboard() {
   const studyMix = [
     { name: "Intentos de quiz", value: quizAttempts.length },
     { name: "Repasos de flashcards", value: flashcardAttempts.length },
-    { name: "Sesiones creadas", value: sessions.length },
+    { name: "Clases creadas", value: sessions.length },
   ].filter((item) => item.value > 0);
 
   return (
@@ -141,7 +141,7 @@ export function AnalyticsDashboard() {
 
       <dl data-enter="content" className="grid gap-4 grid-cols-2 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-panel border border-c-border bg-c-surface p-4 card-interactive flex flex-col gap-1">
-          <dt className="text-[11px] text-c-muted">Sesiones</dt>
+          <dt className="text-[11px] text-c-muted">Clases</dt>
           <dd className="m-0 text-[20px] font-semibold tabular-nums text-c-text">{totalSessions}</dd>
         </div>
         <div className="rounded-panel border border-c-border bg-c-surface p-4 card-interactive flex flex-col gap-1">

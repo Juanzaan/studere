@@ -37,6 +37,12 @@
   z-index: 1;
   display: grid;
   grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto auto 1fr auto;
+  grid-template-areas:
+    "intro card"
+    "details card"
+    ". card"
+    "foot card";
   max-width: 1100px;
   margin: 0 auto;
   min-height: 100vh;
@@ -74,12 +80,23 @@
 
 /* ── Brand column ─────────────────────────────────────────────────────── */
 
-.brand {
-  padding: 40px 48px;
+.intro {
+  grid-area: intro;
+  padding: 40px 48px 0;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  border-right: 1px solid var(--border);
+  align-items: flex-start;
+}
+
+.intro .title {
+  margin-top: clamp(48px, 16vh, 160px);
+  max-width: 380px;
+}
+
+.details {
+  grid-area: details;
+  padding: 0 48px;
+  max-width: 476px;
 }
 
 .wordmark {
@@ -100,26 +117,6 @@
 
 .wordmark:hover {
   color: var(--marker);
-}
-
-.brandBody {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  max-width: 380px;
-}
-
-.eyebrow {
-  font-family: var(--font-space-mono), monospace;
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  color: var(--ink-soft);
-  text-transform: uppercase;
-  margin-bottom: 14px;
-  opacity: 0;
-  transform: translateY(8px);
-  animation: rise 0.45s var(--ease-out) 0.18s forwards;
 }
 
 .title {
@@ -187,6 +184,8 @@
 }
 
 .foot {
+  grid-area: foot;
+  padding: 0 48px 32px;
   font-family: var(--font-space-mono), monospace;
   font-size: 10.5px;
   letter-spacing: 0.04em;
@@ -197,6 +196,9 @@
 }
 
 .foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--ink-soft);
   text-decoration: none;
   transition: color 0.2s ease;
@@ -216,6 +218,8 @@
 /* ── Card column ──────────────────────────────────────────────────────── */
 
 .panelCol {
+  grid-area: card;
+  border-left: 1px solid var(--border);
   padding: 40px 48px;
   display: flex;
   flex-direction: column;
@@ -230,25 +234,11 @@
   border: 1px solid var(--border-strong);
   border-radius: 10px;
   padding: 28px 26px 24px;
-  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.28);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2), 0 40px 80px -30px rgba(0, 0, 0, 0.7);
   opacity: 0;
   transform: translateY(14px) scale(0.985);
   animation: cardIn 0.55s var(--ease-out) 0.2s forwards;
   position: relative;
-}
-
-/* washi tape */
-.card::before {
-  content: "";
-  position: absolute;
-  top: -9px;
-  right: 36px;
-  width: 58px;
-  height: 14px;
-  background: rgba(232, 184, 74, 0.28);
-  border: 1px solid rgba(232, 184, 74, 0.4);
-  transform: rotate(3deg);
-  pointer-events: none;
 }
 
 @keyframes cardIn {
@@ -444,20 +434,17 @@
 }
 
 .btn:active {
-  transform: translate(1px, 1px);
+  transform: scale(0.98);
 }
 
 .btnPrimary {
   background: var(--marker);
   color: #1a1714;
   border-color: var(--marker);
-  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.28);
 }
 
 .btnPrimary:hover:not(:disabled) {
   filter: brightness(1.06);
-  transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.32);
 }
 
 .btnGhost {
@@ -472,8 +459,6 @@
 .btnGhost:hover:not(:disabled) {
   color: var(--ink);
   border-color: var(--ink-soft);
-  transform: translate(-1px, -1px);
-  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.2);
 }
 
 .btn:disabled {
@@ -526,6 +511,14 @@
   font: inherit;
   cursor: pointer;
   transition: opacity 0.15s;
+}
+
+/* Inline links in a sentence: no padding, or the text gets gaps around them. */
+.hint a {
+  padding: 0;
+  text-decoration: underline;
+  text-decoration-color: rgba(232, 184, 74, 0.4);
+  text-underline-offset: 3px;
 }
 
 .hint a:hover,
@@ -659,37 +652,61 @@
    squeezed to 326px by the 96px column padding) and the value props stay. */
 @media (max-width: 900px) {
   .shell {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas:
+      "intro"
+      "card"
+      "details"
+      "foot";
+    max-width: 520px;
   }
 
-  .brand {
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-    padding: 28px 22px 24px;
+  .intro {
+    padding: 20px 22px 0;
   }
 
-  .brandBody {
+  .intro .title {
+    margin: 16px 0 0;
+    font-size: 24px;
+  }
+
+  .panelCol {
+    border-left: none;
+    padding: 18px 22px 28px;
+    justify-content: flex-start;
+  }
+
+  .card {
+    padding: 8px 20px 22px;
+  }
+
+  .details {
+    padding: 4px 22px 0;
     max-width: none;
   }
 
   .list li {
-    font-size: 12.5px;
-    padding: 6px 0 6px 18px;
+    font-size: 13px;
   }
 
-  .panelCol {
-    padding: 28px 22px 40px;
+  .foot {
+    padding: 8px 22px 28px;
   }
 
-  .card::before {
-    right: 24px;
+  /* 16px keeps iOS Safari from zooming into the field on focus. */
+  .field input {
+    font-size: 16px;
   }
 }
 
 /* short landscape phones: reclaim vertical space instead of scrolling */
 @media (max-height: 560px) and (orientation: landscape) {
-  .brand {
-    padding: 20px 28px;
+  .intro {
+    padding: 20px 28px 0;
+  }
+  .intro .title {
+    margin-top: 16px;
   }
   .panelCol {
     padding: 20px 28px;
@@ -704,7 +721,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .shell,
-  .eyebrow,
   .title,
   .copy,
   .list li,

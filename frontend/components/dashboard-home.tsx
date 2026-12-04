@@ -189,19 +189,19 @@ export function DashboardHome() {
           <section className="rounded-panel border border-c-border bg-c-surface p-4">
             <div className="flex items-center justify-between">
               <h2 className="text-[13px] font-semibold text-c-text">Resumen de actividad</h2>
-              <Link href="/analytics" className="text-[11px] text-c-muted transition-colors hover:text-c-text">Ver todo</Link>
+              <Link href="/analytics" className="tap inline-flex items-center justify-end text-[12px] text-c-muted transition-colors hover:text-c-text">Ver todo</Link>
             </div>
             <dl className="mt-3 grid grid-cols-3 gap-2 sm:gap-3">
               <div className="min-w-0 rounded-card bg-c-surface-2 p-2.5 card-interactive sm:p-3">
-                <dt className="truncate text-[10px] text-c-muted">Sesiones</dt>
+                <dt className="truncate text-[11px] text-c-muted">Clases</dt>
                 <dd className="m-0 text-[20px] font-semibold tabular-nums text-c-blue">{sessions.length}</dd>
               </div>
               <div className="min-w-0 rounded-card bg-c-surface-2 p-2.5 card-interactive sm:p-3">
-                <dt className="truncate text-[10px] text-c-muted">Tarjetas repasadas</dt>
+                <dt className="truncate text-[11px] text-c-muted">Repasos</dt>
                 <dd className="m-0 text-[20px] font-semibold tabular-nums text-c-teal">{flashcardsReviewed}</dd>
               </div>
               <div className="min-w-0 rounded-card bg-c-surface-2 p-2.5 card-interactive sm:p-3">
-                <dt className="truncate text-[10px] text-c-muted">Quizzes</dt>
+                <dt className="truncate text-[11px] text-c-muted">Quizzes</dt>
                 <dd className="m-0 text-[20px] font-semibold tabular-nums text-c-violet">{quizAttemptsCount}</dd>
               </div>
             </dl>
@@ -218,13 +218,13 @@ export function DashboardHome() {
 
           <section className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-[13px] font-semibold text-c-text">Mis sesiones</h2>
+              <h2 className="text-[13px] font-semibold text-c-text">Mis clases</h2>
               <div className="flex flex-wrap gap-2">
                 {RECORD_FILTERS.map((f) => (
                   <button
                     key={f.key}
                     onClick={() => setRecordFilter(f.key)}
-                    className={`rounded-pill px-3 py-1 text-[11px] transition-colors ${
+                    className={`tap inline-flex items-center rounded-pill px-3 py-1 text-[12px] transition-colors ${
                       recordFilter === f.key
                         ? "border border-c-blue-border bg-c-blue-soft text-c-blue"
                         : "border border-c-border bg-c-surface text-c-muted hover:bg-c-surface-2"
@@ -238,7 +238,7 @@ export function DashboardHome() {
             </div>
             <SessionRecordsTable
               sessions={filteredSessions}
-              emptyTitle="Sin sesiones aún"
+              emptyTitle="Sin clases todavía"
               emptyDescription="Subí una grabación o pegá apuntes arriba, o cargá clases de ejemplo para recorrer la app."
               emptyAction={{ label: "Cargar clases de ejemplo", onClick: loadExamples }}
               onToggleStar={toggleStar}

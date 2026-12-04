@@ -30,7 +30,7 @@ CI corre `--project=setup --project=chromium` con las claves como secrets del re
 
 ### `critical-flows.spec.ts`
 **Flujos críticos del usuario:**
-- ✅ Navegación completa por sidebar (Inicio, Biblioteca, Próximos, Destacados, Estadísticas, Integraciones)
+- ✅ Navegación completa por sidebar (Inicio, Biblioteca, Próximos, Destacadas, Estadísticas, Integraciones)
 - ✅ Theme toggle (dark mode, persistencia entre páginas y recarga)
 - ✅ Session table (session rows, star toggle, navegación, column headers)
 - ✅ Library filters (aria-pressed, filtro Destacadas)

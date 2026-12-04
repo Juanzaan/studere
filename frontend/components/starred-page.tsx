@@ -32,14 +32,14 @@ export function StarredPage() {
   return (
     <div ref={rootRef} className="space-y-4">
       <PageHeader
-        title="Sesiones destacadas"
-        description="Acceso rápido a las sesiones que marcaste como importantes."
+        title="Destacadas"
+        description="Las clases que marcaste con la estrella."
       />
       <div data-enter="content">
       <SessionRecordsTable
         sessions={stored === null ? null : starred}
-        emptyTitle="Sin sesiones destacadas"
-        emptyDescription="Marcá una sesión con la estrella desde Inicio, Biblioteca o el editor."
+        emptyTitle="Sin clases destacadas"
+        emptyDescription="Marcá una clase con la estrella desde Inicio o la Biblioteca."
         onToggleStar={toggleStar}
       />
       </div>

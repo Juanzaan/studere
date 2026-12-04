@@ -13,7 +13,7 @@ import { sessionDurationLabel } from "@/lib/session-utils";
  * Reusable session records table with empty state, star toggle, and
  * responsive column visibility.
  *
- * Desktop: full table with Sesión, Duración, Fecha, Creador, Fav columns.
+ * Desktop: full table with Clase, Duración, Fecha, Fav columns.
  * Mobile: compact view showing session + inline meta · date on a single row.
  * Empty state: renders {@link IllustrationScene} with contextual title/description.
  * Star button: a short scale pop on click (Motion).
@@ -67,7 +67,7 @@ export const SessionRecordsTable = memo(function SessionRecordsTable({ sessions,
         {emptyAction && (
           <button
             onClick={emptyAction.onClick}
-            className="mt-4 rounded-btn border border-c-border px-3 py-1.5 text-[12px] font-medium text-c-text transition-colors hover:bg-c-surface-2"
+            className="tap mt-4 rounded-btn border border-c-border px-3 py-1.5 text-[12px] font-medium text-c-text transition-colors hover:bg-c-surface-2"
           >
             {emptyAction.label}
           </button>
@@ -82,16 +82,13 @@ export const SessionRecordsTable = memo(function SessionRecordsTable({ sessions,
         <thead>
           <tr className="border-b border-c-border bg-c-surface-2">
             <th scope="col" className="px-4 py-2.5 text-left text-[10px] font-medium uppercase tracking-wide text-c-muted">
-              Sesión
+              Clase
             </th>
             <th scope="col" className="hidden w-24 px-4 py-2.5 text-left text-[10px] font-medium uppercase tracking-wide text-c-muted md:table-cell">
               Duración
             </th>
             <th scope="col" className="hidden w-28 px-4 py-2.5 text-left text-[10px] font-medium uppercase tracking-wide text-c-muted md:table-cell">
               Fecha
-            </th>
-            <th scope="col" className="hidden w-24 px-4 py-2.5 text-left text-[10px] font-medium uppercase tracking-wide text-c-muted md:table-cell">
-              Creador
             </th>
             <th scope="col" className="w-16 px-4 py-2.5 text-right text-[10px] font-medium uppercase tracking-wide text-c-muted">
               Fav
@@ -117,23 +114,20 @@ export const SessionRecordsTable = memo(function SessionRecordsTable({ sessions,
                       {getInitials(session.title)}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[12px] font-medium text-c-text" title={session.title}>{session.title}</p>
-                      <p className="truncate text-[10px] text-c-muted" title={session.course || undefined}>{session.course || "Sin materia"}</p>
+                      <p className="truncate text-[13px] font-medium text-c-text" title={session.title}>{session.title}</p>
+                      <p className="truncate text-[11px] text-c-muted" title={session.course || undefined}>{session.course || "Sin materia"}</p>
                       {/* Mobile-only compact meta: duration · date */}
-                      <p className="mt-0.5 truncate text-[10px] text-c-muted md:hidden">
+                      <p className="mt-0.5 truncate text-[11px] text-c-muted md:hidden">
                         {[sessionDurationLabel(session), new Date(session.createdAt).toLocaleDateString("es-AR", { day: "numeric", month: "short" })].filter(Boolean).join(" · ")}
                       </p>
                     </div>
                   </Link>
                 </td>
-                <td className="hidden px-4 py-3.5 align-middle text-[11px] text-c-muted md:table-cell md:py-3">
+                <td className="hidden px-4 py-3.5 align-middle text-[12px] tabular-nums text-c-muted md:table-cell md:py-3">
                   {sessionDurationLabel(session) ?? "—"}
                 </td>
-                <td className="hidden px-4 py-3.5 align-middle text-[11px] text-c-muted md:table-cell md:py-3">
+                <td className="hidden px-4 py-3.5 align-middle text-[12px] tabular-nums text-c-muted md:table-cell md:py-3">
                   {new Date(session.createdAt).toLocaleDateString("es-AR")}
-                </td>
-                <td className="hidden px-4 py-3.5 align-middle text-[11px] text-c-muted md:table-cell md:py-3">
-                  Tú
                 </td>
                 <td className="px-4 py-3.5 align-middle text-right md:py-3">
                   <button
@@ -144,8 +138,8 @@ export const SessionRecordsTable = memo(function SessionRecordsTable({ sessions,
                       }
                       onToggleStar?.(session.id);
                     }}
-                    className="ml-auto flex h-10 w-10 items-center justify-center rounded-btn transition-transform duration-150 ease-out-strong active:scale-[0.97] md:h-8 md:w-8"
-                    aria-label={session.starred ? "Quitar de destacados" : "Destacar sesión"}
+                    className="ml-auto flex h-11 w-11 items-center justify-center rounded-btn transition-transform duration-150 ease-out-strong active:scale-[0.97] md:h-8 md:w-8"
+                    aria-label={session.starred ? "Quitar de destacadas" : "Destacar clase"}
                   >
                     <Star className={`star-icon h-[14px] w-[14px] transition-colors ${session.starred ? "fill-current text-c-amber" : "text-c-muted opacity-30 group-hover:opacity-60"}`} />
                   </button>
@@ -173,16 +167,15 @@ function PlaceholderRows() {
             <div className="flex items-center gap-3">
               <div className="h-8 w-8 shrink-0 rounded-btn bg-c-surface-2" />
               <div className="min-w-0 flex-1">
-                <p className="text-[12px]"><span className="inline-block h-[0.8em] w-2/3 rounded-sm bg-c-surface-2 align-middle" /></p>
-                <p className="text-[10px]"><span className="inline-block h-[0.8em] w-1/3 rounded-sm bg-c-surface-2 align-middle" /></p>
-                <p className="mt-0.5 text-[10px] md:hidden"><span className="inline-block h-[0.8em] w-1/4 rounded-sm bg-c-surface-2 align-middle" /></p>
+                <p className="text-[13px]"><span className="inline-block h-[0.8em] w-2/3 rounded-sm bg-c-surface-2 align-middle" /></p>
+                <p className="text-[11px]"><span className="inline-block h-[0.8em] w-1/3 rounded-sm bg-c-surface-2 align-middle" /></p>
+                <p className="mt-0.5 text-[11px] md:hidden"><span className="inline-block h-[0.8em] w-1/4 rounded-sm bg-c-surface-2 align-middle" /></p>
               </div>
             </div>
           </td>
           <td className="hidden px-4 py-3.5 md:table-cell md:py-3" />
           <td className="hidden px-4 py-3.5 md:table-cell md:py-3" />
-          <td className="hidden px-4 py-3.5 md:table-cell md:py-3" />
-          <td className="px-4 py-3.5 md:py-3"><div className="ml-auto h-10 w-10 md:h-8 md:w-8" /></td>
+          <td className="px-4 py-3.5 md:py-3"><div className="ml-auto h-11 w-11 md:h-8 md:w-8" /></td>
         </tr>
       ))}
     </>
