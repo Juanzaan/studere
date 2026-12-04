@@ -64,3 +64,54 @@ test('profe swims when you scroll', async ({ page }) => {
   for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 150); await page.waitForTimeout(60); }
   await expect(page.locator('html')).toHaveAttribute('data-profe', /koi|disassemble/, { timeout: 800 });
 });
+
+/** Past the hero, then a burst of fast wheel steps. */
+async function fastScroll(page: Page) {
+  await page.mouse.move(700, 450);
+  for (let i = 0; i < 8; i++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(60); }
+  await page.waitForTimeout(400);
+  for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 1200); await page.waitForTimeout(50); }
+}
+
+test.describe('walkthrough', () => {
+  test('fast scroll offers the tour', async ({ page }) => {
+    await open(page);
+    await fastScroll(page);
+    await expect(page.locator('html')).toHaveAttribute('data-tour', 'offer', { timeout: 4000 });
+    await expect(page.getByRole('button', { name: 'Mostrame' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'No, gracias' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Mostrame' })).toBeFocused();
+  });
+
+  test('the offer never moves the page', async ({ page }) => {
+    await open(page);
+    await fastScroll(page);
+    await expect(page.locator('html')).toHaveAttribute('data-tour', 'offer', { timeout: 4000 });
+    const y = await page.evaluate(() => scrollY);
+    await page.waitForTimeout(2000);
+    expect(await page.evaluate(() => scrollY)).toBe(y);
+  });
+
+  test('No, gracias closes it for the visit', async ({ page }) => {
+    await open(page);
+    await fastScroll(page);
+    await page.getByRole('button', { name: 'No, gracias' }).click();
+    await expect(page.locator('html')).not.toHaveAttribute('data-tour', /.+/);
+    await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+    await fastScroll(page);
+    await page.waitForTimeout(2500);
+    await expect(page.locator('html')).not.toHaveAttribute('data-tour', /.+/);
+  });
+
+  test('Mostrame runs the tour and Esc ends it', async ({ page }) => {
+    await open(page);
+    await fastScroll(page);
+    await expect(page.locator('html')).toHaveAttribute('data-tour', 'offer', { timeout: 4000 });
+    const start = await page.evaluate(() => scrollY);
+    await page.getByRole('button', { name: 'Mostrame' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-tour', 'on');
+    await expect.poll(() => page.evaluate(() => scrollY), { timeout: 3000 }).toBeLessThan(start - 200);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('html')).not.toHaveAttribute('data-tour', /.+/);
+  });
+});
