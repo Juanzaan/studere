@@ -6,8 +6,10 @@ import { chunkAudioFile } from '@/lib/audio-chunker';
 // ---------------------------------------------------------------------------
 
 const TARGET_SAMPLE_RATE = 16000;
-const MAX_CHUNK_SECONDS = 240;
-const MAX_CHUNK_SAMPLES = MAX_CHUNK_SECONDS * TARGET_SAMPLE_RATE; // 3,840,000
+const MAX_CHUNK_SECONDS = 100;
+const MAX_CHUNK_SAMPLES = MAX_CHUNK_SECONDS * TARGET_SAMPLE_RATE; // 1,600,000
+const MB = 1024 * 1024;
+const PASSTHROUGH_BYTES = 3.5 * MB;
 
 function createMockAudioBuffer(durationSec: number, channelData: Float32Array) {
   return {
@@ -90,14 +92,15 @@ afterAll(() => {
 // Helpers
 // ---------------------------------------------------------------------------
 
-/** Create a mock File with given size in bytes */
+/**
+ * Create a mock File that reports `sizeBytes`. The bytes themselves are a
+ * small stub: decoding is mocked, so only the reported size drives the
+ * chunker's branching, and allocating real 15 MB buffers made the suite slow.
+ */
 function createFile(sizeBytes: number, name = 'test-audio.mp3', type = 'audio/mp3'): File {
-  const content = new Uint8Array(sizeBytes);
-  // Fill with some non-zero data so it looks like a real file
-  for (let i = 0; i < sizeBytes; i++) {
-    content[i] = i & 0xff;
-  }
-  return new File([content], name, { type });
+  const file = new File([new Uint8Array(Math.min(sizeBytes, 64))], name, { type });
+  Object.defineProperty(file, 'size', { value: sizeBytes });
+  return file;
 }
 
 /**
@@ -117,42 +120,19 @@ function createSineSamples(length: number, freq = 440): Float32Array {
 // ---------------------------------------------------------------------------
 
 describe('chunkAudioFile', () => {
-  describe('Duration estimation — file too large', () => {
-    it('should throw when estimated duration exceeds client-side limit (>30 min)', async () => {
-      // ~31MB => ~31 minutes estimated (MB_PER_MINUTE_ESTIMATE = 1)
-      const file = createFile(31 * 1024 * 1024);
-
-      await expect(chunkAudioFile(file)).rejects.toThrow(
-        'El archivo parece tener más de 30 minutos de audio',
-      );
-    });
-
-    it('should throw for very large files (>200MB) before any processing', async () => {
-      const file = createFile(250 * 1024 * 1024);
-
-      await expect(chunkAudioFile(file)).rejects.toThrow(
-        'más de 30 minutos',
-      );
-    });
-
-    it('should not throw for files just under the 30-min estimation threshold', async () => {
-      // 29MB => ~29 min estimated, under 30-min limit
-      // But > 10MB, so it will attempt decoding → need valid mocks
-      const samples = createSineSamples(1000); // very short audio
-      mockAudioBufferInstance = createMockAudioBuffer(5, samples);
-      mockOfflineRenderResult = createMockAudioBuffer(5, samples);
-
-      const file = createFile(29 * 1024 * 1024);
-
-      // Should NOT throw the duration error — proceeds to decode
-      const result = await chunkAudioFile(file);
-      expect(Array.isArray(result)).toBe(true);
+  describe('Size limit', () => {
+    it('should throw for files over 200 MB before any processing', async () => {
+      const decode = vi.fn();
+      decodeAudioDataImpl = decode;
+      await expect(chunkAudioFile(createFile(201 * MB))).rejects.toThrow('200 MB');
+      expect(decode).not.toHaveBeenCalled();
+      resetMockImplementations();
     });
   });
 
-  describe('Small files — no chunking needed', () => {
-    it('should return single chunk for files <= 10MB', async () => {
-      const file = createFile(5 * 1024 * 1024); // 5 MB
+  describe('Small files — sent as they are', () => {
+    it('should return the original file as a single chunk under the passthrough limit', async () => {
+      const file = createFile(2 * MB);
 
       const result = await chunkAudioFile(file);
 
@@ -169,12 +149,10 @@ describe('chunkAudioFile', () => {
 
       expect(result).toHaveLength(1);
       expect(result[0].file).toBe(file);
-      expect(result[0].index).toBe(0);
-      expect(result[0].total).toBe(1);
     });
 
-    it('should return single chunk for file exactly at 10MB boundary', async () => {
-      const file = createFile(10 * 1024 * 1024); // exactly 10 MB
+    it('should pass through a file exactly at the 3.5 MB boundary', async () => {
+      const file = createFile(PASSTHROUGH_BYTES);
 
       const result = await chunkAudioFile(file);
 
@@ -182,18 +160,21 @@ describe('chunkAudioFile', () => {
       expect(result[0].file).toBe(file);
     });
 
-    it('should return single chunk for file just under 10MB', async () => {
-      const file = createFile(10 * 1024 * 1024 - 1); // 9.999... MB
+    it('should decode and re-encode a file just over the boundary', async () => {
+      const samples = createSineSamples(TARGET_SAMPLE_RATE * 5);
+      mockAudioBufferInstance = createMockAudioBuffer(5, samples);
+      mockOfflineRenderResult = createMockAudioBuffer(5, samples);
 
-      const result = await chunkAudioFile(file);
+      const result = await chunkAudioFile(createFile(PASSTHROUGH_BYTES + 1));
 
       expect(result).toHaveLength(1);
+      expect(result[0].file.name).toBe('chunk-0.wav');
     });
   });
 
   describe('Decode error handling', () => {
     it('should throw when AudioContext.decodeAudioData fails', async () => {
-      // File > 10MB (triggers decode path) but < 30MB (under estimation limit)
+      // File over the passthrough limit (triggers the decode path)
       // Make decode fail by overriding the implementation
       decodeAudioDataImpl = async () => {
         throw new Error('Corrupted file');
@@ -219,29 +200,25 @@ describe('chunkAudioFile', () => {
   });
 
   describe('Duration limit check', () => {
-    it('should throw when decoded audio exceeds 2 hours', async () => {
+    it('should throw when decoded audio exceeds the 30-minute demo limit', async () => {
       // Reset decode implementation in case it was overridden
       decodeAudioDataImpl = async () => mockAudioBufferInstance;
 
       const samples = createSineSamples(1000);
-      // 3 hours > 2 hours max
-      mockAudioBufferInstance = createMockAudioBuffer(3 * 60 * 60, samples);
+      mockAudioBufferInstance = createMockAudioBuffer(45 * 60, samples);
 
       const file = createFile(15 * 1024 * 1024);
 
-      await expect(chunkAudioFile(file)).rejects.toThrow(
-        'El audio es demasiado largo',
-      );
-      await expect(chunkAudioFile(file)).rejects.toThrow('180 min');
-      await expect(chunkAudioFile(file)).rejects.toThrow('120 min');
+      await expect(chunkAudioFile(file)).rejects.toThrow('dura 45 min');
+      await expect(chunkAudioFile(file)).rejects.toThrow('el máximo es 30 min');
     });
 
-    it('should accept audio exactly at 2 hours', async () => {
+    it('should accept audio exactly at 30 minutes', async () => {
       decodeAudioDataImpl = async () => mockAudioBufferInstance;
 
       const samples = createSineSamples(MAX_CHUNK_SAMPLES); // exactly 1 chunk
-      mockAudioBufferInstance = createMockAudioBuffer(2 * 60 * 60, samples);
-      mockOfflineRenderResult = createMockAudioBuffer(2 * 60 * 60, samples);
+      mockAudioBufferInstance = createMockAudioBuffer(30 * 60, samples);
+      mockOfflineRenderResult = createMockAudioBuffer(30 * 60, samples);
 
       const file = createFile(15 * 1024 * 1024);
 
@@ -270,7 +247,7 @@ describe('chunkAudioFile', () => {
     });
 
     it('should return multiple chunks for audio longer than max chunk duration', async () => {
-      // 500 seconds > 240 second chunk limit → 3 chunks (500/240 = 2.08 → ceil = 3)
+      // 500 seconds > 100 second chunk limit → 5 chunks
       const audioDuration = 500;
       const totalSamples = Math.ceil(audioDuration * TARGET_SAMPLE_RATE);
       const samples = createSineSamples(totalSamples);
@@ -287,8 +264,8 @@ describe('chunkAudioFile', () => {
     });
 
     it('should produce chunks covering the full audio duration', async () => {
-      // ~300 seconds → 2 chunks (300/240 = 1.25 → ceil = 2)
-      const audioDuration = 300;
+      // ~150 seconds → 2 chunks (150/100 = 1.5 → ceil = 2)
+      const audioDuration = 150;
       const totalSamples = Math.ceil(audioDuration * TARGET_SAMPLE_RATE);
       const samples = createSineSamples(totalSamples);
       mockAudioBufferInstance = createMockAudioBuffer(audioDuration, samples);
@@ -354,7 +331,7 @@ describe('chunkAudioFile', () => {
       const messages = onProgress.mock.calls.map((c: string[]) => c[0]);
       expect(messages.some((m: string) => m.includes('Decodificando'))).toBe(true);
       expect(messages.some((m: string) => m.includes('minutos'))).toBe(true);
-      expect(messages.some((m: string) => m.includes('Codificando'))).toBe(true);
+      expect(messages.some((m: string) => m.includes('Preparando la parte'))).toBe(true);
     });
 
     it('should call onProgress with correct segment info for multi-chunk', async () => {
@@ -370,7 +347,7 @@ describe('chunkAudioFile', () => {
       await chunkAudioFile(file, onProgress);
 
       const messages = onProgress.mock.calls.map((c: string[]) => c[0]);
-      const encodeMessages = messages.filter((m: string) => m.includes('Codificando'));
+      const encodeMessages = messages.filter((m: string) => m.includes('Preparando la parte'));
       expect(encodeMessages.length).toBeGreaterThanOrEqual(2); // at least 2 chunks
     });
 
@@ -431,7 +408,7 @@ describe('chunkAudioFile', () => {
     });
 
     it('should handle very large number of chunks gracefully', async () => {
-      // ~1000 seconds → 5 chunks (1000/240 = 4.17 → ceil = 5)
+      // ~1000 seconds → 10 chunks of 100 s
       // (Kept at 1000 s instead of 2000 s to stay within worker heap limits
       // when the full suite runs in parallel forks.)
       const audioDuration = 1000;

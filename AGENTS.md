@@ -4,8 +4,8 @@
 
 ## Stack y estructura
 
-- **`frontend/`** — Next.js 14 (App Router), TypeScript strict, Tailwind 3.4, GSAP, Clerk, Vitest + Playwright
-- **`backend/`** — Azure Functions v4 (Node 18), Azure OpenAI (GPT-4o-mini + Whisper), node-cache, Azure Blob Storage
+- **`frontend/`** — Next.js 16 (App Router), React 19, TypeScript strict, Tailwind 4 (tokens in `app/globals.css` `@theme inline`, no `tailwind.config.ts`), Motion (animaciones), Recharts, Clerk 7, Vitest + Playwright
+- **API** — route handlers en `frontend/app/api/*` dentro de la misma app; modelo vía cualquier API compatible con OpenAI (`AI_BASE_URL`/`AI_API_KEY`/`AI_MODEL`), transcripción opcional Whisper-compatible, cuotas diarias por usuario/IP/global (Upstash Redis en prod). Ya no hay `backend/` ni Azure.
 - UI en español (es-AR); código y commits en inglés. No agregar emojis a archivos salvo que el usuario lo pida.
 
 ## Dos clones, un repo (leer antes de tocar nada)
@@ -41,13 +41,13 @@ El ciclo que funciona:
 
 ```bash
 npm run typecheck        # tsc --noEmit (OBLIGATORIO tras tocar código)
+npm run lint             # ESLint (eslint-config-next); 0 errores, los warnings quedan visibles
 npm run test -- --run    # suite unit (Vitest, fileParallelism=false)
 npx vitest run src/tests/unit/<file>   # correr un archivo puntual
 npm run test:e2e         # Playwright E2E
 npm run build            # build de producción
 ```
 
-- **Backend:** no hay lint funcional; verificar sintaxis con `node --check <archivo>`.
 - En Windows, git requiere `$env:Path += ";C:\Program Files\Git\cmd"` antes de usar.
 - Vitest es pesado en memoria: usar `npm run test` (ya incluye `NODE_OPTIONS=--max-old-space-size=6144`). No correr `npx vitest` directo sin esas flags.
 
@@ -56,17 +56,18 @@ npm run build            # build de producción
 1. **`tsc --noEmit` limpio + suite verde ANTES de dar una tarea por terminada.** Nunca reportar "listo" sin verificar.
 2. **Nunca commitear `node_modules/`, `.env*` reales, artefactos ni capturas.** `git add` con rutas explícitas; revisar `git status` antes de commitear.
 3. **Los agentes no generan ni rotan keys.** `CLERK_SECRET_KEY` la rota el owner desde el dashboard de Clerk. Un agente nunca inventa una key, nunca la commitea y no imprime su valor completo en logs ni en respuestas.
-4. **Commits estilo Conventional Commits** (`fix(frontend): ...`, `feat(backend): ...`). Sin amend, sin force-push.
+4. **Commits estilo Conventional Commits** (`fix(frontend): ...`, `feat(api): ...`). Sin amend, sin force-push.
 5. **Antes de usar una librería nueva, verificar que no exista ya en `package.json`.** Seguir los patrones existentes (contexts, hooks, componentes).
-6. **Landing cerrada:** el swap ya está hecho (commit `88263fe`) — `/` sirve `public/landing-prototype.html` vía middleware rewrite; `app/page.tsx` solo redirige. `components/landing-page.tsx` quedó como código muerto (nadie lo importa): no resucitarlo para nuevos cambios.
+6. **Landing cerrada:** el swap ya está hecho (commit `88263fe`) — `/` sirve `public/landing-prototype.html` vía rewrite en `frontend/proxy.ts`; `app/page.tsx` solo redirige. El viejo `components/landing-page.tsx` se borró.
 7. **Presupuesto:** las sesiones de desarrollo tienen presupuesto en USD. Parar y reportar al llegar al límite, no seguir silenciosamente.
 8. **Docs a fecha en el mismo commit:** todo cambio de comportamiento o estructura actualiza en el MISMO commit los docs que lo referencian (`README.md`, `CHANGELOG.md`, `AGENTS.md`, `CODING_STANDARDS.md`, `frontend/README.md`, `frontend/e2e/README.md`). Antes de dar una tarea por terminada, grepear `*.md` por el archivo/feature tocada y verificar que nada quedó desactualizado — no copiar texto de docs viejos sin contrastarlo contra el código actual.
 
 ## Convenciones de código
 
 - **Storage:** patrón normalize-on-read — los datos se normalizan al LEER (`session-normalizer.ts`), `undefined` → backfill, `[]` intencional se respeta. No normalizar al escribir.
+- **Minutos de la clase:** el transcript solo tiene tiempos reales si `session.transcriptTimed` es `true` (viene de una transcripción con segmentos). Texto pegado, fotos y sesiones viejas no tienen tiempos ni hablantes: no mostrar ni citar minutos inventados. Helpers en `lib/transcript-excerpt.ts`.
 - **Persistence:** `useThrottledPersist` para writes frecuentes; `upsertSession` devuelve `boolean` (quota); surface fallos al usuario con `useToastContext`.
-- **Temas:** colores vía CSS vars (`--c-blue`, `--c-surface`...). ECharts lee vars con `getComputedStyle` + MutationObserver en `<html>`.
+- **Temas:** colores vía CSS vars (`--c-blue`, `--c-surface`...). Recharts los usa directo como `var(--c-...)`.
 - **Seguridad:** nunca `innerHTML` con datos de usuario (usar `md-renderer.tsx`, ya sanitiza hrefs); escapar en tooltips/exporters.
 - **Side effects:** no poner efectos secundarios dentro de updaters de estado (`setState(fn)`) — usar `useEffect` con refs de dedupe.
 - **Tests unitarios** en `frontend/src/tests/unit/` con Vitest; tests E2E en `frontend/e2e/` con Playwright.
@@ -74,14 +75,16 @@ npm run build            # build de producción
 ## Arquitectura clave
 
 - **Frontend:** `app/` (páginas), `components/` (UI), `lib/` (lógica: storage, api, generadores, analytics), `src/shared/` (hooks y componentes compartidos)
-- **Backend:** un módulo por función Azure (`TranscribeAudio/`, `GenerateStudySession/`, `ProcessAudio/`, `StudeChat/`, `UploadAudioChunk/`, `EvaluateExercise/`, `HealthCheck/`) + `shared/` (auth, cache, blob-storage, openai-client, audio-pipeline)
-- **Auth:** Clerk en frontend; backend verifica con `Clerk.verifyToken(token, { secretKey })` (nunca el objeto-form `verifySession`).
-- **Flujo de audio:** >2h → rutas server-side; límite de transcripción `MAX_TRANSCRIPT_LENGTH` = 200000 chars en `GenerateStudySession`.
+- **API:** `app/api/{generate-study-session,transcribe-audio,read-board,stude-chat,evaluate-exercise,usage}/route.ts`; la lógica vive en `lib/server/` (ai, prompts, study-session-config, generate, rate-limit, cache, http). Los archivos `route.ts` solo exportan handlers: los helpers van en `lib/server/` (Next rechaza exports extra en rutas).
+- **Auth:** Clerk. Las rutas `/api/*` las saltea el proxy (`proxy.ts`, ex `middleware.ts`) y cada handler llama `requireCaller()` (`lib/server/http.ts`) → 401 JSON si no hay sesión.
+- **Cuotas:** toda ruta de IA llama `chargeQuota()` después de validar y de mirar el cache (un cache hit no se cobra). Si el store de cuotas falla, se rechaza (fail closed).
+- **Pagos (Polar):** `lib/server/billing.ts`. Polar es merchant of record; la app no guarda estado de pagos: lee el plan con `customers.getStateExternal(userId de Clerk)` (cache 5 min; si Polar no responde, deja pasar 1 min). Prueba de 7 días desde que se crea la cuenta de Clerk, sin tarjeta. `chargeQuota()` responde 402 `plan_required` si la prueba terminó y no hay suscripción; el cliente muestra un toast con "Ver planes" (`/billing`). Sin `POLAR_ACCESS_TOKEN`/`POLAR_PRODUCT_ID` todo queda abierto.
+- **Flujo de audio:** el navegador decodifica y parte en Opus de ~5 min (WebCodecs, `lib/ogg-opus.ts`) o en WAV de ~100 s si no hay encoder (≤4 MB por request, límite de body serverless); cada parte se reintenta sola si se corta la red; máximo 30 min. `MAX_TRANSCRIPT_LENGTH` = 60000 chars en `lib/server/generate.ts`.
 
 ## Git y ramas
 
 - Rama principal: `main` (regla remota: cambios vía PR; el owner puede bypassear). Workflow: rama propia → PR → merge.
-- El workflow de CI vive en `.github/workflows/ci.yml` (GitHub solo lee la raíz, no `frontend/.github/`) — CI corre tsc + vitest + build + E2E.
+- El workflow de CI vive en `.github/workflows/ci.yml` (GitHub solo lee la raíz, no `frontend/.github/`) — CI corre tsc + lint + vitest + build + E2E.
 
 ## Issues abiertas
 

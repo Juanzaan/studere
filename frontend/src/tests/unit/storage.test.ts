@@ -6,6 +6,7 @@ import {
   deleteSession,
   getSessionById,
   patchSession,
+  restoreSession,
 } from '@/lib/storage';
 import { StudySession } from '@/lib/types';
 
@@ -113,6 +114,17 @@ describe('storage.ts', () => {
     it('should not throw if session does not exist', () => {
       expect(() => deleteSession('nonexistent')).not.toThrow();
     });
+
+    it('returns the removed session so it can be restored as it was', () => {
+      upsertSession(mockSession);
+      const removed = deleteSession('test-123');
+      expect(removed?.id).toBe('test-123');
+      expect(restoreSession(removed!)).toBe(true);
+      expect(getSessionById('test-123')?.title).toBe('Test Session');
+      // Restoring twice does not duplicate it.
+      restoreSession(removed!);
+      expect(getSessions()).toHaveLength(1);
+    });
   });
 
   describe('getSessionById', () => {
@@ -196,7 +208,7 @@ describe('storage.ts', () => {
   describe('SSR and browser compatibility', () => {
     it('should handle getSessions gracefully when localStorage not available', () => {
       const originalLocalStorage = global.localStorage;
-      // @ts-ignore - Simulating SSR environment
+      // @ts-expect-error - Simulating SSR environment
       delete global.localStorage;
       
       const sessions = getSessions();
@@ -207,7 +219,7 @@ describe('storage.ts', () => {
 
     it('should handle saveSessions gracefully when localStorage not available', () => {
       const originalLocalStorage = global.localStorage;
-      // @ts-ignore - Simulating SSR environment
+      // @ts-expect-error - Simulating SSR environment
       delete global.localStorage;
       
       // Should not throw

@@ -1,19 +1,19 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { sessionToken } from "@/lib/session-token";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
-import { Brain } from "lucide-react";
+import { IconStude } from "@/components/brand/icons";
 import { flashcardsToCsv, sessionToMarkdown, triggerDownload } from "@/lib/exporters";
 import { generateFlashcards } from "@/lib/study-generator";
-import { deleteSession, patchSession } from "@/lib/storage";
+import { deleteSession, patchSession, restoreSession } from "@/lib/storage";
 import { createBookmarkFromSegment, createComment, createInsights } from "@/lib/session-utils";
 import { evaluateExercise } from "@/lib/api";
 import { ActionItem, ChatMessage, StudySession } from "@/lib/types";
 import { useThrottledPersist } from "@/lib/use-throttled-persist";
-import { ANIMATION_CONFIG, prefersReducedMotion } from "@/src/shared/hooks/useAnimations";
-import { useGSAP } from "@gsap/react";
-import { gsap } from "gsap";
+import { enter, prefersReducedMotion } from "@/src/shared/hooks/useAnimations";
+import { stagger } from "motion";
 import { FLASHCARD_INTERVALS, QUIZ_ACCURACY_THRESHOLDS } from "@/lib/constants";
 import { compressImage } from "@/lib/image-compression";
 import { useFocus } from "@/lib/focus-context";
@@ -22,6 +22,7 @@ import { PomodoroTimer } from "@/components/pomodoro-timer";
 
 import { useToastContext } from "@/components/toast-provider";
 import { PanelErrorBoundary } from "@/components/error-boundary";
+import { SEEK_EVENT, type SeekDetail } from "@/lib/transcript-excerpt";
 import { SummaryPanel, InsightsPanel, NotesPanel } from "@/components/session-panels";
 import {
   FlashcardViewer,
@@ -48,7 +49,7 @@ const PANEL_LABELS: Record<FocusPanel, string> = {
  *
  * Manages a two-column layout (concepts sidebar + content panels) with:
  * - 7 focus panels: Summary, Flashcards, Quiz, Mind Map, Tasks, Insights, Notes
- * - Animated panel transitions via GSAP
+ * - Animated panel transitions via Motion
  * - Pomodoro timer integration (focus mode)
  * - Exercise submission with AI evaluation (text + image)
  * - Flashcard spaced repetition (confidence-based intervals)
@@ -83,7 +84,20 @@ export function SessionDetail({ session }: { session: StudySession }) {
     }
   }, [session]);
   const [conceptsOpen, setConceptsOpen] = useState(true);
+  const [resizing, setResizing] = useState(false);
+  const revealedFresh = useRef(false);
   const [focusPanel, setFocusPanel] = useState<FocusPanel>("summary");
+  // A minute chip in a Stude answer was clicked: show it in the transcript.
+  const [seekTo, setSeekTo] = useState<{ seconds: number; nonce: number } | null>(null);
+  useEffect(() => {
+    const onSeek = (event: Event) => {
+      const { seconds } = (event as CustomEvent<SeekDetail>).detail;
+      setFocusPanel("summary");
+      setSeekTo({ seconds, nonce: Date.now() });
+    };
+    window.addEventListener(SEEK_EVENT, onSeek);
+    return () => window.removeEventListener(SEEK_EVENT, onSeek);
+  }, []);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [showChat, setShowChat] = useState(false);
   const [pendingChatMessage, setPendingChatMessage] = useState<string | undefined>(undefined);
@@ -105,36 +119,41 @@ export function SessionDetail({ session }: { session: StudySession }) {
   }, [confirmDelete]);
 
   // ── Panel transition animation ────────────────────────────────────────
-  useGSAP(() => {
+  useLayoutEffect(() => {
     if (prefersReducedMotion() || !panelContainerRef.current) return;
-    const children = panelContainerRef.current.children;
+    const children = Array.from(panelContainerRef.current.children);
     if (!children.length) return;
 
-    gsap.fromTo(
-      children,
-      { autoAlpha: 0, y: 12 },
-      {
-        autoAlpha: 1,
-        y: 0,
-        duration: ANIMATION_CONFIG.duration.normal,
-        stagger: ANIMATION_CONFIG.duration.stagger / 2,
-        ease: ANIMATION_CONFIG.ease.out,
-      },
-    );
-  }, { scope: panelContainerRef, dependencies: [focusPanel] });
+    // Switching panels happens many times per session: the new panel fades in
+    // as one block, no movement, no stagger. The one exception is the first
+    // look at a pack that was just generated, revealed once, section by
+    // section, with gaps that shrink so it reads as one wave.
+    const fresh = !revealedFresh.current && Date.now() - new Date(session.createdAt).getTime() < 2 * 60_000;
+    revealedFresh.current = true;
+    const run = fresh
+      ? enter(children, { opacity: 0, y: 12 }, { duration: 0.3, delay: stagger(0.08, { ease: "easeOut" }) })
+      : enter(children, { opacity: 0 }, { duration: 0.15 });
+    return () => run?.complete();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusPanel]);
 
   // ── Focus management + scroll reset + a11y announcement ───────────────
+  const isFirstPanelRef = useRef(true);
   useEffect(() => {
-    // Reset scroll al tope — instant si el usuario prefiere animaciones reducidas
-    const reducedMotion = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    panelContainerRef.current?.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
+    // Reset scroll to the top. Instant: a smooth scroll would be a second movement on top of the fade.
+    panelContainerRef.current?.scrollTo({ top: 0 });
 
     // Anunciar panel activo via aria-live
     if (liveRegionRef.current) {
       liveRegionRef.current.textContent = `Panel activo: ${PANEL_LABELS[focusPanel]}`;
     }
 
-    // Mover foco al contenedor del panel
+    // Mover foco al contenedor del panel, pero no al abrir la sesión: ahí el
+    // foco queda donde el navegador lo pone y no se pinta un anillo sin motivo.
+    if (isFirstPanelRef.current) {
+      isFirstPanelRef.current = false;
+      return;
+    }
     const timer = setTimeout(() => {
       panelContainerRef.current?.focus({ preventScroll: true });
     }, 50);
@@ -178,8 +197,17 @@ export function SessionDetail({ session }: { session: StudySession }) {
 
   /** Delete the session and navigate back to dashboard. */
   function handleDelete() {
-    deleteSession(current.id);
+    const removed = deleteSession(current.id);
     router.push("/dashboard");
+    if (removed) {
+      toast.success("Sesión eliminada", removed.title, 8000, {
+        label: "Deshacer",
+        onClick: () => {
+          if (restoreSession(removed)) router.push(`/sessions/${removed.id}`);
+          else toast.error("No pudimos recuperarla", "El almacenamiento del navegador está lleno.");
+        },
+      });
+    }
   }
 
   /** Export the session content as a Markdown file download. */
@@ -225,7 +253,7 @@ export function SessionDetail({ session }: { session: StudySession }) {
     persist(withSubmission);
 
     try {
-      const token = await getToken();
+      const token = await sessionToken(getToken);
       const feedback = await evaluateExercise({
         exercise: task.exercisePrompt || task.title,
         studentAnswer: content,
@@ -411,6 +439,7 @@ export function SessionDetail({ session }: { session: StudySession }) {
    */
   function handleMouseDown(e: React.MouseEvent) {
     isDragging.current = true;
+    setResizing(true);
     startX.current = e.clientX;
     startWidth.current = conceptsWidth;
     document.body.style.cursor = 'col-resize';
@@ -425,6 +454,7 @@ export function SessionDetail({ session }: { session: StudySession }) {
 
     const handleMouseUp = () => {
       isDragging.current = false;
+      setResizing(false);
       document.body.style.cursor = '';
       document.body.style.userSelect = '';
       document.removeEventListener('mousemove', handleMouseMove);
@@ -436,17 +466,17 @@ export function SessionDetail({ session }: { session: StudySession }) {
   }
 
   return (
-    <div className="flex flex-col min-h-0 flex-1">
+    <div className="flex min-h-0 flex-1 flex-col md:h-full">
       {/* Pomodoro timer — only in focus mode */}
       {isFocused && (
-        <div className="flex-shrink-0">
+        <div className="shrink-0">
           <PomodoroTimer onExit={exitFocus} />
         </div>
       )}
 
       {/* Session Header — only in normal mode */}
       {!isFocused && (
-        <div className="flex-shrink-0 mb-1">
+        <div className="mb-4 shrink-0">
           <SessionHeader
             session={current}
             starred={current.starred}
@@ -463,11 +493,15 @@ export function SessionDetail({ session }: { session: StudySession }) {
       )}
 
       {/* Two-column layout */}
+      {/* Below md the concepts column is hidden: the panel needs the full width. */}
       <div className="flex flex-1 min-h-0 overflow-hidden">
 
         {/* LEFT: Concepts sidebar */}
         {!isFocused && (
-          <div className={`flex-shrink-0 overflow-y-auto transition-all duration-200 ${conceptsOpen ? 'w-[192px]' : 'w-[40px]'}`}>
+          <div
+            className={`hidden shrink-0 overflow-y-auto md:block ${resizing ? "" : "transition-[width] duration-200 ease-out-strong"}`}
+            style={{ width: conceptsOpen ? conceptsWidth : 44 }}
+          >
             <ConceptsSidebar
               concepts={filteredConcepts}
               isOpen={conceptsOpen}
@@ -481,7 +515,7 @@ export function SessionDetail({ session }: { session: StudySession }) {
         {!isFocused && conceptsOpen && (
           <div
             onMouseDown={handleMouseDown}
-            className="flex w-4 cursor-col-resize items-center justify-center transition-colors hover:bg-c-blue/20 active:bg-c-blue/30"
+            className="hidden w-4 shrink-0 cursor-col-resize items-center justify-center transition-colors hover:bg-c-blue-soft active:bg-c-blue-soft md:flex"
             title="Arrastra para redimensionar"
           >
             <div className="h-8 w-0.5 rounded-full bg-c-border" />
@@ -489,10 +523,10 @@ export function SessionDetail({ session }: { session: StudySession }) {
         )}
 
         {/* RIGHT: Tab bar + Content panels */}
-        <div className="flex-1 min-h-0 overflow-y-auto rounded-panel border border-c-border bg-c-surface ml-3">
+        <div className={`min-h-0 flex-1 overflow-y-auto rounded-panel border border-c-border bg-c-surface ${!isFocused && !conceptsOpen ? "md:ml-4" : ""}`}>
 
           {/* Tab bar — sticky inside this scroll container */}
-          <div className="sticky top-0 z-20 border-b border-c-border px-4 pb-2 pt-3 bg-c-surface">
+          <div className="sticky top-0 z-20 flex min-h-12 items-center border-b border-c-border bg-c-surface px-4 py-2">
             <FocusPanelSwitcher
               activePanel={focusPanel}
               onPanelChange={setFocusPanel}
@@ -506,7 +540,8 @@ export function SessionDetail({ session }: { session: StudySession }) {
             role="region"
             aria-label={PANEL_LABELS[focusPanel]}
             tabIndex={-1}
-            className="p-4 outline-none focus-visible:ring-2 focus-visible:ring-violet-500/30 focus-visible:ring-inset"
+            // pb-16 leaves room to scroll the last line out from under the fixed Stude button.
+            className="p-4 pb-16 outline-hidden"
           >
             {focusPanel === "summary" && (
               <PanelErrorBoundary panelName="Resumen">
@@ -516,6 +551,7 @@ export function SessionDetail({ session }: { session: StudySession }) {
                   onAddComment={addComment}
                   onAddFlashcard={addFlashcardFromSegment}
                   onOpenChat={handleOpenChatWith}
+                  seekTo={seekTo}
                 />
               </PanelErrorBoundary>
             )}
@@ -599,9 +635,9 @@ export function SessionDetail({ session }: { session: StudySession }) {
       {!showChat && (
         <button
           onClick={() => setShowChat(true)}
-          className="fixed bottom-6 right-6 z-40 flex h-8 items-center gap-[6px] rounded-btn border border-c-blue-border bg-c-blue-soft px-3 text-[11px] font-medium text-c-blue transition hover:opacity-90 focus-visible:outline-none"
+          className="fixed bottom-[28px] right-[28px] z-40 flex h-8 items-center gap-[6px] rounded-btn border border-c-blue-border bg-c-blue-soft px-3 text-[11px] font-medium text-c-blue transition hover:opacity-90"
         >
-          <Brain className="h-4 w-4" />
+          <IconStude className="h-4 w-4" />
           Stude
         </button>
       )}

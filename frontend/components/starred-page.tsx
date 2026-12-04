@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { getSessions, patchSession, SESSIONS_UPDATED_EVENT } from "@/lib/storage";
-import { useFadeInStagger } from "@/src/shared/hooks/useAnimations";
+import { useRef } from "react";
+import { patchSession } from "@/lib/storage";
+import { useStoredSessions } from "@/src/shared/hooks/useStoredSessions";
+import { usePageEntrance } from "@/src/shared/hooks/useAnimations";
 import { SessionRecordsTable } from "@/components/session-records-table";
+import { PageHeader } from "@/src/shared/components/PageHeader";
 
 /**
  * Starred sessions page — quick access to all favorited sessions.
@@ -13,39 +15,34 @@ import { SessionRecordsTable } from "@/components/session-records-table";
  * with instructions when no sessions are starred.
  */
 export function StarredPage() {
-  const headerRef = useRef<HTMLDivElement>(null);
-  const [sessions, setSessions] = useState<Awaited<ReturnType<typeof getSessions>>>([]);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [stored, reloadSessions] = useStoredSessions();
+  const sessions = stored ?? [];
 
-  useFadeInStagger(headerRef, ".starred-header", { y: 16, stagger: 0.06, duration: 0.5, scale: 0.96, ease: "smooth" });
+  usePageEntrance(rootRef);
   const starred = sessions.filter((session) => session.starred);
-
-  useEffect(() => {
-    // Load on mount (client-only) and keep in sync afterwards
-    function sync() { setSessions(getSessions()); }
-    sync();
-    window.addEventListener(SESSIONS_UPDATED_EVENT, sync);
-    return () => window.removeEventListener(SESSIONS_UPDATED_EVENT, sync);
-  }, []);
 
   function toggleStar(sessionId: string) {
     const current = sessions.find((session) => session.id === sessionId);
     if (!current) return;
     patchSession(sessionId, { starred: !current.starred });
-    setSessions(getSessions());
+    reloadSessions();
   }
 
   return (
-    <div className="space-y-4">
-      <div ref={headerRef}>
-        <h2 className="starred-header text-[16px] font-semibold text-c-text">Sesiones destacadas</h2>
-        <p className="starred-header mt-1 text-[12px] text-c-muted">Acceso rápido a las sesiones que marcaste como importantes.</p>
-      </div>
+    <div ref={rootRef} className="space-y-4">
+      <PageHeader
+        title="Sesiones destacadas"
+        description="Acceso rápido a las sesiones que marcaste como importantes."
+      />
+      <div data-enter="content">
       <SessionRecordsTable
-        sessions={starred}
+        sessions={stored === null ? null : starred}
         emptyTitle="Sin sesiones destacadas"
         emptyDescription="Marcá una sesión con la estrella desde Inicio, Biblioteca o el editor."
         onToggleStar={toggleStar}
       />
+      </div>
     </div>
   );
 }

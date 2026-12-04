@@ -62,14 +62,14 @@ export const INTEGRATION_DEFINITIONS: IntegrationDefinition[] = [
   {
     id: "slack-discord",
     name: "Slack / Discord",
-    description: "Comparte AI notes, tareas y resúmenes con tus grupos de estudio.",
+    description: "Compartí apuntes, tareas y resúmenes con tus grupos de estudio.",
     category: "messaging",
     auth: "oauth",
   },
   {
     id: "chrome-extension",
-    name: "Chrome Extension",
-    description: "Captura contenido y abre Studere desde el navegador con un click.",
+    name: "Extensión para Chrome",
+    description: "Guardá contenido y abrí Studere desde el navegador con un clic.",
     category: "extension",
     auth: "builtin",
   },

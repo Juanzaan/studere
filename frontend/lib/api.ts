@@ -1,18 +1,17 @@
 import type { Concept, Flashcard, QuizItem, ActionItem, MindMapNode, SessionInsight, ExerciseFeedback } from "@/lib/types";
+import { photoToDataUrl } from "@/lib/image-downscale";
 import { chunkAudioFile } from "@/lib/audio-chunker";
-import { BACKEND_URL, AUDIO_LIMITS } from "@/lib/constants";
+import { BACKEND_URL } from "@/lib/constants";
 
 /**
- * API client for Azure OpenAI backend endpoints.
+ * API client for the app's own AI route handlers (app/api/*).
  *
  * Provides:
- * - {@link transcribeAudio}: Dual-path audio transcription (client-side for <10MB,
- *   server-side with FFmpeg for larger files)
+ * - {@link transcribeAudio}: Audio transcription, chunked in the browser
  * - {@link generateStudySession}: AI study package generation (summary, concepts,
  *   flashcards, quiz, mind map)
  * - {@link evaluateExercise}: Exercise grading with AI feedback
  * - {@link sendStudeChat}: Contextual AI tutor chat
- * - {@link fileToBase64}: File-to-base64 encoding with Web Worker for large files
  */
 
 // ---------------------------------------------------------------------------
@@ -27,6 +26,11 @@ export type TranscriptionResult = {
   language: string;
   /** Duration in seconds, or null if not available */
   duration: number | null;
+  /**
+   * Speech segments with their start in seconds from the beginning of the
+   * whole recording. Empty when the provider returns no timing.
+   */
+  segments: { start: number; text: string }[];
 };
 
 /**
@@ -58,132 +62,119 @@ function authHeaders(token?: string): Record<string, string> {
 }
 
 /**
- * Convert a File to a base64 string.
- * Uses a fast sync path for files <1MB and a Web Worker for larger files
- * to avoid blocking the main thread.
- *
- * Exported for testing — mocked in unit tests via {@link TranscribeChunkOptions}.
+ * Options for the audio transcription pipeline.
  */
-export async function fileToBase64(file: File): Promise<string> {
-  // Para archivos pequeños (<1MB), usar método síncrono rápido
-  if (file.size < 1024 * 1024) {
-    const arrayBuffer = await file.arrayBuffer();
-    const bytes = new Uint8Array(arrayBuffer);
-    let binary = "";
-    for (let i = 0; i < bytes.length; i++) {
-      binary += String.fromCharCode(bytes[i]);
-    }
-    return btoa(binary);
-  }
+export type TranscribeAudioOptions = {
+  /** Clerk session token — sent as "Authorization: Bearer" alongside the session cookie */
+  token?: string;
+  /** Waits before each retry of a part, in ms (tests shorten them). */
+  retryDelays?: number[];
+};
 
-  // Para archivos grandes, usar Web Worker
-  return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL('./base64-worker.ts', import.meta.url));
+/** Dispatched on `window` when an AI request is refused because the trial ended. */
+export const PLAN_REQUIRED_EVENT = "studere:plan-required";
 
-    // Guard against a hung worker — otherwise the transcription would wait
-    // forever on the base64 step (no fetch timeout covers it).
-    const timeout = setTimeout(() => {
-      worker.terminate();
-      reject(new Error("Conversión a base64 agotó el tiempo. Intentá de nuevo."));
-    }, 30_000);
+/** A 402 from the API means the free trial is over: the app shell offers the plan page. */
+function flagPlanRequired(status: number, body: unknown) {
+  if (status !== 402 || typeof window === "undefined") return;
+  const code = (body as { code?: unknown } | null)?.code;
+  if (code === "plan_required") window.dispatchEvent(new Event(PLAN_REQUIRED_EVENT));
+}
 
-    worker.onmessage = (e) => {
-      if (e.data.type === 'success') {
-        clearTimeout(timeout);
-        resolve(e.data.base64);
-        worker.terminate();
-      } else if (e.data.type === 'error') {
-        clearTimeout(timeout);
-        reject(new Error(e.data.error));
-        worker.terminate();
-      }
-      // Ignorar mensajes de progreso por ahora
-    };
+/** A failure worth trying again: the connection dropped, or the server hiccuped. */
+class RetryableError extends Error {}
 
-    worker.onerror = (error) => {
-      clearTimeout(timeout);
-      reject(error);
-      worker.terminate();
-    };
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-    worker.postMessage({ file });
+/** Resolve once the browser is back online, or after `maxMs` either way. */
+function untilOnline(maxMs: number): Promise<void> {
+  if (typeof navigator === "undefined" || navigator.onLine !== false) return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => { clearTimeout(timer); window.removeEventListener("online", done); resolve(); };
+    const timer = setTimeout(done, maxMs);
+    window.addEventListener("online", done);
   });
 }
 
 /**
- * Options for transcribing a single audio chunk.
+ * Run `attempt`, and on a dropped connection or a server hiccup try again
+ * (waiting for the network to come back when the browser is offline). One
+ * bad moment on a bus should not throw away a class already half uploaded.
  */
-export type TranscribeChunkOptions = {
-  /** Override for fileToBase64 — used to mock the Web Worker path in tests */
-  fileToBase64?: typeof fileToBase64;
-};
+export async function withRetry<T>(
+  attempt: () => Promise<T>,
+  onRetry?: (tryNumber: number) => void,
+  delays: number[] = [1500, 4000, 9000],
+): Promise<T> {
+  for (let i = 0; ; i++) {
+    try {
+      return await attempt();
+    } catch (error) {
+      const retryable = error instanceof RetryableError || error instanceof TypeError;
+      if (!retryable || i >= delays.length) {
+        throw error instanceof RetryableError ? new Error(error.message) : error;
+      }
+      onRetry?.(i + 1);
+      await untilOnline(120_000);
+      await sleep(delays[i]);
+    }
+  }
+}
 
-async function transcribeChunk(
-  file: File,
-  language?: string,
-  options?: TranscribeChunkOptions,
-  token?: string,
-): Promise<TranscriptionResult> {
-  const encodeFile = options?.fileToBase64 ?? fileToBase64;
-  const base64 = await encodeFile(file);
+async function transcribeChunk(file: File, language?: string, token?: string): Promise<TranscriptionResult> {
+  const form = new FormData();
+  form.append("file", file, file.name || "audio.wav");
+  form.append("language", language || "auto");
 
-  const res = await fetchWithTimeout(
-    `${BACKEND_URL}/api/transcribe-audio`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...authHeaders(token) },
-      body: JSON.stringify({
-        audioBase64: base64,
-        fileName: file.name,
-        language: language || "auto",
-      }),
-    },
-    320000, // backend Whisper timeout is 5 min — give it a little more
-  );
+  let res: Response;
+  try {
+    res = await fetchWithTimeout(
+      `${BACKEND_URL}/api/transcribe-audio`,
+      { method: "POST", headers: authHeaders(token), body: form },
+      70000, // server-side transcription timeout is 55 s
+    );
+  } catch (error) {
+    // A timeout or a dropped connection: the same part can simply go again.
+    throw new RetryableError(error instanceof Error ? error.message : "Se cortó la conexión.");
+  }
 
   if (!res.ok) {
     const body = await res.json().catch(() => null);
+    flagPlanRequired(res.status, body);
     const errorMsg = body?.error || 'Error desconocido del servidor';
-    throw new Error(`Error al transcribir audio: ${errorMsg}`);
+    const message = `Error al transcribir audio: ${errorMsg}`;
+    // Gateway hiccups pass; a refused file or a spent quota does not.
+    if ([500, 502, 504].includes(res.status)) throw new RetryableError(message);
+    throw new Error(message);
   }
 
-  let result;
+  let data: Partial<TranscriptionResult>;
   try {
-    result = await res.json();
+    data = await res.json();
   } catch {
     throw new Error('Invalid response from server — expected JSON');
   }
-  return result;
+  return {
+    text: typeof data.text === "string" ? data.text : "",
+    language: typeof data.language === "string" ? data.language : "unknown",
+    duration: typeof data.duration === "number" ? data.duration : null,
+    segments: Array.isArray(data.segments) ? data.segments : [],
+  };
 }
 
 /**
- * Options for the full audio transcription pipeline.
- */
-export type TranscribeAudioOptions = {
-  /** Override for fileToBase64 — used to mock the Web Worker path in tests */
-  fileToBase64?: typeof fileToBase64;
-  /** Override for server-side audio processing — used to mock the dynamic import in tests */
-  transcribeAudioServerSide?: (
-    file: File,
-    language?: string,
-    onProgress?: (message: string) => void,
-    token?: string,
-  ) => Promise<TranscriptionResult>;
-  /** Clerk session token — sent as "Authorization: Bearer" for backend auth */
-  token?: string;
-};
-
-/**
- * Transcribe an audio/video file using Azure OpenAI Whisper.
+ * Transcribe an audio/video file.
  *
- * Routes to server-side processing if the file exceeds client-side limits
- * (10MB or estimated 30 min duration). For smaller files, splits into chunks
- * and transcribes each chunk sequentially.
+ * The file is decoded in the browser and re-encoded in parts (Opus where the
+ * browser can, WAV otherwise; see audio-chunker.ts), each small enough for a
+ * serverless request body. Parts are transcribed in order and concatenated;
+ * a part that fails on the network is retried on its own. Small files are
+ * sent as they are.
  *
  * @param file - Audio/video file to transcribe
  * @param language - Optional language hint (e.g. "es", "en")
  * @param onProgress - Progress callback (called with status messages)
- * @param options - Optional overrides (for testing: mock fileToBase64 or server-side)
+ * @param options - Optional Clerk token
  * @returns TranscriptionResult with text, detected language, and duration
  */
 export async function transcribeAudio(
@@ -192,70 +183,63 @@ export async function transcribeAudio(
   onProgress?: (message: string) => void,
   options?: TranscribeAudioOptions,
 ): Promise<TranscriptionResult> {
-  const DIRECT_UPLOAD_LIMIT = AUDIO_LIMITS.CLIENT_SIDE_MAX_MB * 1024 * 1024;
-  const MAX_CLIENT_DURATION_BYTES = 
-    AUDIO_LIMITS.MAX_CLIENT_SIDE_DURATION_ESTIMATE_MIN * 
-    AUDIO_LIMITS.MB_PER_MINUTE_ESTIMATE * 1024 * 1024;
-  
-  // Route to server-side if file is too large OR likely too long
-  const useServerSide = file.size > DIRECT_UPLOAD_LIMIT || 
-                        file.size > MAX_CLIENT_DURATION_BYTES;
-  
-  if (useServerSide) {
-    if (options?.transcribeAudioServerSide) {
-      // Injected mock (testing)
-      return options.transcribeAudioServerSide(file, language, onProgress, options.token);
-    }
-    // Import dynamically to avoid bundle bloat
-    const { transcribeAudioServerSide } = await import('./api-server-side');
-    return transcribeAudioServerSide(file, language, onProgress, options?.token);
-  }
-  
-  // Client-side processing for smaller files
-  
   onProgress?.("Preparando audio...");
-  const chunkOptions: TranscribeChunkOptions = options ? { fileToBase64: options.fileToBase64 } : {};
-  let chunks: Awaited<ReturnType<typeof chunkAudioFile>>;
-  try {
-    chunks = await chunkAudioFile(file, onProgress);
-  } catch (error) {
-    // Client-side limits exceeded (e.g. actual duration > 2h at very low
-    // bitrates) — route to the server instead of failing the upload.
-    const message = error instanceof Error ? error.message : "";
-    if (message.includes("demasiado largo")) {
-      onProgress?.("Audio demasiado largo para el procesamiento local; enviando al servidor...");
-      if (options?.transcribeAudioServerSide) {
-        return options.transcribeAudioServerSide(file, language, onProgress, options.token);
-      }
-      const { transcribeAudioServerSide } = await import('./api-server-side');
-      return transcribeAudioServerSide(file, language, onProgress, options?.token);
-    }
-    throw error;
-  }
+  const chunks = await chunkAudioFile(file, onProgress);
+
+  const retryNote = (part: string) => (n: number) =>
+    onProgress?.(`Hubo un corte de conexión. Reintentando ${part} (${n} de 3)...`);
 
   if (chunks.length === 1) {
     onProgress?.("Transcribiendo audio...");
-    return transcribeChunk(chunks[0].file, language, chunkOptions, options?.token);
+    return withRetry(() => transcribeChunk(chunks[0].file, language, options?.token), retryNote("el audio"), options?.retryDelays);
   }
 
-  // Multiple chunks — transcribe sequentially and concatenate
   const texts: string[] = [];
+  const segments: TranscriptionResult["segments"] = [];
   let detectedLanguage = "unknown";
+  let duration = 0;
 
   for (const chunk of chunks) {
     onProgress?.(`Transcribiendo parte ${chunk.index + 1} de ${chunk.total}...`);
-    const result = await transcribeChunk(chunk.file, language, chunkOptions, options?.token);
+    const result = await withRetry(
+      () => transcribeChunk(chunk.file, language, options?.token),
+      retryNote(`la parte ${chunk.index + 1}`),
+      options?.retryDelays,
+    );
     texts.push(result.text);
-    if (result.language && result.language !== "unknown") {
-      detectedLanguage = result.language;
-    }
+    // Each chunk's times start at 0: shift them to the chunk's place in the class.
+    for (const seg of result.segments) segments.push({ start: seg.start + chunk.startSec, text: seg.text });
+    if (result.language && result.language !== "unknown") detectedLanguage = result.language;
+    duration += result.duration ?? 0;
   }
 
-  return {
-    text: texts.join(" "),
-    language: detectedLanguage,
-    duration: null,
-  };
+  return { text: texts.join(" "), language: detectedLanguage, duration: duration || null, segments };
+}
+
+/**
+ * Read a photo of the whiteboard (or of handwritten notes) into Markdown
+ * text. The photo is downscaled in the browser first.
+ *
+ * @param file - Image file (JPG, PNG, WEBP; phones convert HEIC on upload)
+ * @param token - Optional Clerk session token
+ * @returns The board's text as Markdown
+ */
+export async function readBoardPhoto(file: File, token?: string): Promise<string> {
+  const image = await photoToDataUrl(file);
+  const res = await fetchWithTimeout(
+    `${BACKEND_URL}/api/read-board`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders(token) },
+      body: JSON.stringify({ image }),
+    },
+    70000, // server-side vision timeout is 50 s
+  );
+  const body = await res.json().catch(() => null);
+  if (!res.ok) flagPlanRequired(res.status, body);
+  if (!res.ok) throw new Error(body?.error || "No se pudo leer la foto.");
+  if (typeof body?.text !== "string" || !body.text.trim()) throw new Error("La foto no devolvió texto.");
+  return body.text;
 }
 
 /**
@@ -307,6 +291,7 @@ export async function generateStudySession(
 
   if (!res.ok) {
     const body = await res.json().catch(() => null);
+    flagPlanRequired(res.status, body);
     const errorMsg = body?.error || 'Error desconocido del servidor';
     throw new Error(`Error al generar sesión de estudio: ${errorMsg}`);
   }
@@ -370,6 +355,7 @@ export async function evaluateExercise(
 
   if (!res.ok) {
     const body = await res.json().catch(() => null);
+    flagPlanRequired(res.status, body);
     const errorMsg = body?.error || 'Error desconocido del servidor';
     throw new Error(`Error al evaluar ejercicio: ${errorMsg}`);
   }
@@ -401,6 +387,8 @@ export type StudeChatRequest = {
     summary?: string;
     concepts?: Array<{ term: string; description: string }>;
     transcriptSnippet?: string;
+    /** The snippet's [mm:ss] times are real minutes of the recording. */
+    transcriptTimed?: boolean;
   };
   chatHistory?: Array<{ role: string; content: string }>;
 };
@@ -429,6 +417,7 @@ export async function sendStudeChat(
 
   if (!res.ok) {
     const body = await res.json().catch(() => null);
+    flagPlanRequired(res.status, body);
     const errorMsg = body?.error || 'Error desconocido del servidor';
     throw new Error(`Error en chat con Stude: ${errorMsg}`);
   }

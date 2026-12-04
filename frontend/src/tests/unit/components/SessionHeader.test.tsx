@@ -81,7 +81,7 @@ describe('SessionHeader', () => {
       />
     );
 
-    const starButton = screen.getByText('Marcar');
+    const starButton = screen.getByText('Destacar');
     fireEvent.click(starButton);
     expect(onToggleStarred).toHaveBeenCalledTimes(1);
 
@@ -163,11 +163,31 @@ describe('SessionHeader', () => {
       />
     );
 
-    expect(screen.getByText('Confirmar')).toBeInTheDocument();
+    expect(screen.getByText('Sí, eliminar')).toBeInTheDocument();
     expect(screen.getByText('Cancelar')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText('Confirmar'));
+    fireEvent.click(screen.getByText('Sí, eliminar'));
     expect(onDeleteConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it('cancels the delete with Escape and focuses Cancelar first', () => {
+    const onDeleteCancel = vi.fn();
+    render(
+      <SessionHeader
+        session={mockSession}
+        starred={false}
+        confirmDelete={true}
+        onToggleStarred={vi.fn()}
+        onExportMd={vi.fn()}
+        onExportCsv={vi.fn()}
+        onDeleteClick={vi.fn()}
+        onDeleteConfirm={vi.fn()}
+        onDeleteCancel={onDeleteCancel}
+      />
+    );
+    expect(document.activeElement).toBe(screen.getByText('Cancelar'));
+    fireEvent.keyDown(screen.getByText('Cancelar'), { key: 'Escape' });
+    expect(onDeleteCancel).toHaveBeenCalledTimes(1);
   });
 
   it('should display stats correctly', () => {

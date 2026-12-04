@@ -26,3 +26,4 @@ playwright/.clerk/
 
 # clerk configuration (can include secrets)
 /.clerk/
+.taste-skill/

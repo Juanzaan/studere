@@ -1,11 +1,52 @@
 "use client";
 
+import { matchesQuery } from "@/lib/search";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Plus, Search } from "lucide-react";
-import { useFadeInStagger } from "@/src/shared/hooks/useAnimations";
-import { getSessions, patchSession, SESSIONS_UPDATED_EVENT } from "@/lib/storage";
+import { usePageEntrance } from "@/src/shared/hooks/useAnimations";
+import { patchSession } from "@/lib/storage";
+import { useStoredSessions } from "@/src/shared/hooks/useStoredSessions";
 import { SessionRecordsTable } from "@/components/session-records-table";
+import { PageHeader } from "@/src/shared/components/PageHeader";
+import { formatStorageSize, storageUsage, STORAGE_WARN_RATIO, type StorageUsage } from "@/lib/storage-usage";
+
+/** How full this browser's storage is, with what to do when it is getting there. */
+function StorageMeter({ usage, count }: { usage: StorageUsage; count: number }) {
+  const pct = Math.round(usage.ratio * 100);
+  const warn = usage.ratio >= STORAGE_WARN_RATIO;
+  return (
+    <div className="rounded-card border border-c-border bg-c-surface px-3 py-2.5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[11px]">
+        <p className="text-c-muted">
+          <span className="font-medium text-c-text">{count} {count === 1 ? "clase" : "clases"}</span>
+          {" · "}
+          {formatStorageSize(usage.usedChars)} de unos {formatStorageSize(usage.budgetChars)} que guarda este navegador
+        </p>
+        <p className={`tabular-nums ${warn ? "font-medium text-c-red" : "text-c-muted"}`}>{pct}% usado</p>
+      </div>
+      <div
+        className="mt-2 h-[3px] w-full overflow-hidden rounded-full bg-c-surface-2"
+        role="meter"
+        aria-label="Espacio usado en este navegador"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={pct}
+      >
+        <div
+          className={`h-full w-full origin-left rounded-full ${warn ? "bg-c-red" : usage.ratio >= 0.5 ? "bg-c-amber" : "bg-c-teal"}`}
+          style={{ transform: `scaleX(${Math.max(usage.ratio, 0.01)})` }}
+        />
+      </div>
+      {warn && (
+        <p className="mt-2 text-[11px] leading-relaxed text-c-text">
+          Queda poco lugar. Descargá en Markdown las clases que ya no repasás y eliminálas: lo descargado no ocupa espacio acá.
+        </p>
+      )}
+    </div>
+  );
+}
 
 /**
  * Library page — browse, search, and filter all study sessions.
@@ -31,26 +72,18 @@ const LIB_FILTERS: { key: LibraryFilter; label: string }[] = [
  * @param {string} [props.initialQuery=""] - Initial search query from URL parameter
  */
 export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
-  const headerRef = useRef<HTMLDivElement>(null);
-  const filtersRef = useRef<HTMLDivElement>(null);
-  const searchRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
 
-  const [sessions, setSessions] = useState<Awaited<ReturnType<typeof getSessions>>>([]);
+  const router = useRouter();
+  const [stored, reloadSessions] = useStoredSessions();
+  const sessions = stored ?? [];
   const [localQuery, setLocalQuery] = useState(initialQuery);
   const [libFilter, setLibFilter] = useState<LibraryFilter>("all");
 
-  useFadeInStagger(headerRef, ".lib-header", { y: 16, stagger: 0.06, duration: 0.5, scale: 0.96, ease: "smooth" });
-  useFadeInStagger(filtersRef, ".lib-filter", { y: 8, stagger: 0.04, duration: 0.35, delay: 0.15, ease: "smooth" });
-  useFadeInStagger(searchRef, ".lib-search", { y: 8, duration: 0.4, delay: 0.3, ease: "smooth" });
+  usePageEntrance(rootRef);
+  // Measured after the sessions load (and again whenever they change).
+  const usage = useMemo(() => (stored === null ? null : storageUsage()), [stored]);
   const query = localQuery.trim().toLowerCase();
-
-  useEffect(() => {
-    // Load on mount (client-only) and keep in sync afterwards
-    function sync() { setSessions(getSessions()); }
-    sync();
-    window.addEventListener(SESSIONS_UPDATED_EVENT, sync);
-    return () => window.removeEventListener(SESSIONS_UPDATED_EVENT, sync);
-  }, []);
 
   // Sync when the URL search param changes while already on this page
   // (App Router does not remount the component on same-route navigation).
@@ -67,35 +100,43 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
       list = list.filter((s) => new Date(s.createdAt) >= weekAgo);
     }
     if (!query) return list;
-    return list.filter((s) => [s.title, s.course, s.sourceFileName, s.summary].join(" ").toLowerCase().includes(query));
+    // Title, subject, file, summary and the study material itself.
+    return list.filter((s) => matchesQuery([
+      s.title, s.course, s.sourceFileName, s.summary,
+      ...s.keyConcepts.map((c) => `${c.term} ${c.description}`),
+      ...s.flashcards.map((f) => `${f.question} ${f.answer}`),
+    ], query));
   }, [query, sessions, libFilter]);
 
   function toggleStar(sessionId: string) {
     const current = sessions.find((session) => session.id === sessionId);
     if (!current) return;
     patchSession(sessionId, { starred: !current.starred });
-    setSessions(getSessions());
+    reloadSessions();
   }
 
   return (
-    <div className="space-y-4">
-      <div ref={headerRef} className="flex items-center justify-between">
-        <h2 className="lib-header text-[16px] font-semibold text-c-text">Biblioteca</h2>
+    <div ref={rootRef} className="space-y-4">
+      <PageHeader
+        title="Biblioteca"
+        actions={
         <Link
           href="/dashboard"
-          className="lib-header inline-flex items-center gap-[5px] rounded-btn border border-c-blue-border bg-c-blue-soft px-[10px] py-[5px] text-[11px] font-medium text-c-blue transition-colors hover:opacity-90"
+          className="inline-flex items-center gap-[5px] rounded-btn border border-c-blue-border bg-c-blue-soft px-[10px] py-[5px] text-[11px] font-medium text-c-blue transition-colors hover:opacity-90"
         >
           <Plus className="h-[11px] w-[11px]" />
           Nueva sesión
         </Link>
-      </div>
+        }
+      />
 
-      <div ref={filtersRef} className="flex flex-wrap items-center gap-2">
+      <div data-enter="content" className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
         {LIB_FILTERS.map((f) => (
           <button
             key={f.key}
             onClick={() => setLibFilter(f.key)}
-            className={`lib-filter rounded-pill px-3 py-1 text-[11px] transition-colors focus-visible:outline-none ${
+            className={`rounded-pill px-3 py-1 text-[11px] transition-colors ${
               libFilter === f.key
                 ? "border border-c-blue-border bg-c-blue-soft text-c-blue"
                 : "border border-c-border text-c-muted hover:bg-c-surface-2"
@@ -107,27 +148,33 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
         ))}
       </div>
 
-      <div ref={searchRef} className="relative">
-        <Search className="lib-search pointer-events-none absolute left-[9px] top-1/2 h-[13px] w-[13px] -translate-y-1/2 text-c-muted" />
+      <div>
+        <div className="relative">
+        <Search className="pointer-events-none absolute left-[10px] top-1/2 z-10 h-[13px] w-[13px] -translate-y-1/2 text-c-muted" />
         <input
           value={localQuery}
           onChange={(e) => setLocalQuery(e.target.value)}
           placeholder="Buscar sesiones..."
           aria-label="Buscar sesiones en la biblioteca"
-          className="lib-search h-[34px] w-full rounded-input border border-c-border bg-c-surface-2 pl-[28px] pr-3 text-[12px] text-c-text outline-none placeholder:text-c-muted focus:ring-1 focus:ring-c-blue-border"
+          className="h-[34px] w-full rounded-input border border-c-border bg-c-surface pl-[30px] pr-3 text-[12px] text-c-text outline-hidden placeholder:text-c-muted focus-visible:ring-2 focus-visible:ring-c-ring"
         />
+        </div>
       </div>
 
+      {usage && sessions.length > 0 && <StorageMeter usage={usage} count={sessions.length} />}
+
       <SessionRecordsTable
-        sessions={filtered}
+        sessions={stored === null ? null : filtered}
         emptyTitle={sessions.length === 0 ? "Sin sesiones todavía" : query ? "Sin resultados" : "Nada por aquí"}
         emptyDescription={
           sessions.length === 0
             ? "Todas tus sesiones de estudio aparecen acá. Creá una desde Inicio para empezar."
             : "Probá con otra búsqueda o filtro."
         }
+        emptyAction={sessions.length === 0 ? { label: "Crear una sesión", onClick: () => router.push("/dashboard") } : undefined}
         onToggleStar={toggleStar}
       />
+      </div>
     </div>
   );
 }

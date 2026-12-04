@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { POMODORO } from "@/lib/constants";
+import { Pause, Play, SkipForward, X } from "lucide-react";
 
 /**
  * Pomodoro timer bar — shown during focus mode in session detail.
@@ -68,7 +69,7 @@ function modeColor(mode: TimerMode): { bg: string; text: string; bar: string; bo
         bg: "bg-c-amber-soft",
         text: "text-c-amber",
         bar: "bg-c-amber",
-        border: "border-c-amber/20",
+        border: "border-c-amber-border",
         track: "bg-c-amber-soft",
       };
   }
@@ -102,15 +103,6 @@ function loadState(): TimerState | null {
   }
 }
 
-/** Remove persisted timer state from localStorage. */
-function clearState() {
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // ignore
-  }
-}
-
 /** Format seconds as MM:SS with leading zeros. */
 function formatTime(seconds: number): string {
   const m = Math.floor(seconds / 60);
@@ -125,27 +117,28 @@ function formatTime(seconds: number): string {
  * @param {() => void} props.onExit - Callback to exit focus mode
  */
 export function PomodoroTimer({ onExit }: PomodoroTimerProps) {
-  const saved = loadState();
-  const initialMode: TimerMode = saved?.mode ?? "focus";
-  const initialRound = saved?.round ?? 1;
+  // Read the saved timer once, on mount; later renders reuse it.
+  const [initial] = useState(() => {
+    const saved = loadState();
+    const mode: TimerMode = saved?.mode ?? "focus";
+    let seconds = modeMinutes(mode) * 60;
+    if (saved?.endTime && saved.isRunning) {
+      // A running timer resumes from the time that passed while it was closed.
+      seconds = Math.max(0, Math.ceil((saved.endTime - Date.now()) / 1000));
+    } else if (saved?.secondsLeft != null) {
+      seconds = saved.secondsLeft;
+    }
+    return { mode, seconds, round: saved?.round ?? 1, isRunning: saved?.isRunning ?? false, endTime: saved?.endTime ?? null };
+  });
 
-  // If there was a saved running state with an endTime, resume from elapsed
-  let initialSeconds = modeMinutes(initialMode) * 60;
-  if (saved?.endTime && saved.isRunning) {
-    const remaining = Math.ceil((saved.endTime - Date.now()) / 1000);
-    initialSeconds = Math.max(0, remaining);
-  } else if (saved?.secondsLeft != null) {
-    initialSeconds = saved.secondsLeft;
-  }
-
-  const [mode, setMode] = useState<TimerMode>(initialMode);
-  const [secondsLeft, setSecondsLeft] = useState(initialSeconds);
-  const [isRunning, setIsRunning] = useState(saved?.isRunning ?? false);
-  const [round, setRound] = useState(initialRound);
+  const [mode, setMode] = useState<TimerMode>(initial.mode);
+  const [secondsLeft, setSecondsLeft] = useState(initial.seconds);
+  const [isRunning, setIsRunning] = useState(initial.isRunning);
+  const [round, setRound] = useState(initial.round);
   const [notified, setNotified] = useState(false);
 
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
-  const endTimeRef = useRef<number | null>(saved?.endTime ?? null);
+  const endTimeRef = useRef<number | null>(initial.endTime);
 
   const totalSeconds = modeMinutes(mode) * 60;
   const colors = modeColor(mode);
@@ -250,10 +243,20 @@ export function PomodoroTimer({ onExit }: PomodoroTimerProps) {
     saveState(state);
   }, [mode, secondsLeft, isRunning, round]);
 
-  // Cleanup on unmount
+  // Leaving focus mode pauses the timer where it was instead of resetting it:
+  // coming back resumes the same Pomodoro and round.
   useEffect(() => {
     return () => {
-      clearState();
+      const stored = loadState();
+      if (!stored) return;
+      if (stored.isRunning && stored.endTime) {
+        saveState({
+          ...stored,
+          isRunning: false,
+          secondsLeft: Math.max(0, Math.round((stored.endTime - Date.now()) / 1000)),
+          endTime: undefined,
+        });
+      }
     };
   }, []);
 
@@ -327,26 +330,29 @@ export function PomodoroTimer({ onExit }: PomodoroTimerProps) {
         <div className="flex items-center gap-2">
           <button
             onClick={handlePlayPause}
-            className={`rounded-btn border px-3 py-1.5 text-[11px] transition hover:opacity-80 focus-visible:outline-none ${
+            className={`inline-flex items-center gap-1.5 rounded-btn border px-3 py-1.5 text-[11px] transition hover:opacity-80 focus-visible:outline-hidden ${
               isRunning
                 ? "border-c-border text-c-muted"
                 : `border-c-blue-border ${colors.text}`
             }`}
           >
-            {isRunning ? "⏸ Pausar" : secondsLeft < totalSeconds ? "▶ Reanudar" : "▶ Iniciar"}
+            {isRunning ? <Pause className="h-3 w-3" aria-hidden="true" /> : <Play className="h-3 w-3" aria-hidden="true" />}
+            {isRunning ? "Pausar" : secondsLeft < totalSeconds ? "Reanudar" : "Iniciar"}
           </button>
           <button
             onClick={handleSkip}
-            className="rounded-btn border border-c-border px-3 py-1.5 text-[11px] text-c-muted transition hover:bg-c-surface-2 focus-visible:outline-none"
+            className="inline-flex items-center gap-1.5 rounded-btn border border-c-border px-3 py-1.5 text-[11px] text-c-muted transition hover:bg-c-surface-2"
           >
-            ↩ Saltar
+            <SkipForward className="h-3 w-3" aria-hidden="true" />
+            Saltar
           </button>
-          {isFocus && (
+          {onExit && (
             <button
               onClick={onExit}
-              className="rounded-btn border border-c-border px-3 py-1.5 text-[11px] text-c-muted transition hover:bg-c-surface-2 focus-visible:outline-none"
+              className="inline-flex items-center gap-1.5 rounded-btn border border-c-border px-3 py-1.5 text-[11px] text-c-muted transition hover:bg-c-surface-2"
             >
-              ✕ Salir del modo foco
+              <X className="h-3 w-3" aria-hidden="true" />
+              Salir del modo foco
             </button>
           )}
         </div>
@@ -355,8 +361,8 @@ export function PomodoroTimer({ onExit }: PomodoroTimerProps) {
       {/* Progress bar */}
       <div className={`h-0.5 w-full ${colors.track}`}>
         <div
-          className={`h-0.5 transition-all duration-1000 ease-linear ${colors.bar}`}
-          style={{ width: `${progress}%` }}
+          className={`h-0.5 w-full origin-left transition-transform duration-1000 ease-linear ${colors.bar}`}
+          style={{ transform: `scaleX(${progress / 100})` }}
         />
       </div>
     </div>

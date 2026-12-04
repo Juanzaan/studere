@@ -1,7 +1,7 @@
 # Studere — Coding Standards & Architecture Guide
 
 **Project:** Studere - AI-Powered Study Assistant  
-**Updated:** 2026-08-11  
+**Updated:** 2026-12-03  
 **Maintainer:** [@Juanzaan](https://github.com/Juanzaan)
 
 ---
@@ -10,7 +10,7 @@
 
 **Studere** is an educational platform that transforms class recordings and notes into interactive study materials using AI. Students can:
 - Upload audio/video recordings or paste text/URLs
-- Get automatic transcription (Azure OpenAI Whisper)
+- Get automatic transcription (any Whisper-compatible API)
 - Generate comprehensive study packages: summaries, flashcards, quizzes, mind maps, action items
 - Chat with an AI tutor (Stude) for contextual help
 - Practice with exercises and get AI-powered feedback
@@ -25,26 +25,25 @@
 ## 2. TECH STACK
 
 ### Frontend
-- **Framework:** Next.js 14.2.5 (App Router)
+- **Framework:** Next.js 16 (App Router; `proxy.ts` replaces `middleware.ts`)
 - **Language:** TypeScript 5.5.4 (strict mode)
-- **UI:** React 18.3.1, TailwindCSS 3.4.7
-- **Animations:** GSAP 3.14.2
-- **Visualizations:** ECharts 6.1 (mind map), Recharts 3.8, KaTeX
-- **Testing:** Vitest (373 tests, 18 suites), Playwright (9 E2E specs)
+- **UI:** React 19, Tailwind CSS 4 (design tokens live in `app/globals.css` under `@theme inline`)
+- **Animations:** Motion 14 (`motion`, vanilla `animate`/`stagger` through `src/shared/hooks/useAnimations.ts`); GSAP only in the static landing
+- **Visualizations:** SVG mind map (no library), Recharts 3.8 (analytics, Stude charts), KaTeX
+- **Testing:** Vitest (399 tests, 21 suites), Playwright (9 E2E specs)
 
-### Backend
-- **Runtime:** Node.js 18 LTS
-- **Platform:** Azure Functions v4
-- **AI Services:** Azure OpenAI (GPT-4o-mini + Whisper)
-- **Caching:** node-cache 5.1.2
-- **Storage:** Azure Blob Storage
+### API (same Next.js app)
+- **Runtime:** Next.js route handlers in `app/api/*` (Node runtime)
+- **AI:** any OpenAI-compatible chat API (`lib/server/ai.ts`, plain `fetch`); optional Whisper-compatible transcription (`lib/server/transcribe.ts`)
+- **Quotas:** daily per-user / per-IP / global counters (`lib/server/rate-limit.ts`), Upstash Redis in production
+- **Caching:** in-process TTL map keyed by SHA-256 (`lib/server/cache.ts`)
 
 ### Infrastructure
-- **Frontend Deploy:** Netlify (`frontend/netlify.toml`, Node 20)
-- **Backend Deploy:** Azure Functions
-- **Monitoring:** Application Insights
+- **Deploy:** one Next.js project (Vercel or any Node host), root `frontend/`
 
 ---
+
+## 3. CODING CONVENTIONS---
 
 ## 3. CODING CONVENTIONS
 
@@ -60,52 +59,49 @@
 frontend/
 ├── app/                  # Next.js routes
 ├── components/           # React components
-├── lib/                  # Utilities, API, storage
+├── lib/                  # Utilities, API client, storage
+│   └── server/           # Server-only: model client, prompts, quotas, cache
 ├── src/
 │   ├── domains/         # Domain-specific modules
 │   ├── shared/          # Shared hooks & utilities (useAnimations, useFadeInStagger)
-│   └── tests/           # 18 test files, 373 tests
+│   └── tests/           # 21 test files, 399 tests (unit/server/ covers the API)
 └── e2e/                 # 9 Playwright spec files
 ```
 
-### Backend Structure
+### API Structure
 ```
-backend/
-├── GenerateStudySession/    # Study package generation
-├── TranscribeAudio/         # Whisper transcription
-├── ProcessAudio/            # Server-side audio processing
-├── StudeChat/               # AI chat endpoint
-├── EvaluateExercise/        # Exercise grading
-├── HealthCheck/             # Monitoring
-└── shared/                  # Shared modules
+frontend/app/api/
+├── generate-study-session/  # Study package generation + quality gate
+├── transcribe-audio/        # One multipart audio chunk → text
+├── stude-chat/              # AI tutor
+├── evaluate-exercise/       # Exercise grading
+└── usage/                   # Enabled features + remaining quota
 ```
 
 ---
 
 ## 4. ARCHITECTURE PATTERNS
 
-### Frontend-Backend Communication
-- **Protocol:** REST API over HTTPS
-- **Format:** JSON request/response
-- **Base URL:** `NEXT_PUBLIC_BACKEND_URL` env var
-- **Error Handling:** Consistent `{ error: string }` format
-- **Caching:** Backend uses node-cache (TTL: 1-24 hours)
+### Client-API Communication
+- **Protocol:** same-origin REST (`/api/*`), Clerk session cookie
+- **Format:** JSON request/response; audio chunks as multipart
+- **Error Handling:** Consistent `{ error: string }` format (Spanish, user-facing); 429 + `Retry-After` when a quota is spent
+- **Caching:** in-process TTL cache (1-24 hours); cache hits are not charged against quota
 
 ### Audio Processing Pipeline
-- **Client-Side (≤25MB):** audio → Whisper transcription endpoint (capped at 25 MB)
-- **Server-Side (>25MB):** 10 MB chunks to Blob Storage → FFmpeg split → parallel Whisper
-- **Max file:** 200MB (~2-3 hours)
+- **≤3.5 MB:** file sent as-is
+- **Larger:** decoded in the browser and split into parts, each resampled to mono on its own: ~5 min of 24 kbps Opus in Ogg (~0.9 MB, WebCodecs `AudioEncoder`, `lib/ogg-opus.ts`), or ~100 s of 16 kHz WAV (~3 MB) where the browser cannot encode Opus; all under the ~4.5 MB serverless body cap. Parts are transcribed in order; a dropped connection or a 500/502/504 retries that part (three times, waiting for the browser to be back online), a 4xx or a spent quota does not
+- **Limits:** 30 minutes of audio, 200 MB file
 
 ### State Management
 - **Storage:** localStorage (lib/storage.ts)
-- **Auth:** Clerk (custom UI in components/auth/, sign-in/sign-up public routes; backend verifies with `Clerk.verifyToken(token, { secretKey })`)
+- **Auth:** Clerk (custom UI in components/auth/, sign-in/sign-up public routes; API routes call `auth()` from `@clerk/nextjs/server`)
 - **Emit SESSIONS_UPDATED_EVENT / INTEGRATIONS_UPDATED_EVENT** after storage changes
 
 ### AI Integration
-- **Provider:** Azure OpenAI Service
-- **Models:** GPT-4o-mini (generation, chat), Whisper (transcription)
-- **Caching:** Response caching with SHA-256 keys
-- **Timeouts:** 90s for generation, 5min for transcription
+- **Provider:** configurable via `AI_BASE_URL` / `AI_API_KEY` / `AI_MODEL` (e.g. AgentRouter + `deepseek-v4.1-flash`)
+- **JSON:** `response_format: json_object` when supported, plus tolerant parsing (`parseModelJson`)
+- **Timeouts:** 90 s for generation, 45 s per enrichment step, 50 s for chat/grading, 55 s per audio chunk
 
 ---
 
@@ -118,8 +114,8 @@ backend/
 4. Test critical paths — audio, AI generation, storage
 5. Update types — modify `lib/types.ts` when changing data structures
 6. Handle SSR — check `typeof window !== "undefined"`
-7. Validate inputs — Joi backend, TypeScript frontend
-8. Log errors — `structuredLog()` backend, `console.error()` frontend
+7. Validate inputs — explicit checks at the top of each API route, TypeScript everywhere
+8. Log errors — `console.error("[route-name]", error)` in API routes; user-facing messages stay generic
 9. Cache AI responses — use `cache.get()/set()`
 10. Respect limits — Audio 200MB max, Transcript 200k chars
 11. **Use CSS variables** — never hardcode colors (use `--c-text`, `--c-bg`, `--c-surface`, etc.)
@@ -141,7 +137,7 @@ backend/
 10. Don't use decodeAudioData() for routing — check size/duration first
 11. Don't hardcode colors — use CSS variables from globals.css
 12. Don't skip mobile breakpoints — all layouts must work at 375px
-13. Don't ignore `prefers-reduced-motion` — wrap GSAP animations with `!prefersReducedMotion`
+13. Don't ignore `prefers-reduced-motion` — check `prefersReducedMotion()` before any movement
 14. Don't use `<div>` for tabular data — use semantic `<table>` with `<th>`/`<td>`
 
 ---
@@ -149,12 +145,16 @@ backend/
 ## 6. DESIGN SYSTEM
 
 ### Colors
-Use CSS variables (defined in `globals.css`):
+Use CSS variables (defined in `globals.css`). The app shares the landing's identity: warm paper and ink in light mode, the landing's dark brown in dark mode, a highlighter-yellow accent.
 - `--c-bg`, `--c-surface`, `--c-surface-2`, `--c-text`, `--c-muted`
-- `--c-blue` (primary), `--c-teal` (success), `--c-violet` (secondary), `--c-amber` (warnings)
+- `--c-blue` (primary accent: ink in light, marker yellow in dark; the name is historical), `--c-on-blue` (text on it), `--c-teal` (success), `--c-violet` (secondary), `--c-amber` (warnings)
 - `--c-red`, `--c-green`, `--c-border`, `--c-ring`
+- Every color has `-soft` / `-border` variants for tinted backgrounds.
 
-All combinations pass WCAG AA (≥4.5:1) in both light and dark modes.
+Text on the primary accent uses `text-c-on-blue`, never `text-white` (white on yellow fails in dark mode). Tailwind 4 opacity modifiers (`bg-c-blue/20`) work on these vars through `color-mix`, but prefer the `-soft` variants, which are tuned for contrast in both modes. Each text/background pair passes WCAG AA (≥4.5:1) in both modes.
+
+### Fonts
+`font-sans` = Public Sans (UI), `font-serif` = Fraunces (page titles, headings in generated content), `font-mono` = Space Mono (small uppercase labels). Same three as the landing.
 
 ### Typography Scale
 - **10px** — labels, badges, timestamps
@@ -174,6 +174,11 @@ Use only: 4, 8, 10, 12, 14, 16, 20, 24px
 - **10px** — cards
 - **12px** — panels
 - **20px** — pills
+
+### Logo and icons
+- The logo lives in `frontend/components/brand/studere-logo.tsx`: `StudereWordmark` (the word with a highlighter swipe and a wave that settles into an underline, CSS and SVG only, still under reduced motion) and `StudereMark` (the S tile, also `app/icon.svg`). Brand colours: `--c-marker`, `--c-brand-*`.
+- Things that carry the product's identity (navigation, session tabs, Stude, the AI mark, recording and uploading) use Studere's own icons from `frontend/components/brand/icons.tsx`: 24px grid, 1.7px round line in `currentColor`, one highlighter stroke in `--c-icon-accent`. Same props as lucide (size with `className`).
+- Universal controls (close, chevrons, check, spinner, menu, search) stay on `lucide-react`.
 
 ---
 
@@ -211,7 +216,7 @@ const { scope, enter } = useFadeInStagger({
 7. `aria-live` — dynamic content regions (chat messages, loading states)
 8. `role="progressbar"` — progress indicators with `aria-valuenow/min/max`
 9. `role="img" + aria-label` — chart containers (Recharts)
-10. `prefers-reduced-motion` — all GSAP animations must respect this
+10. `prefers-reduced-motion` — all Motion animations must respect this
 
 ### Testing a11y
 - Run `npx playwright test accessibility-audit --project=chromium`
@@ -226,7 +231,7 @@ const { scope, enter } = useFadeInStagger({
 |--------|---------|--------|
 | Bundle size | <1 MB | <1 MB |
 | First Contentful Paint | 1.4s | <2s |
-| Backend latency | 2s | <3s |
+| API latency (excl. model) | 2s | <3s |
 | Error rate | 0.5% | <1% |
 
 ---
@@ -278,33 +283,17 @@ const { scope, enter } = useFadeInStagger({
 
 ## 12. DEPLOYMENT
 
-### Frontend (Netlify)
-```bash
-# Auto-deploys on push to main (netlify.toml uses Node 20)
-# Set NEXT_PUBLIC_BACKEND_URL env var in the site settings
-```
-
-### Backend (Azure Functions)
-```bash
-cd backend
-func azure functionapp publish your-function-app-name
-```
-
-**Required Application Settings:**
-- `AZURE_OPENAI_ENDPOINT`
-- `AZURE_OPENAI_KEY`
-- `AZURE_OPENAI_DEPLOYMENT`
-- `AZURE_OPENAI_WHISPER_DEPLOYMENT`
-- `AZURE_STORAGE_CONNECTION_STRING`
-- `ALLOWED_ORIGIN`
-- `CLERK_SECRET_KEY` (fail-closed auth; unset means unauthenticated requests are served)
+### Vercel (or any Node host)
+- Project root: `frontend/`
+- Environment variables: everything in `frontend/.env.local.example`
+- Production needs `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`, or quotas reset on every cold start
 
 ---
 
 ## 13. CURRENT STATUS
 
 ### ✅ Complete
-- Audio/video transcription (dual pipeline)
+- Audio/video transcription (browser-side chunking)
 - AI study session generation with quality check
 - Interactive quiz & flashcards with spaced repetition
 - Mind map editor
@@ -319,7 +308,8 @@ func azure functionapp publish your-function-app-name
 - **Mobile-responsive layout** across all pages
 - **Accessibility audit** — WCAG AA contrast, semantic HTML, ARIA roles/attributes
 - **Color contrast WCAG AA** — all text/background combinations pass ≥4.5:1
-- **373 unit tests + 93 E2E tests per browser (9 specs)** passing
+- **399 unit tests + 93 E2E tests per browser (9 specs)**
+- **Per-user, per-IP and global daily AI quotas**
 
 ### Known Issues
 None — all critical issues resolved.
@@ -350,11 +340,8 @@ None — all critical issues resolved.
 ## 15. QUICK START FOR DEVELOPERS
 
 ```bash
-# Frontend
-cd frontend && npm install && npm run dev
-
-# Backend
-cd backend && npm install && func start
+# App + API (one process)
+cd frontend && npm install && cp .env.local.example .env.local && npm run dev
 
 # Unit tests
 cd frontend && npm run test
@@ -366,10 +353,9 @@ cd frontend && npm run test:e2e
 cd frontend && npx tsc --noEmit
 ```
 
-Frontend: `http://localhost:3000`  
-Backend: `http://localhost:7071`
+App and API: `http://127.0.0.1:3000`
 
 ---
 
-**Last Updated:** 2026-08-11  
+**Last Updated:** 2026-12-03  
 **License:** Proprietary © [Juan Pablo Zanolli](https://github.com/Juanzaan)

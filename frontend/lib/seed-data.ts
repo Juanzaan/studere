@@ -1,7 +1,7 @@
 /**
  * Seed data generator — creates realistic mock study data for development/testing.
  *
- * Generates 8 study sessions across 4 courses over the last 7 days,
+ * Writes the hand-written sessions in seed-content.ts, one per day over the last week,
  * plus quiz attempts and flashcard review history.
  *
  * Usage (browser console):
@@ -14,19 +14,7 @@
 import type { StudySession, QuizAttempt, FlashcardAttempt, MindMapNode, TranscriptSegment } from "@/lib/types";
 import { STORAGE_KEY } from "@/lib/storage";
 import { QUIZ_KEY, FLASHCARD_KEY } from "@/lib/analytics-storage";
-
-const COURSES = ["Álgebra Lineal", "Programación Avanzada", "Base de Datos", "Redes"] as const;
-
-const SESSION_TEMPLATES: { title: string; course: (typeof COURSES)[number]; templateId: "class-summary" | "exam-review" | "meeting-notes" }[] = [
-  { title: "Vectores y espacios vectoriales", course: "Álgebra Lineal", templateId: "class-summary" },
-  { title: "Transformaciones lineales", course: "Álgebra Lineal", templateId: "class-summary" },
-  { title: "Autovalores y autovectores", course: "Álgebra Lineal", templateId: "exam-review" },
-  { title: "POO en Java — herencia y polimorfismo", course: "Programación Avanzada", templateId: "class-summary" },
-  { title: "Manejo de excepciones y streams", course: "Programación Avanzada", templateId: "class-summary" },
-  { title: "Normalización de bases de datos", course: "Base de Datos", templateId: "class-summary" },
-  { title: "SQL avanzado — joins y subqueries", course: "Base de Datos", templateId: "exam-review" },
-  { title: "Modelo OSI y TCP/IP", course: "Redes", templateId: "class-summary" },
-];
+import { SEED_TOPICS, type SeedTopic } from "@/lib/seed-content";
 
 function daysAgo(n: number): string {
   const d = new Date();
@@ -35,156 +23,32 @@ function daysAgo(n: number): string {
   return d.toISOString();
 }
 
-function generateTranscript(topic: string): TranscriptSegment[] {
-  const speakers = ["Profesor", "Clase"];
-  const lines = [
-    `Hoy vamos a ver ${topic.toLowerCase()}. Este es un tema fundamental para la materia.`,
-    `La definición formal establece que... es importante entender bien este concepto.`,
-    `Vamos a ver un ejemplo práctico para entender mejor cómo se aplica.`,
-    `Como mencioné antes, la clave está en comprender la relación entre los distintos elementos.`,
-    `Otra forma de pensar esto es... lo que nos lleva a una conclusión interesante.`,
-    `Hay varias propiedades importantes que debemos recordar para el examen.`,
-    `En particular, quiero enfatizar que... esto suele ser una fuente común de errores.`,
-    `Para cerrar, veamos cómo se relaciona este tema con lo que vimos la clase anterior.`,
-    `¿Alguna pregunta sobre lo que hemos cubierto hasta ahora?`,
-    `Recuerden practicar con los ejercicios de la guía para la próxima clase.`,
-  ];
+function buildTranscript(lines: string[]): TranscriptSegment[] {
   return lines.map((text, i) => ({
     id: `seg-${i + 1}`,
-    speaker: speakers[i % 2],
-    timestamp: `${String(i).padStart(2, "0")}:00`,
+    speaker: "Profesor",
+    timestamp: `${String(i * 7).padStart(2, "0")}:${i % 2 ? "30" : "00"}`,
     text,
   }));
 }
 
-function generateConcepts(topic: string): { term: string; description: string }[] {
-  return [
-    { term: topic, description: `Concepto central de la sesión que abarca los fundamentos teóricos y aplicaciones prácticas.` },
-    { term: "Definición formal", description: `Enunciado matemático que establece las condiciones precisas del concepto estudiado.` },
-    { term: "Propiedades fundamentales", description: `Conjunto de características que determinan el comportamiento del concepto en distintos escenarios.` },
-    { term: "Aplicaciones prácticas", description: `Casos de uso real donde se aplica el conocimiento teórico adquirido en clase.` },
-    { term: "Casos especiales", description: `Situaciones particulares donde el concepto se comporta de manera diferente a lo esperado.` },
-    { term: "Relación con otros temas", description: `Conexiones conceptuales entre este tema y otros vistos anteriormente en el curso.` },
-  ];
-}
+const ACCENTS: NonNullable<MindMapNode["accent"]>[] = ["blue", "green", "amber", "violet"];
 
-function generateFlashcards(topic: string) {
-  return [
-    { question: `¿Qué es ${topic.toLowerCase()}?`, answer: `${topic} es un concepto fundamental que se define como... Su importancia radica en que permite comprender fenómenos más complejos dentro de la disciplina.` },
-    { question: `¿Cuáles son las propiedades principales de ${topic.toLowerCase()}?`, answer: `Las propiedades principales incluyen: conmutatividad, asociatividad y existencia de elemento neutro. Cada una tiene implicaciones importantes en la resolución de problemas.` },
-    { question: `¿Cómo se diferencia ${topic.toLowerCase()} de otros conceptos similares?`, answer: `A diferencia de conceptos relacionados, ${topic.toLowerCase()} se caracteriza por... Esta distinción es crucial para elegir el enfoque correcto en cada problema.` },
-    { question: `Mencioná una aplicación práctica de ${topic.toLowerCase()}`, answer: `Una aplicación común es en el análisis de sistemas complejos, donde ${topic.toLowerCase()} permite modelar y predecir comportamientos de manera eficiente.` },
-    { question: `¿Qué errores son comunes al estudiar ${topic.toLowerCase()}?`, answer: `Los errores más frecuentes incluyen confundir las propiedades, aplicar incorrectamente las definiciones y omitir casos especiales. Es importante practicar con ejercicios variados.` },
-  ];
-}
-
-function generateQuiz(topic: string) {
-  return [
-    {
-      question: `¿Cuál es la definición correcta de ${topic.toLowerCase()}?`,
-      options: [
-        "Un concepto abstracto sin aplicaciones prácticas",
-        `La base teórica que explica ${topic.toLowerCase()}`,
-        "Un teorema matemático sin demostración",
-        "Una regla empírica sin fundamento",
-      ],
-      correct: 1,
-      explanation: `${topic} tiene una definición formal bien establecida que sirve como fundamento para comprender sus aplicaciones. Las otras opciones son incorrectas porque minimizan su importancia o precisión.`,
-    },
-    {
-      question: `¿Qué propiedad es fundamental en ${topic.toLowerCase()}?`,
-      options: ["La conmutatividad", "La transitividad", "La biyectividad", "Depende del contexto"],
-      correct: 3,
-      explanation: `La propiedad fundamental depende del contexto específico de aplicación. No hay una única propiedad que sea universalmente aplicable a todos los casos de ${topic.toLowerCase()}.`,
-    },
-    {
-      question: `¿En qué se diferencia ${topic.toLowerCase()} de un concepto relacionado?`,
-      options: [
-        "Son exactamente lo mismo",
-        `${topic} es más específico y tiene requisitos adicionales`,
-        "No tienen relación alguna",
-        "Uno es más difícil que el otro",
-      ],
-      correct: 1,
-      explanation: `La diferencia clave es que ${topic.toLowerCase()} tiene requisitos y propiedades específicas que lo distinguen de conceptos similares pero no idénticos.`,
-    },
-    {
-      question: `¿Cuál de las siguientes NO es una aplicación de ${topic.toLowerCase()}?`,
-      options: [
-        "Análisis de datos",
-        "Resolución de problemas complejos",
-        "Cocinar una receta",
-        "Modelado matemático",
-      ],
-      correct: 2,
-      explanation: `Si bien ${topic.toLowerCase()} tiene muchas aplicaciones en análisis y modelado, no está diseñado para aplicaciones culinarias. Esta opción busca confundir con aplicaciones cotidianas.`,
-    },
-  ];
-}
-
-function generateActionItems() {
-  return [
-    { id: `ai-${crypto.randomUUID()}`, title: "Resolver los ejercicios pares de la guía práctica", owner: "Yo", status: "pending" as const, dueLabel: "Próxima clase" },
-    { id: `ai-${crypto.randomUUID()}`, title: "Repasar los conceptos clave antes del próximo examen", owner: "Yo", status: "pending" as const, dueLabel: "Esta semana" },
-    { id: `ai-${crypto.randomUUID()}`, title: "Preparar preguntas para la consulta del jueves", owner: "Yo", status: "completed" as const, dueLabel: "Jueves" },
-  ];
-}
-
-function generateMindMap(topic: string): MindMapNode {
+function buildMindMap(topic: SeedTopic): MindMapNode {
   return {
     id: "root",
-    label: topic,
-    children: [
-      {
-        id: "branch-1",
-        label: "Definición",
-        accent: "blue" as const,
-        children: [
-          { id: "leaf-1a", label: "Concepto formal" },
-          { id: "leaf-1b", label: "Notación" },
-        ],
-      },
-      {
-        id: "branch-2",
-        label: "Propiedades",
-        accent: "violet" as const,
-        children: [
-          { id: "leaf-2a", label: "Propiedad 1" },
-          { id: "leaf-2b", label: "Propiedad 2" },
-          { id: "leaf-2c", label: "Propiedad 3" },
-        ],
-      },
-      {
-        id: "branch-3",
-        label: "Ejemplos",
-        accent: "green" as const,
-        children: [
-          { id: "leaf-3a", label: "Ejemplo básico" },
-          { id: "leaf-3b", label: "Ejemplo avanzado" },
-        ],
-      },
-      {
-        id: "branch-4",
-        label: "Aplicaciones",
-        accent: "amber" as const,
-        children: [
-          { id: "leaf-4a", label: "Problemas tipo" },
-          { id: "leaf-4b", label: "Casos reales" },
-        ],
-      },
-    ],
+    label: topic.title,
+    children: topic.map.map((branch, b) => ({
+      id: `branch-${b + 1}`,
+      label: branch.label,
+      accent: ACCENTS[b % ACCENTS.length],
+      children: branch.leaves.map((leaf, l) => ({ id: `leaf-${b + 1}-${l + 1}`, label: leaf })),
+    })),
   };
 }
 
-function generateInsights() {
-  return [
-    { id: `ins-${crypto.randomUUID()}`, label: "Material completo", value: "Bien", description: "La sesión cubre todos los temas esperados con ejemplos prácticos.", tone: "good" as const },
-    { id: `ins-${crypto.randomUUID()}`, label: "Participación", value: "Activa", description: "Se registraron preguntas y respuestas durante la clase.", tone: "neutral" as const },
-  ];
-}
-
 /**
- * Seed localStorage with 8 realistic study sessions plus quiz/flashcard history.
+ * Seed localStorage with the demo sessions plus quiz/flashcard history.
  *
  * Call this from the browser console or the /dev/seed page.
  *
@@ -194,37 +58,44 @@ function generateInsights() {
  * ```
  */
 export function seedMockData(): void {
-  const sessions: StudySession[] = SESSION_TEMPLATES.map((t, i) => {
+  const sessions: StudySession[] = SEED_TOPICS.map((t, i) => {
     const createdAt = daysAgo(i);
-    const wordCount = 600 + Math.floor(Math.random() * 900);
+    const transcript = buildTranscript(t.transcript);
+    const wordCount = 5200 + Math.floor(Math.random() * 2400);
     return {
       id: `seed-session-${i + 1}`,
       title: t.title,
       course: t.course,
       createdAt,
       starred: i < 3,
-      sourceFileName: `clase-${i + 1}.mp3`,
-      sourceFileType: "audio/mpeg",
+      sourceFileName: `${t.course.toLowerCase().replace(/\s+/g, "-").normalize("NFD").replace(/[\u0300-\u036f]/g, "")}-clase-${i + 1}.m4a`,
+      sourceFileType: "audio/mp4",
       sourceKind: "audio",
       templateId: t.templateId,
-      transcript: generateTranscript(t.title),
-      summary: `## Resumen de ${t.title}\n\nEn esta clase se abordaron los conceptos fundamentales relacionados con ${t.title.toLowerCase()}. El profesor explicó detalladamente las definiciones, propiedades y aplicaciones prácticas.\n\n### Puntos principales\n\n- Se presentó la definición formal del concepto\n- Se analizaron las propiedades fundamentales\n- Se resolvieron ejemplos prácticos\n- Se discutieron aplicaciones en contextos reales\n\n### Conclusión\n\n${t.title} es un tema fundamental que sienta las bases para conceptos más avanzados. Es importante practicar con los ejercicios de la guía para afianzar los conocimientos.`,
-      keyConcepts: generateConcepts(t.title),
-      flashcards: generateFlashcards(t.title),
-      quiz: generateQuiz(t.title),
-      actionItems: generateActionItems(),
-      mindMap: generateMindMap(t.title),
+      transcript,
+      summary: t.summary,
+      keyConcepts: t.concepts,
+      flashcards: t.flashcards,
+      quiz: t.quiz,
+      actionItems: t.tasks.map((title, k) => ({
+        id: `ai-${i + 1}-${k + 1}`,
+        title,
+        owner: "Yo",
+        status: k === t.tasks.length - 1 && i % 2 === 0 ? ("completed" as const) : ("pending" as const),
+        dueLabel: k === 0 ? "Próxima clase" : "Esta semana",
+      })),
+      mindMap: buildMindMap(t),
       bookmarks: [],
       comments: [],
-      insights: generateInsights(),
-      chatHistory: [
-        { id: `chat-${i}-1`, role: "user", content: "¿Podés explicar el concepto principal de la clase?", createdAt: daysAgo(i - 0.1) },
-        { id: `chat-${i}-2`, role: "assistant", content: `Claro. El concepto principal de "${t.title}" se refiere a... Es importante entender que...`, createdAt: daysAgo(i - 0.09) },
+      insights: [
+        { id: `ins-${i + 1}-1`, label: "Conceptos", value: String(t.concepts.length), description: "Términos clave detectados en la clase.", tone: "neutral" as const },
+        { id: `ins-${i + 1}-2`, label: "Para el examen", value: t.templateId === "exam-review" ? "Repaso" : "Clase", description: t.templateId === "exam-review" ? "Clase de repaso: priorizá el quiz y las flashcards." : "Clase con tema nuevo: empezá por el resumen.", tone: "good" as const },
       ],
+      chatHistory: [],
       stats: {
         wordCount,
-        segmentCount: 10,
-        estimatedDurationMinutes: 45 + Math.floor(Math.random() * 30),
+        segmentCount: transcript.length,
+        estimatedDurationMinutes: Math.round(wordCount / 120),
       },
       studyMetrics: {
         completionRate: Math.round(60 + Math.random() * 40),
@@ -236,16 +107,16 @@ export function seedMockData(): void {
   });
 
   const quizAttempts: QuizAttempt[] = [
-    { sessionId: "seed-session-1", timestamp: daysAgo(1), correct: 3, total: 4 },
-    { sessionId: "seed-session-1", timestamp: daysAgo(0), correct: 4, total: 4 },
-    { sessionId: "seed-session-2", timestamp: daysAgo(2), correct: 2, total: 4 },
-    { sessionId: "seed-session-2", timestamp: daysAgo(0), correct: 3, total: 4 },
-    { sessionId: "seed-session-3", timestamp: daysAgo(3), correct: 3, total: 4 },
-    { sessionId: "seed-session-3", timestamp: daysAgo(1), correct: 2, total: 4 },
-    { sessionId: "seed-session-4", timestamp: daysAgo(4), correct: 4, total: 4 },
-    { sessionId: "seed-session-5", timestamp: daysAgo(2), correct: 1, total: 4 },
-    { sessionId: "seed-session-6", timestamp: daysAgo(1), correct: 3, total: 4 },
-    { sessionId: "seed-session-7", timestamp: daysAgo(0), correct: 4, total: 4 },
+    { sessionId: "seed-session-1", timestamp: daysAgo(1), correct: 2, total: 3 },
+    { sessionId: "seed-session-1", timestamp: daysAgo(0), correct: 3, total: 3 },
+    { sessionId: "seed-session-2", timestamp: daysAgo(2), correct: 2, total: 3 },
+    { sessionId: "seed-session-2", timestamp: daysAgo(0), correct: 3, total: 3 },
+    { sessionId: "seed-session-3", timestamp: daysAgo(3), correct: 3, total: 3 },
+    { sessionId: "seed-session-3", timestamp: daysAgo(1), correct: 2, total: 3 },
+    { sessionId: "seed-session-4", timestamp: daysAgo(4), correct: 3, total: 3 },
+    { sessionId: "seed-session-5", timestamp: daysAgo(2), correct: 1, total: 3 },
+    { sessionId: "seed-session-6", timestamp: daysAgo(1), correct: 3, total: 3 },
+    { sessionId: "seed-session-7", timestamp: daysAgo(0), correct: 3, total: 3 },
   ];
 
   const flashcardAttempts: FlashcardAttempt[] = [
@@ -259,8 +130,6 @@ export function seedMockData(): void {
     { sessionId: "seed-session-5", timestamp: daysAgo(2), reviewed: 9 },
     { sessionId: "seed-session-6", timestamp: daysAgo(1), reviewed: 11 },
     { sessionId: "seed-session-7", timestamp: daysAgo(0), reviewed: 3 },
-    { sessionId: "seed-session-8", timestamp: daysAgo(0), reviewed: 6 },
-    { sessionId: "seed-session-8", timestamp: daysAgo(4), reviewed: 8 },
   ];
 
   // Write to localStorage
@@ -273,14 +142,41 @@ export function seedMockData(): void {
     window.dispatchEvent(new Event("studere:sessions-updated"));
     window.dispatchEvent(new Event("studere:analytics-updated"));
 
-    console.log(`✅ Seed data generado:
-    • 8 sesiones de estudio (${COURSES.join(", ")}) en los últimos 7 días
-    • 10 intentos de quiz
-    • 12 repasos de flashcards
-    • 3 sesiones destacadas (starred)
-
-   📊 Visitá /analytics para ver las charts con datos reales.`);
   } catch (e) {
-    console.error("❌ Error al generar seed data:", e);
+    console.error("Seed data failed:", e);
   }
+}
+
+export type SeedVariant = "demo" | "worst" | "empty" | "one" | "huge";
+
+/**
+ * Dev-only stress fixtures (see /dev/seed?data=worst). Values are realistic
+ * worst cases, not noise: long real course names, a one-letter title, an
+ * unbreakable file name, counts of exactly 1, and a 1,000-class library.
+ */
+export function seedVariant(variant: SeedVariant): void {
+  if (variant === "demo") return seedMockData();
+  seedMockData();
+  const all: StudySession[] = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "[]");
+  let sessions: StudySession[] = all;
+  if (variant === "empty") sessions = [];
+  if (variant === "one") {
+    const s = all[0];
+    sessions = [{ ...s, keyConcepts: s.keyConcepts.slice(0, 1), flashcards: s.flashcards.slice(0, 1), quiz: s.quiz.slice(0, 1), actionItems: s.actionItems.slice(0, 1) }];
+  }
+  if (variant === "worst") {
+    const overrides: Partial<StudySession>[] = [
+      { title: "Introducción a los sistemas de ecuaciones diferenciales ordinarias de primer orden y sus aplicaciones en modelos poblacionales", course: "Ecuaciones Diferenciales y Métodos Numéricos para Ingeniería" },
+      { title: "X", course: "IA", sourceFileName: "grabacion_clase_2026-11-28_aula_magna_prof_rodriguez_fernandez_FINAL_v3_editado.m4a" },
+      { title: "Teoría de la computación: autómatas finitos deterministas (AFD) vs no deterministas (AFN) — equivalencia", course: "Teoría de la Computación", keyConcepts: [], flashcards: [], quiz: [] },
+      { title: "Clase sin título", course: "", actionItems: [] },
+      { title: "Протоколы маршрутизации 🌐 y 路由协议", course: "Redes" },
+    ];
+    sessions = all.map((s, i) => (overrides[i] ? { ...s, ...overrides[i] } : s));
+  }
+  if (variant === "huge") {
+    sessions = Array.from({ length: 1000 }, (_, i) => ({ ...all[i % all.length], id: `seed-huge-${i}`, title: `${all[i % all.length].title} (${i + 1})`, starred: i % 50 === 0 }));
+  }
+  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+  window.dispatchEvent(new Event("studere:sessions-updated"));
 }

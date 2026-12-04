@@ -9,7 +9,7 @@
 ## Changes
 
 - [ ] Frontend (Next.js)
-- [ ] Backend (Azure Functions)
+- [ ] API (`app/api/`, `lib/server/`)
 
 ## Quality gates (run from `frontend/` before opening)
 

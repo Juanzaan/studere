@@ -4,7 +4,7 @@ export const privacyEs: LegalDoc = {
   lang: "es",
   title: "Política de Privacidad",
   updatedLabel: "Última actualización",
-  updated: "2026-08-14",
+  updated: "2026-12-04",
   intro:
     "Esta Política explica qué datos se tratan al usar Studere, dónde se guardan, con quién se comparten y qué derechos tenés. Se rige por la Ley N.º 18.331 de Protección de Datos Personales de Uruguay, su Decreto Reglamentario 414/009 y las normas complementarias.",
   sections: [
@@ -12,7 +12,7 @@ export const privacyEs: LegalDoc = {
       id: "controller",
       heading: "1. Responsable del tratamiento",
       paragraphs: [
-        "El responsable del tratamiento es [nombre o razón social del titular], con domicilio en [ciudad], Uruguay, y contacto en [email de contacto].",
+        "El responsable del tratamiento es Juan Pablo Zanolli, con domicilio en Maldonado, Uruguay, y contacto en [email de contacto].",
       ],
     },
     {
@@ -26,7 +26,8 @@ export const privacyEs: LegalDoc = {
         "Datos de pago: se procesan exclusivamente a través del procesador de pagos; no recibimos ni almacenamos datos de tarjetas.",
       ],
       afterList: [
-        "No utilizamos analytics de terceros, ni píxeles de seguimiento, ni vendemos ni compartimos datos personales con fines publicitarios.",
+        "No utilizamos analytics de terceros, ni píxeles de seguimiento, ni vendemos ni compartimos datos personales con fines publicitarios. Studere no usa el contenido del Usuario para entrenar modelos de IA.",
+        "Registros técnicos: el servidor guarda registros de errores sin contenido de las clases, solo el tiempo necesario para operar y proteger el Servicio.",
       ],
     },
     {
@@ -34,7 +35,7 @@ export const privacyEs: LegalDoc = {
       heading: "3. Dónde se guardan los datos",
       paragraphs: [
         "La aplicación es local-first: los datos de estudio se guardan en el almacenamiento local del navegador del Usuario (localStorage) y no se suben a servidores de Studere, salvo lo necesario para el procesamiento con IA.",
-        "El audio, la transcripción y las imágenes se envían de forma transitoria a Azure OpenAI (Microsoft) para su procesamiento y no se almacenan de forma persistente como parte del Servicio.",
+        "El audio, la transcripción y las imágenes se envían de forma transitoria a proveedores de IA de terceros (un modelo de lenguaje y, si se sube audio, un servicio de transcripción) para su procesamiento y no se almacenan de forma persistente como parte del Servicio.",
         "Los datos de la cuenta se gestionan por Clerk, que actúa como encargado del tratamiento.",
       ],
     },
@@ -44,8 +45,9 @@ export const privacyEs: LegalDoc = {
       paragraphs: ["Utilizamos los siguientes encargados:"],
       list: [
         "Clerk (autenticación y datos de cuenta).",
-        "Microsoft Azure OpenAI (transcripción y generación de contenido con IA).",
-        "[Nombre del procesador de pagos, a definir] (facturación de suscripciones).",
+        "AgentRouter (agentrouter.org), un intermediario que envía cada pedido a un modelo de lenguaje de terceros (generación de contenido, lectura de fotos y el chat con Stude), y [proveedor de transcripción, a definir] (transcripción de audio). El proveedor del modelo trata el contenido según sus propias condiciones; elegimos modelos cuyos proveedores declaran no usar el contenido enviado por API para entrenar.",
+        "Upstash (contadores de uso diario por cuenta y por dirección IP, sin contenido de las clases).",
+        "Polar Software, Inc. (polar.sh), que vende la suscripción como comerciante registrado: recibe el email, el país y los datos de pago que el Usuario ingresa en su página de pago, y el identificador de la cuenta de Studere para asociar la suscripción. Studere solo consulta si la suscripción está activa y hasta cuándo.",
       ],
     },
     {
@@ -67,7 +69,7 @@ export const privacyEs: LegalDoc = {
       id: "retention",
       heading: "7. Conservación de los datos",
       paragraphs: [
-        "Los datos de estudio permanecen en el dispositivo del Usuario hasta que este los elimine o borre los datos del navegador. El contenido enviado para procesamiento con IA se conserva solo el tiempo necesario para completar el procesamiento, y el caché del backend es transitorio y con contenido direccionado (no contiene identidad del Usuario).",
+        "Los datos de estudio permanecen en el dispositivo del Usuario hasta que este los elimine o borre los datos del navegador. El contenido enviado para procesamiento con IA se conserva solo el tiempo necesario para completar el procesamiento, y el servidor puede guardar por un tiempo corto el resultado (hasta 24 horas una transcripción, 2 horas un material generado y 1 hora una respuesta de Stude), identificado solo por una huella del contenido y sin datos de la cuenta, para no procesar dos veces lo mismo. Las fotos del pizarrón y su texto no se guardan.",
         "Los datos de cuenta se conservan mientras la cuenta esté activa y se eliminan cuando el Usuario la cancela, conforme a los plazos de Clerk.",
       ],
     },
@@ -75,7 +77,8 @@ export const privacyEs: LegalDoc = {
       id: "transfers",
       heading: "8. Transferencias internacionales",
       paragraphs: [
-        "Los encargados del tratamiento pueden operar fuera de Uruguay (por ejemplo, Clerk y Microsoft Azure). Uruguay cuenta con reconocimiento de nivel adecuado de protección de datos por parte de la Unión Europea, y estos encargados ofrecen garantías contractuales y técnicas equivalentes para la transferencia de datos.",
+        "Los encargados del tratamiento pueden operar fuera de Uruguay (por ejemplo, Clerk y los proveedores de IA). Cuando el país de destino no tiene un nivel adecuado de protección reconocido por la URCDP, la transferencia se ampara en cláusulas contractuales con el encargado, conforme al artículo 23 de la Ley N.º 18.331.",
+        "Si residís en la Unión Europea, el Reglamento General de Protección de Datos te reconoce además los derechos de portabilidad y de limitación del tratamiento, que podés ejercer por el mismo medio.",
       ],
     },
     {
@@ -89,7 +92,7 @@ export const privacyEs: LegalDoc = {
       id: "minors",
       heading: "10. Menores",
       paragraphs: [
-        "El Servicio está dirigido a personas mayores de 18 años. Los menores de 18 solo pueden usarlo bajo supervisión de un adulto responsable.",
+        "Si tenés menos de 18 años, podés usar Studere solo con la supervisión y la autorización de tu padre, madre o tutor legal, igual que dicen los Términos. No pedimos tu edad ni datos de tus padres: esa autorización queda entre ustedes.",
       ],
     },
     {

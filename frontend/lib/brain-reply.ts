@@ -6,15 +6,14 @@
  * cross-session connections, Socratic deep-dive, concept explanations, quiz/flashcard
  * practice, and transcript segment lookup.
  *
- * Used as fallback when the Azure OpenAI chat endpoint is unreachable.
+ * Used as fallback when the chat endpoint is unreachable or not configured.
  */
 
+import { firstSentence } from "@/lib/sentences";
+import { segmentTime } from "@/lib/transcript-excerpt";
 import { StudySession } from "@/lib/types";
 
 /** Extract the first sentence from a text block. */
-function firstSentence(value: string) {
-  return value.split(/(?<=[.!?])\s+/)[0]?.trim() || value.trim();
-}
 
 /** Split a summary into paragraphs by double newlines. */
 function summaryParagraphs(summary: string): string[] {
@@ -56,14 +55,14 @@ function findRelevantTranscriptSegments(transcript: StudySession["transcript"], 
   }
 
   return transcript
-    .filter((segment) => terms.some((term) => segment.text.toLowerCase().includes(term) || segment.speaker.toLowerCase().includes(term)))
+    .filter((segment) => terms.some((term) => segment.text.toLowerCase().includes(term)))
     .slice(0, 3);
 }
 
 function buildDeepSummary(session: StudySession): string {
   const parts: string[] = [];
 
-  parts.push(`📋 **Resumen de "${session.title}"**`);
+  parts.push(`**Resumen de "${session.title}"**`);
   parts.push("");
 
   if (session.summary && session.summary.length > 0) {
@@ -97,7 +96,7 @@ function buildDeepSummary(session: StudySession): string {
 
 function buildExamPrep(session: StudySession): string {
   const parts: string[] = [];
-  parts.push(`🎯 **Plan de preparación para examen — ${session.title}**`);
+  parts.push(`**Plan de preparación para examen — ${session.title}**`);
   parts.push("");
 
   parts.push("**Fase 1 — Comprensión profunda (hoy)**");
@@ -137,7 +136,7 @@ function buildExamPrep(session: StudySession): string {
       parts.push("Tení un buen nivel. Ahora enfocate en los casos borde, las excepciones y los detalles que suelen aparecer en las últimas preguntas de los exámenes.");
     }
   } else {
-    parts.push("📝 Todavía no completaste el quiz. Hacelo para medir tu nivel antes del examen y detectar qué temas necesitás reforzar.");
+    parts.push("Todavía no completaste el quiz. Hacelo para medir tu nivel antes del examen y detectar qué temas necesitás reforzar.");
   }
 
   parts.push("");
@@ -147,7 +146,7 @@ function buildExamPrep(session: StudySession): string {
 
 function buildConfusingParts(session: StudySession): string {
   const parts: string[] = [];
-  parts.push(`💡 **Conceptos que suelen generar confusión — ${session.title}**`);
+  parts.push(`**Conceptos que suelen generar confusión — ${session.title}**`);
   parts.push("");
 
   if (session.keyConcepts.length > 0) {
@@ -181,15 +180,15 @@ function buildConfusingParts(session: StudySession): string {
 
 function buildTaskSuggestions(session: StudySession): string {
   const parts: string[] = [];
-  parts.push(`📌 **Plan de trabajo sugerido — ${session.title}**`);
+  parts.push(`**Plan de trabajo sugerido — ${session.title}**`);
   parts.push("");
 
   if (session.actionItems.length > 0) {
     parts.push("Estas son las tareas actuales de la sesión:");
     parts.push("");
     session.actionItems.forEach((item) => {
-      const status = item.status === "completed" ? "✅" : "⬜";
-      parts.push(`${status} ${item.title} — ${item.dueLabel}`);
+      const status = item.status === "completed" ? "[x]" : "[ ]";
+      parts.push(`- ${status} ${item.title} — ${item.dueLabel}`);
     });
     parts.push("");
   }
@@ -203,7 +202,7 @@ function buildTaskSuggestions(session: StudySession): string {
     parts.push("");
   }
   if (session.keyConcepts.length >= 3) {
-    parts.push(`3. Creá un mapa mental propio en papel conectando ${session.keyConcepts.slice(0, 3).map((c) => `"${c.term}"`).join(", ")}. La organización visual que hacés vos misma es más valiosa que la que te da cualquier resumen.`);
+    parts.push(`3. Creá un mapa mental propio en papel conectando ${session.keyConcepts.slice(0, 3).map((c) => `"${c.term}"`).join(", ")}. La organización visual que hacés por tu cuenta es más valiosa que la que te da cualquier resumen.`);
     parts.push("");
   }
 
@@ -214,7 +213,7 @@ function buildTaskSuggestions(session: StudySession): string {
 function buildSocraticDeepDive(session: StudySession): string {
   const mainTopic = session.keyConcepts[0]?.term || session.title;
   const parts: string[] = [];
-  parts.push(`📖 **Análisis en profundidad — ${mainTopic}**`);
+  parts.push(`**Análisis en profundidad — ${mainTopic}**`);
   parts.push("");
 
   parts.push(`Vamos a pensar juntos sobre ${mainTopic.toLowerCase()}. El objetivo no es memorizar la definición, sino entender por qué este concepto funciona como funciona.`);
@@ -266,12 +265,12 @@ function buildCrossSessionContext(sessions: StudySession[], currentSession: Stud
   if (connections.length === 0) {
     const relatedByCourse = otherSessions.filter((s) => s.course && s.course.toLowerCase() === currentSession.course?.toLowerCase());
     if (relatedByCourse.length > 0) {
-      return `🔗 No encontré conceptos compartidos, pero tenés ${relatedByCourse.length} sesión(es) más de ${currentSession.course}: ${relatedByCourse.slice(0, 3).map((s) => `"${s.title}"`).join(", ")}. Revisalas para encontrar conexiones temáticas.`;
+      return `No encontré conceptos compartidos, pero tenés ${relatedByCourse.length} sesión(es) más de ${currentSession.course}: ${relatedByCourse.slice(0, 3).map((s) => `"${s.title}"`).join(", ")}. Revisalas para encontrar conexiones temáticas.`;
     }
-    return "🔗 Todavía no encontré conexiones directas con tus otras sesiones. A medida que estudies más temas relacionados, las conexiones van a aparecer automáticamente.";
+    return "Todavía no encontré conexiones directas con tus otras sesiones. A medida que estudies más temas relacionados, las conexiones van a aparecer automáticamente.";
   }
 
-  const parts = [`🔗 **Conexiones con otras sesiones:**`, ""];
+  const parts = [`**Conexiones con otras sesiones:**`, ""];
   connections.slice(0, 4).forEach((conn) => {
     parts.push(`• **"${conn.session.title}"** (${conn.session.course || "sin materia"}) comparte: ${conn.sharedTerms.join(", ")}`);
   });
@@ -322,7 +321,7 @@ export function buildBrainReply(session: StudySession, message: string, allSessi
   }
 
   if (normalized.includes("concept") || normalized.includes("tema") || normalized.includes("clave") || normalized.includes("key")) {
-    const parts = [`📚 **Conceptos clave de "${session.title}"**`, ""];
+    const parts = [`**Conceptos clave de "${session.title}"**`, ""];
     if (session.keyConcepts.length === 0) {
       parts.push("Todavía no tengo conceptos clave registrados para esta sesión. Probá pedirme un resumen general primero.");
     } else {
@@ -340,7 +339,7 @@ export function buildBrainReply(session: StudySession, message: string, allSessi
   }
 
   if (normalized.includes("quiz") || normalized.includes("pregunta") || normalized.includes("question") || normalized.includes("practice")) {
-    const parts = [`📝 **Preguntas de práctica — ${session.title}**`, ""];
+    const parts = [`**Preguntas de práctica — ${session.title}**`, ""];
     if (session.quiz.length === 0) {
       parts.push("Todavía no hay preguntas de práctica para esta sesión. Te puedo armar un plan de repaso basado en los conceptos clave.");
     } else {
@@ -382,12 +381,12 @@ export function buildBrainReply(session: StudySession, message: string, allSessi
   const matches = findRelevantTranscriptSegments(session.transcript, message);
 
   if (matches.length > 0) {
-    const parts = [`🔍 **Fragmentos relevantes del transcript**`, ""];
-    parts.push(`Encontré ${matches.length} parte(s) del transcript que podrían responder tu pregunta. Te los muestro tal cual aparecen para que tengas el contexto original:`);
+    const parts = [`**Fragmentos relevantes del transcript**`, ""];
+    parts.push(`Encontré ${matches.length === 1 ? "una parte" : `${matches.length} partes`} de la clase que podrían responder tu pregunta. Te las muestro tal cual aparecen:`);
     parts.push("");
     matches.forEach((seg) => {
-      parts.push(`**[${seg.timestamp}] ${seg.speaker}:**`);
-      parts.push(seg.text);
+      const time = segmentTime(session, seg);
+      parts.push(time ? `[${time}] ${seg.text}` : `> ${seg.text}`);
       parts.push("");
     });
     parts.push("¿Querés que te explique en palabras más simples lo que dice este fragmento?");

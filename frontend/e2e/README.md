@@ -38,8 +38,8 @@ CI corre `--project=setup --project=chromium` con las claves como secrets del re
 - ✅ StudeChat (abrir/cerrar dialog, enviar mensaje, quick prompts)
 - ✅ Mobile sidebar (hamburguesa en viewport 375px)
 - ✅ Search (input aria-label, filtrado textual, empty state)
-- ✅ Integraciones (6 providers, estados reales Conectada/Desconectada, persistencia)
-- ✅ Upcoming (eventos, calendario links Google/Outlook)
+- ✅ Integraciones (6 providers, todos "Próximamente", sin botón de conectar)
+- ✅ Próximos (tareas pendientes por sesión, links de calendario a Integraciones)
 - ✅ Dark mode persistencia entre páginas
 - ✅ Legal pages (Términos/Privacidad en ES+EN, rutas públicas)
 
@@ -52,7 +52,7 @@ CI corre `--project=setup --project=chromium` con las claves como secrets del re
 ### `audio-transcription-flow.spec.ts`
 Flujo de transcripción de audio:
 - ✅ Grabación y procesamiento de audio
-- ✅ Transcripción con Whisper (mock)
+- ✅ Transcripción (mock, multipart)
 
 ### `ai-generation-flow.spec.ts`
 Flujo de generación con IA:

@@ -251,9 +251,8 @@ test.describe('Chat con Stude', () => {
    * appeared" would pass with the network dead. Stubbing makes the assertion
    * about the reply we served.
    *
-   * The backend lives on another origin (`localhost:7071`), so the fetch is
-   * cross-origin: the CORS headers and the preflight branch are what make the
-   * stubbed response reach the app instead of being blocked by the browser.
+   * The CORS headers and preflight branch only matter if the UI is pointed at
+   * an API on another origin; with the same-origin API they are inert.
    *
    * Returns the messages the app sent, so a test can assert what was requested.
    */
@@ -371,16 +370,10 @@ test.describe('Drawer móvil', () => {
 });
 
 test.describe('Páginas estáticas', () => {
-  test('Integraciones lists every provider with real connection states', async ({ page }) => {
+  test('Integraciones lists every planned provider as coming soon, with nothing to connect', async ({ page }) => {
     await openShell(page, '/integrations');
 
     await expect(page.getByRole('heading', { name: 'Integraciones', level: 1 })).toBeVisible();
-    // Fresh context starts with nothing connected, so the development banner shows.
-    await expect(
-      page.getByText(
-        'Las integraciones reales están en desarrollo. Podés conectar las integraciones locales y el resto estará disponible próximamente.',
-      ),
-    ).toBeVisible();
 
     const providers = [
       'Google Calendar',
@@ -394,56 +387,23 @@ test.describe('Páginas estáticas', () => {
       await expect(page.getByRole('heading', { name, level: 2 })).toBeVisible();
     }
 
-    // Every card starts disconnected with an enabled Conectar CTA.
-    await expect(page.getByText('Desconectada', { exact: true })).toHaveCount(providers.length);
-    await expect(page.getByRole('button', { name: 'Conectar', exact: true })).toHaveCount(providers.length);
-
-    // Connecting a builtin integration (Automatizaciones) persists end to end:
-    // the card flips to Conectada, the storage key is written, and the banner
-    // disappears because there is now at least one real connection.
-    const automationsCard = page
-      .locator('.int-card')
-      .filter({ has: page.getByRole('heading', { name: 'Automatizaciones', level: 2 }) });
-
-    await automationsCard.getByRole('button', { name: 'Conectar' }).click();
-    await expect(automationsCard.getByText('Conectada', { exact: true })).toBeVisible();
-    await expect(
-      automationsCard.getByRole('button', { name: 'Desconectar', exact: true }),
-    ).toBeVisible();
-
-    await readStoredJson<string[]>(
-      page,
-      'studere.integrations.v1',
-      (value) => Array.isArray(value) && value.includes('automations'),
-    );
-
-    await expect(
-      page.getByText(
-        'Las integraciones reales están en desarrollo. Podés conectar las integraciones locales y el resto estará disponible próximamente.',
-      ),
-    ).toHaveCount(0);
-    await expect(page.getByText('Desconectada', { exact: true })).toHaveCount(providers.length - 1);
-
-    // Disconnecting reverts to the disconnected state and unpersists the id.
-    await automationsCard.getByRole('button', { name: 'Desconectar' }).click();
-    await expect(automationsCard.getByText('Desconectada', { exact: true })).toBeVisible();
-    await readStoredJson<string[]>(page, 'studere.integrations.v1', (value) =>
-      Array.isArray(value) ? !value.includes('automations') : false,
-    );
+    // No card claims a connection that does not exist.
+    await expect(page.getByText('Próximamente', { exact: true })).toHaveCount(providers.length);
+    await expect(page.getByRole('button', { name: /Conectar/ })).toHaveCount(0);
+    await expect(page.getByText(/^Conectada$/)).toHaveCount(0);
   });
 
-  test('Próximos lists its events and links both calendars to Integraciones', async ({ page }) => {
+  test('Próximos lists pending tasks per session and says calendar sync is not available yet', async ({ page }) => {
     await seedAndGoto(page, SESSIONS, '/upcoming');
 
-    await expect(page.getByRole('heading', { name: 'Próximos eventos' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Repaso de Parcial I' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Próximos', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: SESSIONS[0].title })).toBeVisible();
     await expect(
-      page.getByRole('heading', { name: 'Clase online de Historia Económica' }),
+      page.getByText('Explicar con tus propias palabras qué es la neuroplasticidad').first(),
     ).toBeVisible();
 
-    for (const name of ['Conectar Google Calendar', 'Conectar Microsoft Outlook']) {
-      await expect(page.getByRole('link', { name })).toHaveAttribute('href', '/integrations');
-    }
+    await expect(page.getByText('La sincronización con calendarios todavía no está disponible.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Ver qué viene' })).toHaveAttribute('href', '/integrations');
   });
 
   test('Legal pages render in both languages', async ({ page }) => {

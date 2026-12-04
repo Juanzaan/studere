@@ -1,9 +1,11 @@
 "use client";
 
+import { matchesQuery } from "@/lib/search";
 import { memo, FormEvent, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { SignedIn, UserButton } from "@clerk/nextjs";
-import { Bell, Crown, Moon, Search, Sparkles, Sun } from "lucide-react";
+import { Show, UserButton } from "@clerk/nextjs";
+import { Moon, Search, Sun } from "lucide-react";
+import { UsageChip } from "@/components/usage-chip";
 import { getStoredTheme, setTheme, type Theme } from "@/lib/theme";
 import { getSessions, SESSIONS_UPDATED_EVENT } from "@/lib/storage";
 import { StudySession } from "@/lib/types";
@@ -73,7 +75,7 @@ export const AppTopbar = memo(function AppTopbar() {
       return;
     }
 
-    const match = sessions.find((session) => [session.title, session.course, session.sourceFileName].join(" ").toLowerCase().includes(normalized));
+    const match = sessions.find((session) => matchesQuery([session.title, session.course, session.sourceFileName], normalized));
 
     if (match) {
       router.push(`/sessions/${match.id}`);
@@ -85,7 +87,8 @@ export const AppTopbar = memo(function AppTopbar() {
 
   return (
     <header className="sticky top-0 z-20 border-b border-c-border bg-c-surface">
-      <div className="flex h-[52px] items-center gap-3 px-4 sm:px-5">
+      <div className="flex h-[51px] items-center gap-3 pl-[64px] pr-4 lg:pl-4">
+        {/* pl-[64px] below lg leaves room for the sidebar toggle, which is fixed in this bar */}
         <form onSubmit={handleSubmit} className="flex min-w-0 flex-1 items-center gap-3">
           <label className="relative flex min-w-0 flex-1 items-center">
             <Search className="pointer-events-none absolute left-[9px] h-[13px] w-[13px] text-c-muted" aria-hidden="true" />
@@ -94,48 +97,35 @@ export const AppTopbar = memo(function AppTopbar() {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Buscar..."
-              className="h-[30px] w-full rounded-input border border-c-border bg-c-surface-2 pl-[28px] pr-[40px] text-[12px] text-c-text outline-none placeholder:text-c-muted focus:ring-1 focus:ring-c-blue-border"
+              className="h-[30px] w-full rounded-input border border-c-border bg-c-surface-2 pl-[28px] pr-[40px] text-[12px] text-c-text outline-hidden placeholder:text-c-muted focus-visible:ring-2 focus-visible:ring-c-ring"
             />
-            <span className="pointer-events-none absolute right-[7px] hidden rounded-[4px] border border-c-border bg-c-surface px-[4px] py-[1px] text-[9px] font-medium text-c-muted sm:inline-flex">
+            <span className="pointer-events-none absolute right-[7px] hidden rounded-[4px] border border-c-border bg-c-surface px-[4px] py-px text-[9px] font-medium text-c-muted sm:inline-flex">
               Ctrl K
             </span>
           </label>
         </form>
 
-        <div className="hidden items-center gap-2 lg:flex">
-          <div className="inline-flex items-center gap-[5px] rounded-btn border border-c-blue-border bg-c-blue-soft px-[10px] py-[5px] text-[11px] font-medium text-c-blue">
-            <Sparkles className="h-[12px] w-[12px]" />
-            Stude
-          </div>
-          <button className="inline-flex h-[28px] items-center gap-[5px] rounded-btn border border-c-border px-[10px] text-[11px] font-medium text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-none" aria-label="Iniciar prueba gratuita">
-            <Crown className="h-[12px] w-[12px]" aria-hidden="true" />
-            Iniciar prueba
-          </button>
+        <div className="hidden lg:flex">
+          <UsageChip />
         </div>
 
         <button
           onClick={toggleTheme}
-          className="flex h-10 w-10 items-center justify-center rounded-btn border border-c-border text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-none sm:h-8 sm:w-8"
+          className="flex h-10 w-10 items-center justify-center rounded-btn border border-c-border text-c-muted transition-colors hover:bg-c-surface-2 sm:h-8 sm:w-8"
           aria-label="Cambiar tema"
         >
           {dark === "dark" ? <Sun className="h-[16px] w-[16px] sm:h-[14px] sm:w-[14px]" /> : <Moon className="h-[16px] w-[16px] sm:h-[14px] sm:w-[14px]" />}
         </button>
-        <button
-          className="flex h-10 w-10 items-center justify-center rounded-btn border border-c-border text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-none sm:h-8 sm:w-8"
-          aria-label="Notificaciones"
-        >
-          <Bell className="h-[16px] w-[16px] sm:h-[14px] sm:w-[14px]" />
-        </button>
-        <SignedIn>
+        <Show when="signed-in">
           <UserButton
             appearance={{
               elements: {
                 userButtonAvatarBox: "h-[22px] w-[22px] sm:h-[20px] sm:w-[20px]",
-                userButtonTrigger: "focus-visible:outline-none",
+                userButtonTrigger: "focus-visible:outline-hidden",
               },
             }}
           />
-        </SignedIn>
+        </Show>
       </div>
     </header>
   );

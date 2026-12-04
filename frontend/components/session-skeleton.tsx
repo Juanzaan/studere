@@ -1,7 +1,8 @@
 "use client";
 
-import { memo } from "react";
-import { Check, Sparkles, Loader2 } from "lucide-react";
+import { memo, useEffect, useRef } from "react";
+import { Check, Loader2 } from "lucide-react";
+import { IconAI } from "@/components/brand/icons";
 
 /**
  * Skeleton loading screen for AI generation phases (transcribing / generating).
@@ -71,25 +72,40 @@ export type SessionSkeletonProps = {
   phase: "transcribing" | "generating";
   /** Optional progress message shown below the main status line */
   progressMsg?: string;
+  /** What is being turned into text: a recording, a board photo or typed text. */
+  source?: "audio" | "photo" | "text";
+};
+
+const FIRST_STEP: Record<NonNullable<SessionSkeletonProps["source"]>, { active: string; label: string }> = {
+  audio: { active: "Transcribiendo audio...", label: "Audio → Transcripción" },
+  photo: { active: "Leyendo la foto del pizarrón...", label: "Foto → Texto" },
+  text: { active: "Leyendo tus apuntes...", label: "Apuntes → Texto" },
 };
 
 /* ─── SessionSkeleton ─── */
 export const SessionSkeleton = memo(function SessionSkeleton({
   phase,
   progressMsg,
+  source = "audio",
 }: SessionSkeletonProps) {
+  const first = FIRST_STEP[source];
+  const trackerRef = useRef<HTMLDivElement>(null);
+  // On a phone the form is long: bring the progress into view when it appears.
+  useEffect(() => {
+    trackerRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, []);
   return (
     <div className="flex flex-col gap-4">
       {/* Progress tracker */}
-      <div className="rounded-panel border border-c-border bg-c-surface p-4">
+      <div ref={trackerRef} className="rounded-panel border border-c-border bg-c-surface p-4" role="status">
         <div className="flex items-center gap-2">
           <div className="flex h-7 w-7 items-center justify-center rounded-btn bg-c-blue-soft text-c-blue">
-            <Sparkles className="h-4 w-4" />
+            <IconAI className="h-4 w-4" />
           </div>
           <div>
             <p className="text-[12px] font-semibold text-c-text">
               {phase === "transcribing"
-                ? "Transcribiendo audio..."
+                ? first.active
                 : "Generando con IA..."}
             </p>
             {progressMsg && (
@@ -104,7 +120,7 @@ export const SessionSkeleton = memo(function SessionSkeleton({
         <div className="mt-4 space-y-2">
           <ProgressStep
             done={phase === "generating"}
-            label="Audio → Transcripción"
+            label={first.label}
             isActive={phase === "transcribing"}
           />
           <ProgressStep
@@ -150,10 +166,10 @@ export const SessionSkeleton = memo(function SessionSkeleton({
         <div className="flex-1 space-y-3">
           {/* Tab bar */}
           <div className="flex gap-2">
-            {["Resumen", "Flashcards", "Quiz", "Mapa"].map((tab) => (
+            {[["Resumen", 72], ["Flashcards", 80], ["Quiz", 52], ["Mapa", 58]].map(([tab, w]) => (
               <SkeletonBlock
                 key={tab}
-                width={`${50 + Math.random() * 30}px`}
+                width={`${w}px`}
                 height="30px"
                 className="rounded-btn"
               />

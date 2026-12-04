@@ -4,15 +4,17 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Studere — De la clase al material de estudio</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-icon.png">
 <meta name="description" content="Studere convierte la grabación de tu clase en transcripción, flashcards, mapa mental, quiz y tutor. App de estudio de pago, con trial de 7 días." />
 <meta name="theme-color" content="#1A1714" />
 <meta property="og:title" content="Studere — De la clase al material de estudio" />
 <meta property="og:description" content="Subí audio, video o apuntes. Salí con un kit de estudio listo. Trial de 7 días." />
 <meta property="og:type" content="website" />
 <meta name="twitter:card" content="summary_large_image" />
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500;1,9..144,600&family=Public+Sans:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="preload" href="/fonts/PublicSans-normal-latin-1.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/Fraunces-normal-latin-3.woff2" as="font" type="font/woff2" crossorigin>
+<link href="/fonts/fonts.css" rel="stylesheet">
 <style>
   :root{
     --bg:#1A1714; --bg-2:#241F1A; --card:#2C261F; --card-lift:#352E26;
@@ -73,6 +75,7 @@
     color:var(--ink-soft); text-decoration:none; font-size:14px; white-space:nowrap;
   }
   #nav .navlinks > a:not(.btn):hover{ color:var(--ink); }
+  #nav .navlinks > a.btn-primary{ color:var(--bg); }
   #nav .nav-toggle{
     display:none;
     background:none; border:1px solid var(--border-strong);
@@ -102,7 +105,7 @@
   @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.3;}}
   h1{font-family:'Fraunces', serif; font-weight:500; font-size:clamp(34px,4.2vw,50px); line-height:1.08; margin:0 0 20px; letter-spacing:-.01em;}
   .mark{position:relative; font-style:italic; font-weight:600; white-space:nowrap; color:var(--bg);}
-  .mark::before{content:""; position:absolute; left:-5px; right:-5px; bottom:.05em; height:.5em; background:var(--marker); transform:skew(-8deg) rotate(-1deg); z-index:-1;}
+  .mark::before{content:""; position:absolute; left:-5px; right:-5px; top:.14em; bottom:.02em; background:var(--marker); transform:skew(-8deg) rotate(-1deg); z-index:-1;}
   .sub{font-size:17px; line-height:1.6; color:var(--ink-soft); max-width:440px; margin:0 0 30px;}
   .cta-row{display:flex; gap:14px; flex-wrap:wrap; margin-bottom:24px;}
   .proof{font-family:'Space Mono', monospace; font-size:11.5px; color:var(--ink-soft); letter-spacing:.02em;}
@@ -579,6 +582,16 @@
     stroke-linecap:round;
     stroke-opacity:0.55;
   }
+  /* Logo: same as the app (components/brand/studere-logo.tsx). The highlighter
+     sweeps in once and the voice wave settles into the underline. */
+  .wm-word{ position:relative; display:inline-block; }
+  .wm-hl{ position:absolute; left:-.12em; right:-.14em; bottom:.02em; height:.5em; background:#6b5221; border-radius:.08em; transform:skew(-8deg) rotate(-1.2deg); animation:wm-swipe 450ms cubic-bezier(.23,1,.32,1) 80ms both; }
+  .wm-text{ position:relative; }
+  @keyframes wm-swipe{ from{ clip-path:inset(0 100% 0 0); } to{ clip-path:inset(0 0 0 0); } }
+  #nav .wordmark svg.wm-wave{ width:2.6em; height:.5em; overflow:visible; }
+  .wm-wave path{ stroke:var(--ink-soft); stroke-width:1.8; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+  .wm-still{ display:none; }
+  @media (prefers-reduced-motion: reduce){ .wm-hl{ animation:none; } .wm-anim{ display:none; } .wm-still{ display:inline; } }
   /* Wordmark global — misma fuente en nav y footer */
   .wordmark{
     font-family:'Fraunces', serif;
@@ -935,7 +948,7 @@
 <div class="progress-bar" id="progressBar"></div>
 
 <nav id="nav">
-  <a href="#" class="wordmark">Studere<svg width="66" height="9" viewBox="0 0 70 10" aria-hidden="true"><path d="M2 7 Q 18 1, 35 6 T 68 4" stroke="#F2E6D4" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></a>
+  <a href="#" class="wordmark" id="navLogo" aria-label="Studere"><span class="wm-word"><span class="wm-hl" aria-hidden="true"></span><span class="wm-text">Studere</span></span><svg class="wm-wave" viewBox="0 0 70 12" aria-hidden="true"><path class="wm-anim" d="M2.00 5.60 Q6.12 1.00 10.25 5.60 Q14.38 9.80 18.50 5.60 Q22.62 2.00 26.75 5.60 Q30.88 8.60 35.00 5.60 Q39.12 3.30 43.25 5.60 Q47.38 7.20 51.50 5.60 Q55.62 4.60 59.75 5.60 Q63.88 6.10 68.00 5.60"><animate attributeName="d" values="M2.00 5.60 Q6.12 1.00 10.25 5.60 Q14.38 9.80 18.50 5.60 Q22.62 2.00 26.75 5.60 Q30.88 8.60 35.00 5.60 Q39.12 3.30 43.25 5.60 Q47.38 7.20 51.50 5.60 Q55.62 4.60 59.75 5.60 Q63.88 6.10 68.00 5.60;M2.00 7.20 Q6.12 6.50 10.25 6.30 Q14.38 6.20 18.50 5.60 Q22.62 5.15 26.75 5.20 Q30.88 5.50 35.00 5.30 Q39.12 5.20 43.25 5.60 Q47.38 5.80 51.50 5.50 Q55.62 5.00 59.75 5.00 Q63.88 4.95 68.00 4.40" keyTimes="0;1" calcMode="spline" keySplines="0.23 1 0.32 1" dur="0.9s" begin="0.15s" fill="freeze"/><animate attributeName="d" values="M2.00 7.20 Q6.12 6.50 10.25 6.30 Q14.38 6.20 18.50 5.60 Q22.62 5.15 26.75 5.20 Q30.88 5.50 35.00 5.30 Q39.12 5.20 43.25 5.60 Q47.38 5.80 51.50 5.50 Q55.62 5.00 59.75 5.00 Q63.88 4.95 68.00 4.40;M2.00 7.20 Q6.12 5.15 10.25 6.30 Q14.38 7.39 18.50 5.60 Q22.62 4.12 26.75 5.20 Q30.88 6.37 35.00 5.30 Q39.12 4.49 43.25 5.60 Q47.38 6.35 51.50 5.50 Q55.62 4.61 59.75 5.00 Q63.88 5.18 68.00 4.40;M2.00 7.20 Q6.12 6.50 10.25 6.30 Q14.38 6.20 18.50 5.60 Q22.62 5.15 26.75 5.20 Q30.88 5.50 35.00 5.30 Q39.12 5.20 43.25 5.60 Q47.38 5.80 51.50 5.50 Q55.62 5.00 59.75 5.00 Q63.88 4.95 68.00 4.40" keyTimes="0;0.35;1" calcMode="spline" keySplines="0.23 1 0.32 1;0.23 1 0.32 1" dur="0.7s" begin="navLogo.mouseenter" fill="freeze"/></path><path class="wm-still" d="M2.00 7.20 Q6.12 6.50 10.25 6.30 Q14.38 6.20 18.50 5.60 Q22.62 5.15 26.75 5.20 Q30.88 5.50 35.00 5.30 Q39.12 5.20 43.25 5.60 Q47.38 5.80 51.50 5.50 Q55.62 5.00 59.75 5.00 Q63.88 4.95 68.00 4.40"/></svg></a>
   <div class="navlinks" id="navLinks">
     <a href="#demo">Cómo funciona</a>
     <a href="#planes">Planes</a>
@@ -953,12 +966,12 @@
     <div>
       <div class="eyebrow"><span class="rec-dot"></span>AUDIO → APUNTES → REPASO</div>
       <h1>Grabá la clase.<br>Nosotros hacemos <span class="mark">los apuntes</span>.</h1>
-      <p class="sub">Subí la grabación y en minutos tenés transcripción, resumen, flashcards, mapa mental y quiz — listos para repasar antes del parcial.</p>
+      <p class="sub">Subí la grabación y en minutos tenés transcripción, resumen, flashcards, mapa mental y quiz, listos para repasar antes del parcial.</p>
       <div class="cta-row">
         <a href="/sign-up" class="btn btn-primary">Empezar trial de 7 días →</a>
         <a href="#demo" class="btn btn-ghost">Ver cómo funciona</a>
       </div>
-      <div class="proof">120+ HRS TRANSCRITAS · 5.000+ FLASHCARDS · 99% PRECISIÓN</div>
+      <div class="proof">AUDIO · VIDEO · APUNTES · FOTO DEL PIZARRÓN</div>
     </div>
     <div class="hero-stage" id="heroStage">
       <div class="hs-tilt" id="heroTilt">
@@ -1053,11 +1066,11 @@
   <section id="demo" class="preview">
     <div class="section-head"><div class="section-eyebrow">EN VIVO</div><h2>Una grabación, cinco materiales</h2></div>
     <div class="tabbar" role="tablist">
-      <button class="tab active" data-tab="resumen">Resumen</button>
-      <button class="tab" data-tab="flash">Flashcards</button>
-      <button class="tab" data-tab="mapa">Mapa mental</button>
-      <button class="tab" data-tab="quiz">Quiz</button>
-      <button class="tab" data-tab="chat">Tutor</button>
+      <button class="tab active" role="tab" aria-selected="true" data-tab="resumen">Resumen</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="flash">Flashcards</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="mapa">Mapa mental</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="quiz">Quiz</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="chat">Tutor</button>
     </div>
     <div class="panel-frame" id="panelFrame">
 
@@ -1140,7 +1153,7 @@
         <div class="quiz-opt" data-correct="0"><span class="quiz-dot"><span class="quiz-mark"></span></span><span class="quiz-label">Núcleo</span></div>
         <div class="quiz-opt" data-correct="1"><span class="quiz-dot"><span class="quiz-mark"></span></span><span class="quiz-label">Mitocondria</span></div>
         <div class="quiz-opt" data-correct="0"><span class="quiz-dot"><span class="quiz-mark"></span></span><span class="quiz-label">Ribosoma</span></div>
-        <div class="quiz-hint" id="quizHint">78% DE LA CLASE ACERTÓ ESTA PREGUNTA</div>
+        <div class="quiz-hint" id="quizHint">PREGUNTA DE REPASO · 1 DE 5</div>
       </div>
 
       <div class="panel" data-panel="chat">
@@ -1169,7 +1182,7 @@
       <div class="ichip"><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><rect x="9" y="3" width="8" height="13" rx="4" stroke="#F2E6D4" stroke-width="1.6"/><path d="M5 13a8 8 0 0 0 16 0M13 21v3M9 24h8" stroke="#F2E6D4" stroke-width="1.6" stroke-linecap="round"/></svg><h4>Audio de la clase</h4><p>Grabaciones largas: se transcribe por partes, sin trabarse.</p></div>
       <div class="ichip"><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><rect x="2" y="5" width="22" height="16" rx="3" stroke="#F2E6D4" stroke-width="1.6"/><path d="M11 10l6 3.5-6 3.5v-7z" stroke="#F2E6D4" stroke-width="1.6" stroke-linejoin="round"/></svg><h4>Grabación de pantalla</h4><p>Video de la clase o de tu propia sesión de estudio.</p></div>
       <div class="ichip"><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><path d="M5 2h12l4 4v18H5V2z" stroke="#F2E6D4" stroke-width="1.6" stroke-linejoin="round"/><path d="M17 2v4h4M9 13h8M9 17h8M9 9h4" stroke="#F2E6D4" stroke-width="1.6" stroke-linecap="round"/></svg><h4>Apuntes o transcript</h4><p>Pegá texto o subí un .txt / .md, sin pasos extra.</p></div>
-      <div class="ichip"><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><path d="M3 8h4l2-3h8l2 3h4v14H3V8z" stroke="#F2E6D4" stroke-width="1.6" stroke-linejoin="round"/><circle cx="13" cy="15" r="4" stroke="#F2E6D4" stroke-width="1.6"/></svg><h4>Foto del pizarrón</h4><p>O de un ejercicio resuelto — Studere te lo corrige.</p></div>
+      <div class="ichip"><svg width="26" height="26" viewBox="0 0 26 26" fill="none"><path d="M3 8h4l2-3h8l2 3h4v14H3V8z" stroke="#F2E6D4" stroke-width="1.6" stroke-linejoin="round"/><circle cx="13" cy="15" r="4" stroke="#F2E6D4" stroke-width="1.6"/></svg><h4>Foto del pizarrón</h4><p>O de un ejercicio resuelto: Studere te lo corrige.</p></div>
     </div>
   </section>
 </div>
@@ -1206,7 +1219,7 @@
   </div>
   <div class="margin-notes">
     <div class="mnote"><strong>AL MARGEN</strong>Subís audio, video, texto o una foto del pizarrón. Una sola pasada.</div>
-    <div class="mnote"><strong>AL MARGEN</strong>Todo sale de tu clase — no de un banco genérico de preguntas.</div>
+    <div class="mnote"><strong>AL MARGEN</strong>Todo sale de tu clase, no de un banco genérico de preguntas.</div>
     <div class="mnote"><strong>AL MARGEN</strong>Pensado para finales, no para scrollear tutoriales.</div>
   </div>
 </div>
@@ -1216,7 +1229,7 @@
     <div class="section-head"><div class="section-eyebrow">CÓMO SE ARMA</div><h2>Una clase, cinco materiales de estudio</h2></div>
     <div class="tools-stack" id="toolsStack">
       <div class="tools-spine" id="toolsSpine" aria-hidden="true"></div>
-      <div class="tool-row"><div class="tool-num"><span>01</span></div><div class="tool-card"><div class="washi"></div><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;"><div><span class="ftag">TRANSCRIPCIÓN</span><h3>Texto completo, en minutos</h3><p>Subí audio o video y obtené la transcripción completa — limpia, sin el ruido de la clase.</p></div><div style="font-family:Space Mono,monospace;font-size:20px;color:var(--moss);opacity:.5;line-height:1;">≈</div></div></div></div>
+      <div class="tool-row"><div class="tool-num"><span>01</span></div><div class="tool-card"><div class="washi"></div><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;"><div><span class="ftag">TRANSCRIPCIÓN</span><h3>Texto completo, en minutos</h3><p>Subí audio o video y obtené la transcripción completa, limpia, sin el ruido de la clase.</p></div><div style="font-family:Space Mono,monospace;font-size:20px;color:var(--moss);opacity:.5;line-height:1;">≈</div></div></div></div>
       <div class="tool-row"><div class="tool-num"><span>02</span></div><div class="tool-card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;"><div><span class="ftag">RESUMEN</span><h3>Lo importante, ordenado</h3><p>Un resumen claro de la clase, no un muro de texto para releer la noche del parcial.</p></div><div style="font-family:Space Mono,monospace;font-size:20px;color:var(--marker);opacity:.55;line-height:1;">¶</div></div></div></div>
       <div class="tool-row"><div class="tool-num"><span>03</span></div><div class="tool-card"><div class="washi alt"></div><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;"><div><span class="ftag">FLASHCARDS</span><h3>Se arman solas</h3><p>Con repetición espaciada, para que no se te olviden justo cuando más las necesitás.</p></div><div style="font-family:Space Mono,monospace;font-size:20px;color:var(--ink-soft);opacity:.55;line-height:1;">▦</div></div></div></div>
       <div class="tool-row"><div class="tool-num"><span>04</span></div><div class="tool-card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;"><div><span class="ftag">MAPA MENTAL</span><h3>Los temas, conectados</h3><p>Visualizá cómo se relacionan los conceptos, no una lista suelta de apuntes.</p></div><div style="font-family:Space Mono,monospace;font-size:20px;color:var(--moss);opacity:.5;line-height:1;">◉</div></div></div></div>
@@ -1226,18 +1239,12 @@
 </div>
 
 <section class="stats-strip" id="statsStrip">
-  <div class="stat-p"><span class="n" data-count="120" data-suffix="+">0</span><span class="l">HORAS TRANSCRITAS</span></div>
-  <div class="stat-p"><span class="n" data-count="5000" data-suffix="+" data-format="dot">0</span><span class="l">FLASHCARDS GENERADAS</span></div>
-  <div class="stat-p"><span class="n" data-count="99" data-suffix="%">0</span><span class="l">PRECISIÓN</span></div>
   <div class="stat-p"><span class="n" data-count="5" data-pad="2">0</span><span class="l">HERRAMIENTAS EN UNA</span></div>
+  <div class="stat-p"><span class="n" data-count="4" data-pad="2">0</span><span class="l">FORMAS DE CARGAR LA CLASE</span></div>
+  <div class="stat-p"><span class="n" data-count="1" data-pad="2">0</span><span class="l">PLAN, TODO INCLUIDO</span></div>
+  <div class="stat-p"><span class="n" data-count="0" data-pad="2">0</span><span class="l">RASTREADORES DE TERCEROS</span></div>
 </section>
 
-<div class="wrap">
-  <div class="notes">
-    <div class="note"><p>"Studere me salvó el final. Cargué la grabación y en 5 minutos tenía flashcards y resumen."</p><div class="note-by">— Lucía M., Medicina</div></div>
-    <div class="note"><p>"El mapa mental conectó temas que ni sabía que estaban relacionados. Una masa."</p><div class="note-by">— Tomás G., Ing. en Sistemas</div></div>
-  </div>
-</div>
 
 
 <div class="wrap" id="planes">
@@ -1250,7 +1257,7 @@
       <div class="washi" aria-hidden="true"></div>
       <div class="price-tag">PRO</div>
       <h3 class="price-name">Studere</h3>
-      <div class="price-amt"><span class="price-num">$12</span><span class="price-per">/ mes</span></div>
+      <div class="price-amt"><span class="price-num">USD 12</span><span class="price-per">/ mes</span></div>
       <p class="price-lead">Trial de 7 días. Después, un solo plan con todo lo que necesitás para estudiar de verdad.</p>
       <ul class="price-list">
         <li>Audio, video, apuntes o foto del pizarrón</li>
@@ -1260,7 +1267,7 @@
         <li>Grabaciones y material generoso por clase</li>
       </ul>
       <a href="/sign-up" class="btn btn-primary price-cta">Empezar trial de 7 días →</a>
-      <p class="price-fine">Cancelás cuando quieras. Sin letra chica rara.</p>
+      <p class="price-fine">Precio en dólares estadounidenses. Cancelás cuando quieras.</p>
     </div>
     <div class="price-side">
       <div class="price-note-card">
@@ -1269,7 +1276,7 @@
       </div>
       <div class="price-note-card">
         <strong>Tu material es tuyo</strong>
-        <p>No usamos tus clases para entrenar modelos públicos. Se procesan para armarte el kit y listo.</p>
+        <p>Studere no usa tus clases para entrenar modelos. Se procesan para armarte el kit y listo.</p>
       </div>
     </div>
   </div>
@@ -1291,11 +1298,11 @@
     </div>
     <div class="faq-item">
       <button class="faq-q" type="button" aria-expanded="false"><span class="faq-num">03</span><span class="label">¿Mis clases se usan para entrenar modelos?</span><span class="chev">+</span></button>
-      <div class="faq-a">No. Tu material es tuyo. Lo procesamos para generarte el kit de estudio; no lo usamos para entrenar modelos públicos.</div>
+      <div class="faq-a">No. Tu material es tuyo. Lo procesamos para generarte el kit de estudio y no lo usamos para entrenar modelos. Los detalles están en la <a href="/privacy">política de privacidad</a>.</div>
     </div>
     <div class="faq-item">
       <button class="faq-q" type="button" aria-expanded="false"><span class="faq-num">04</span><span class="label">¿Sirve para cualquier materia?</span><span class="chev">+</span></button>
-      <div class="faq-a">Sí. Medicina, derecho, ingeniería, humanas — el flujo es el mismo: de tu clase a resumen, flashcards, mapa, quiz y tutor.</div>
+      <div class="faq-a">Sí. Medicina, derecho, ingeniería, humanas: el flujo es el mismo: de tu clase a resumen, flashcards, mapa, quiz y tutor.</div>
     </div>
   </div>
 </div>
@@ -1320,7 +1327,7 @@
   <p class="footer-legal"><a href="/sign-up">Trial</a> · <a href="/terms">Términos</a> · <a href="/privacy">Privacidad</a> · <a href="/en/terms">Terms</a> · <a href="/en/privacy">Privacy</a></p>
 </footer>
 
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="/vendor/gsap.min.js"></script>
 <script>
 (function(){
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1619,9 +1626,9 @@
         adn: 'ADN', atp: 'ATP', trans: 'Transporte'
       },
       mapTips: {
-        celula:   { min: '01:20', body: 'Unidad básica de la vida — punto de partida del mapa.' },
+        celula:   { min: '01:20', body: 'Unidad básica de la vida. El punto de partida del mapa.' },
         nucleo:   { min: '08:15', body: 'Guarda el ADN y controla la actividad celular.' },
-        mito:     { min: '12:40', body: 'Produce ATP — la energía de la célula.' },
+        mito:     { min: '12:40', body: 'Produce ATP, la energía de la célula.' },
         membrana: { min: '18:02', body: 'Regula qué entra y qué sale.' },
         adn:      { min: '09:10', body: 'Material genético dentro del núcleo.' },
         atp:      { min: '13:05', body: 'Moneda de energía que genera la mitocondria.' },
@@ -1634,7 +1641,7 @@
         '<span class="f">O sea, como que </span>la <span class="kw">membrana</span> controla qué entra.',
       clean:
         'Hoy vamos a ver la <span class="kw">mitocondria</span>.<br>' +
-        'Es la organela que <span class="kw">produce ATP</span> — energía.<br>' +
+        'Es la organela que <span class="kw">produce ATP</span>, la energía.<br>' +
         'El <span class="kw">núcleo</span> guarda el ADN.<br>' +
         'La <span class="kw">membrana</span> controla qué entra.',
       flashQ: '¿Qué función cumple la mitocondria?',
@@ -1708,7 +1715,7 @@
         mito:     { min: '12:00', body: 'Prolonga el potencial de acción hacia la sinapsis.' },
         membrana: { min: '18:20', body: 'Contacto donde se transmite la señal química.' },
         adn:      { min: '19:00', body: 'Libera neurotransmisores al espacio sináptico.' },
-        atp:      { min: '19:15', body: 'Neurotransmisor — mensajero químico entre neuronas.' },
+        atp:      { min: '19:15', body: 'Neurotransmisor: mensajero químico entre neuronas.' },
         trans:    { min: '20:05', body: 'Recibe el neurotransmisor en la neurona postsináptica.' }
       },
       dirty:
@@ -1818,9 +1825,9 @@ function applyHeroPack(pack){
     if(pack && pack.mapTips) return pack.mapTips;
     if(currentPack && currentPack.mapTips) return currentPack.mapTips;
     return {
-      celula:   { min: '01:20', body: 'Unidad básica de la vida — punto de partida del mapa.' },
+      celula:   { min: '01:20', body: 'Unidad básica de la vida. El punto de partida del mapa.' },
       nucleo:   { min: '08:15', body: 'Guarda el ADN y controla la actividad celular.' },
-      mito:     { min: '12:40', body: 'Produce ATP — la energía de la célula.' },
+      mito:     { min: '12:40', body: 'Produce ATP, la energía de la célula.' },
       membrana: { min: '18:02', body: 'Regula qué entra y qué sale.' },
       adn:      { min: '09:10', body: 'Material genético dentro del núcleo.' },
       atp:      { min: '13:05', body: 'Moneda de energía que genera la mitocondria.' },
@@ -2556,8 +2563,9 @@ var fillers = Array.prototype.slice.call(txStream.querySelectorAll('.f'));
 
   tabs.forEach(function(tab){
     tab.addEventListener('click', function(){
-      tabs.forEach(function(t){ t.classList.remove('active'); });
+      tabs.forEach(function(t){ t.classList.remove('active'); t.setAttribute('aria-selected','false'); });
       tab.classList.add('active');
+      tab.setAttribute('aria-selected','true');
       panels.forEach(function(p){ p.classList.remove('show'); p.style.display = 'none'; });
       var target = document.querySelector('.panel[data-panel="' + tab.dataset.tab + '"]');
       if(!target) return;
@@ -2656,9 +2664,9 @@ var fillers = Array.prototype.slice.call(txStream.querySelectorAll('.f'));
 
   /* ---------- map node tips (minuto de la clase) ---------- */
   var MAP_TIPS = {
-    celula:   { min: '01:20', body: 'Unidad básica de la vida — punto de partida del mapa.' },
+    celula:   { min: '01:20', body: 'Unidad básica de la vida. El punto de partida del mapa.' },
     nucleo:   { min: '08:15', body: 'Guarda el ADN y controla la actividad celular.' },
-    mito:     { min: '12:40', body: 'Produce ATP — la energía de la célula.' },
+    mito:     { min: '12:40', body: 'Produce ATP, la energía de la célula.' },
     membrana: { min: '18:02', body: 'Regula qué entra y qué sale.' },
     adn:      { min: '09:10', body: 'Material genético dentro del núcleo.' },
     atp:      { min: '13:05', body: 'Moneda de energía que genera la mitocondria.' },

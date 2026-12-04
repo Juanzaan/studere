@@ -2,7 +2,7 @@
  * Lazy-loaded dynamic imports for session detail panels and a completion rate helper.
  *
  * All panels use Next.js `dynamic()` with `ssr: false` to avoid
- * SSR issues with client-only libraries (GSAP, ReactFlow, Recharts).
+ * SSR issues with client-only libraries (ReactFlow, Recharts).
  * Each has a contextual loading placeholder via {@link ComponentLoader}.
  */
 
@@ -18,7 +18,7 @@ import { QUIZ_ACCURACY_THRESHOLDS } from "@/lib/constants";
 function ComponentLoader({ message }: { message: string }) {
   return (
     <div className="flex min-h-[200px] items-center justify-center">
-      <div className="flex items-center gap-2 text-slate-400">
+      <div className="flex items-center gap-2 text-c-muted">
         <Loader2 className="h-4 w-4 animate-spin" />
         <span className="text-sm">{message}</span>
       </div>
@@ -26,7 +26,7 @@ function ComponentLoader({ message }: { message: string }) {
   );
 }
 
-/** Lazy-loaded FlashcardViewer (GSAP animation, SSR disabled). */
+/** Lazy-loaded FlashcardViewer (flip animation, SSR disabled). */
 export const FlashcardViewer = dynamic(
   () => import("@/components/flashcard-viewer").then(mod => ({ default: mod.FlashcardViewer })),
   { 
@@ -44,16 +44,16 @@ export const QuizViewer = dynamic(
   }
 );
 
-/** Lazy-loaded MindMapGraph (ECharts force-directed graph, SSR disabled). */
+/** Lazy-loaded MindMapGraph (SVG tree layout, measured on the client, SSR disabled). */
 export const MindMapCanvas = dynamic(
   () => import("@/components/mind-map-graph").then(mod => ({ default: mod.MindMapGraph })),
   { 
     ssr: false,
-    loading: () => <ComponentLoader message="Cargando grafo conceptual..." />
+    loading: () => <ComponentLoader message="Cargando mapa mental..." />
   }
 );
 
-/** Lazy-loaded StudeChatPopup (dialog with GSAP, focus trap, SSR disabled). */
+/** Lazy-loaded StudeChatPopup (dialog, focus trap, SSR disabled). */
 export const StudeChatPopup = dynamic(
   () => import("@/components/stude-chat-popup").then(mod => ({ default: mod.StudeChatPopup })),
   { 

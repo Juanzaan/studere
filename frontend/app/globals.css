@@ -1,54 +1,309 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
 
-/* ── Focus ring override for ECharts charts ──────────────────────────── */
-.echarts-for-react:focus {
-  outline: none;
-}
-.echarts-for-react:focus-visible {
-  outline: 2px solid rgba(124, 58, 237, 0.5);
-  outline-offset: 2px;
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-public-sans), system-ui, sans-serif;
+  --font-serif: var(--font-fraunces), Georgia, serif;
+  --font-mono: var(--font-space-mono), ui-monospace, monospace;
+
+  --color-c-bg: var(--c-bg);
+  --color-c-surface: var(--c-surface);
+  --color-c-surface-2: var(--c-surface-2);
+  --color-c-border: var(--c-border);
+  --color-c-text: var(--c-text);
+  --color-c-muted: var(--c-muted);
+  --color-c-blue: var(--c-blue);
+  --color-c-ring: var(--c-ring);
+  --color-c-on-blue: var(--c-on-blue);
+  --color-c-blue-soft: var(--c-blue-soft);
+  --color-c-blue-border: var(--c-blue-border);
+  --color-c-teal: var(--c-teal);
+  --color-c-teal-soft: var(--c-teal-soft);
+  --color-c-teal-border: var(--c-teal-border);
+  --color-c-violet: var(--c-violet);
+  --color-c-violet-soft: var(--c-violet-soft);
+  --color-c-violet-border: var(--c-violet-border);
+  --color-c-amber: var(--c-amber);
+  --color-c-amber-soft: var(--c-amber-soft);
+  --color-c-red: var(--c-red);
+  --color-c-red-soft: var(--c-red-soft);
+  --color-c-red-border: var(--c-red-border);
+  --color-c-amber-border: var(--c-amber-border);
+  --color-c-green: var(--c-green);
+  --color-c-green-soft: var(--c-green-soft);
+  --color-c-green-border: var(--c-green-border);
+  --color-slate-350: #b0b8c4;
+
+  --shadow-card: 0 20px 60px rgba(40, 30, 20, 0.08);
+  --shadow-card-hover: 0 24px 72px rgba(40, 30, 20, 0.12);
+  --shadow-card-lift:
+    0 28px 80px rgba(40, 30, 20, 0.1), 0 0 0 1px rgba(40, 30, 20, 0.06);
+  --shadow-glow:
+    0 0 0 1px rgba(232, 184, 74, 0.25), 0 8px 32px rgba(40, 30, 20, 0.08);
+  --shadow-btn-focus: 0 0 0 3px rgba(232, 184, 74, 0.3);
+
+  --radius-btn: 6px;
+  --radius-input: 8px;
+  --radius-card: 10px;
+  --radius-panel: 12px;
+  --radius-pill: 20px;
+  --radius-xl2: 1.25rem;
+  --radius-4xl: 1.75rem;
+
+  --ease-studere: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+
+  --animate-fade-in: fade-in 0.3s ease-out;
+  --animate-fade-in-scale: fade-in-scale 0.25s ease-out;
+  --animate-slide-in-left: slide-in-left 0.3s ease-out;
+  --animate-slide-in-right: slide-in-right 0.3s ease-out;
+  --animate-slide-up: slide-up 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-slide-down: slide-down 0.2s ease-out;
+  --animate-scale-in: scale-in 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-bounce-in: bounce-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  --animate-skeleton-shimmer: skeleton-shimmer 1.5s linear infinite;
+  --animate-panel-enter: panel-enter 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-panel-exit: panel-exit 0.2s ease-out;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes fade-in-scale {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @keyframes slide-in-left {
+    from {
+      opacity: 0;
+      transform: translateX(-12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+  @keyframes slide-in-right {
+    from {
+      opacity: 0;
+      transform: translateX(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+  @keyframes slide-up {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes slide-down {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes scale-in {
+    from {
+      opacity: 0;
+      transform: scale(0.92);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @keyframes bounce-in {
+    0% {
+      opacity: 0;
+      transform: scale(0.3);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.05);
+    }
+    70% {
+      transform: scale(0.95);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  @keyframes skeleton-shimmer {
+    0% {
+      background-position: -200% 0;
+    }
+    100% {
+      background-position: 200% 0;
+    }
+  }
+  @keyframes panel-enter {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes panel-exit {
+    from {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
 }
 
-/* ── Base tokens (app-wide, outside landing) ── */
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--c-border, currentcolor);
+  }
+}
+
+/* ── Base tokens (app-wide, outside landing) ──
+   Same identity as the landing (public/landing-prototype.html): warm paper
+   and ink, a highlighter-yellow accent, moss for success. The token names
+   are historical (`blue` is the primary accent), kept so components need
+   no rename. */
 :root {
-  --c-bg: #f8fafc;
-  --c-surface: #ffffff;
-  --c-surface-2: #f1f5f9;
-  --c-text: #0f172a;
-  --c-muted: #64748b;
-  --c-border: #e2e8f0;
-  --c-ring: #3b5fc0;
+  --c-bg: #f4efe6;
+  --c-surface: #fbf8f2;
+  --c-surface-2: #efe8dc;
+  --c-text: #1f1a15;
+  --c-muted: #6e6357;
+  --c-border: #e1d7c7;
+  --c-ring: #9a6b10; /* 3.8:1 or better on every light surface (focus needs 3:1) */
 
-  --c-blue: #3b5fc0;
-  --c-blue-soft: #eef2ff;
-  --c-blue-border: #c7d2fe;
-  --c-teal: #0c857a;
-  --c-teal-soft: #eefcf9;
-  --c-teal-border: #a7f3d0;
-  --c-violet: #7c3aed;
-  --c-violet-soft: #f3f0ff;
-  --c-violet-border: #ddd6fe;
-  --c-amber: #b36205;
-  --c-amber-soft: #fffbeb;
-  --c-amber-border: #fde68a;
-  --c-red: #dc2626;
-  --c-red-soft: #fef2f2;
-  --c-red-border: #fecaca;
-  --c-green: #16a34a;
-  --c-green-soft: #f0fdf4;
-  --c-green-border: #bbf7d0;
+  --c-blue: #2c261f;
+  --c-on-blue: #fbf8f2;
+  --c-blue-soft: #f6e9c4;
+  --c-blue-border: #e6cf8f;
+  --c-teal: #3f6b4a;
+  --c-teal-soft: #e8f0e6;
+  --c-teal-border: #bcd3bd;
+  --c-violet: #6f4a78;
+  --c-violet-soft: #efe6ef;
+  --c-violet-border: #d6c3d8;
+  --c-amber: #8a590b;
+  --c-amber-soft: #fbf0d6;
+  --c-amber-border: #ecd08f;
+  --c-red: #b23a3a;
+  --c-red-soft: #f9e6e3;
+  --c-red-border: #ecc0ba;
+  --c-green: #3f6b4a;
+  --c-green-soft: #e8f0e6;
+  --c-green-border: #bcd3bd;
+  /* Brand: the highlighter behind the wordmark and the mark's tile. */
+  --c-marker: #efc75f;
+  --c-brand-tile: #1f1a15;
+  --c-brand-stroke: #e8b84a;
+  --c-brand-on-tile: #f4efe6;
+  /* The highlighter stroke inside Studere's own icons (components/brand/icons.tsx). */
+  --c-icon-accent: #f3d57e;
 }
 
 .dark {
-  --c-bg: #0b0e14;
-  --c-surface: #131a26;
-  --c-surface-2: #1b2536;
-  --c-text: #f1f5f9;
-  --c-muted: #8896a6;
-  --c-border: #263044;
-  --c-ring: #5b7dd4;
+  --c-bg: #1a1714;
+  --c-surface: #221d18;
+  --c-surface-2: #2c261f;
+  --c-text: #f2e6d4;
+  --c-muted: #a89b8c;
+  --c-border: #3a3229;
+  --c-ring: #e8b84a;
+
+  --c-blue: #e8b84a;
+  --c-on-blue: #1a1714;
+  --c-blue-soft: #3a3020;
+  --c-blue-border: #5c4a26;
+  --c-teal: #8fbf91;
+  --c-teal-soft: #232d22;
+  --c-teal-border: #3d5240;
+  --c-violet: #c49ac6;
+  --c-violet-soft: #2e2430;
+  --c-violet-border: #4e3c52;
+  --c-amber: #d98b3d;
+  --c-amber-soft: #36261a;
+  --c-amber-border: #5e3f24;
+  --c-red: #e08585;
+  --c-red-soft: #3a2220;
+  --c-red-border: #5e3330;
+  --c-green: #8fbf91;
+  --c-green-soft: #232d22;
+  --c-green-border: #3d5240;
+  --c-marker: #6b5221;
+  --c-brand-tile: #2c261f;
+  --c-brand-stroke: #c9973a;
+  --c-brand-on-tile: #f2e6d4;
+  --c-icon-accent: #7a5d26;
+}
+
+/* ── Wordmark highlighter ──
+   A marker stroke under the lower part of the word, slightly skewed like a
+   real highlighter. It sweeps in once (clip-path, 450ms strong ease-out);
+   with reduced motion it is simply there. */
+.studere-highlight {
+  position: absolute;
+  left: -0.12em;
+  right: -0.14em;
+  bottom: 0.02em;
+  height: 0.5em;
+  background: var(--c-marker);
+  border-radius: 0.08em;
+  transform: skew(-8deg) rotate(-1.2deg);
+}
+.studere-highlight-in {
+  animation: studere-swipe 450ms cubic-bezier(0.23, 1, 0.32, 1) 80ms both;
+}
+@keyframes studere-swipe {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.studere-wave-still { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .studere-highlight-in { animation: none; }
+  .studere-wave { display: none; }
+  .studere-wave-still { display: inline; }
 }
 
 /* ── Paper theme (landing page only) ── */
@@ -81,20 +336,25 @@ html {
   scroll-behavior: smooth;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
-  scrollbar-color: rgba(193, 119, 133, 0.5) rgba(0, 0, 0, 0);
+}
+/* The app shell scrolls inside <main>, never the page: no reserved gutter,
+   or the top bar and its border stop 10px short of the window edge. */
+html:has(#main-content) {
+  scrollbar-gutter: auto;
+  scrollbar-color: rgba(110, 99, 87, 0.45) rgba(0, 0, 0, 0);
 }
 
 /* ── WebKit scrollbar ── */
 html::-webkit-scrollbar { width: 10px; height: 10px; }
 html::-webkit-scrollbar-track { background: transparent; }
 html::-webkit-scrollbar-thumb {
-  background: rgba(193, 119, 133, 0.28);
+  background: rgba(110, 99, 87, 0.3);
   border-radius: 999px;
   border: 3px solid rgba(0, 0, 0, 0);
   background-clip: padding-box;
 }
 html::-webkit-scrollbar-thumb:hover {
-  background: rgba(193, 119, 133, 0.5);
+  background: rgba(110, 99, 87, 0.5);
   border: 3px solid rgba(0, 0, 0, 0);
   background-clip: padding-box;
 }
@@ -116,20 +376,35 @@ html::-webkit-scrollbar-thumb:hover {
 .paper-theme #scrollProgress { background: #2C1810; }
 
 /* ── Selection ── */
-::selection { background-color: var(--c-blue-soft); color: var(--c-blue); }
+::selection { background-color: #e8b84a; color: #1a1714; }
 
 /* ── Focus ring ── */
 *:focus-visible { outline: 2px solid var(--c-ring); outline-offset: 2px; }
 
 /* ── Animations ── */
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
-.animate-fade-in { animation: fade-in 0.3s ease-out; }
+.animate-fade-in { animation: fade-in 200ms cubic-bezier(0.23, 1, 0.32, 1); }
 
 @keyframes fade-in-up {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
-.animate-fade-in-up { animation: fade-in-up 0.35s ease-out; }
+.animate-fade-in-up { animation: fade-in-up 250ms cubic-bezier(0.23, 1, 0.32, 1); }
+
+/* Chat popup opens from the Stude button in the bottom-right corner. */
+@keyframes popup-in { from { opacity: 0; transform: scale(0.96); } }
+.animate-popup-in { animation: popup-in 200ms cubic-bezier(0.23, 1, 0.32, 1); transform-origin: bottom right; }
+
+/* Press feedback on every button. Uses the independent `scale` property so it
+   never fights Motion or Tailwind transforms; large surfaces opt out with
+   data-no-press. Declared after the utilities so it extends their transitions. */
+button:not(:disabled):not([data-no-press]):active,
+[role="button"]:not([aria-disabled="true"]):not([data-no-press]):active { scale: 0.97; }
+button[class], [role="button"][class] {
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, scale;
+  transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  transition-duration: 150ms;
+}
 
 /* ── Ring Section Styles ── */
 .ring-section {
@@ -189,10 +464,11 @@ html::-webkit-scrollbar-thumb:hover {
 
 /* ── Reduced motion ── */
 @media (prefers-reduced-motion: reduce) {
+  /* Gentler, not zero: movement goes, short colour and opacity fades stay. */
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  *:not(.motion-keep), *::before, *::after { transition-property: color, background-color, border-color, opacity, box-shadow !important; transition-duration: 150ms !important; }
 }

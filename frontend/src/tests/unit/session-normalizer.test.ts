@@ -67,7 +67,7 @@ describe('normalizeSession — transcript normalization', () => {
     expect(normalized.transcript[1].id).toBe('seg-2');
   });
 
-  it('should assign alternating speakers when speaker is missing', () => {
+  it('does not invent speakers when they are missing', () => {
     const session = makeMinimalSession({
       transcript: [
         { id: 's1', text: 'First' } as any,
@@ -76,12 +76,10 @@ describe('normalizeSession — transcript normalization', () => {
       ],
     });
     const normalized = normalizeSession(session);
-    expect(normalized.transcript[0].speaker).toBe('Profesor'); // even index
-    expect(normalized.transcript[1].speaker).toBe('Clase');    // odd index
-    expect(normalized.transcript[2].speaker).toBe('Profesor'); // even index
+    expect(normalized.transcript.map((s) => s.speaker)).toEqual(['', '', '']);
   });
 
-  it('should generate timestamp when missing', () => {
+  it('does not invent timestamps when they are missing', () => {
     const session = makeMinimalSession({
       transcript: [
         { id: 's1', text: 'First' } as any,
@@ -89,8 +87,14 @@ describe('normalizeSession — transcript normalization', () => {
       ],
     });
     const normalized = normalizeSession(session);
-    expect(normalized.transcript[0].timestamp).toBe('00:00');
-    expect(normalized.transcript[1].timestamp).toBe('01:00');
+    expect(normalized.transcript[0].timestamp).toBe('');
+    expect(normalized.transcript[1].timestamp).toBe('');
+    expect(normalized.transcriptTimed).toBe(false);
+  });
+
+  it('keeps transcriptTimed only when it is true', () => {
+    expect(normalizeSession(makeMinimalSession({ transcriptTimed: true } as any)).transcriptTimed).toBe(true);
+    expect(normalizeSession(makeMinimalSession({ transcriptTimed: 'yes' } as any)).transcriptTimed).toBe(false);
   });
 
   it('should set empty text to empty string', () => {
@@ -121,322 +125,149 @@ describe('normalizeSession — transcript normalization', () => {
 // filterConcepts
 // ---------------------------------------------------------------------------
 
-describe('normalizeSession — concept filtering', () => {
-  it('should keep concepts with single-word terms', () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const session = makeMinimalSession({
+describe('normalizeSession — concepts', () => {
+  it('keeps short descriptions and single-word terms as saved', () => {
+    const normalized = normalizeSession(makeMinimalSession({
       keyConcepts: [
-        { term: 'Single', description: 'This is a description that has many words in it so it will pass the length check easily and be valid.' },
+        { term: 'Pago', description: 'Cumplimiento de la obligación.' },
+        { term: 'Mora', description: 'Retardo imputable,' },
       ],
-    });
-    const normalized = normalizeSession(session);
-    expect(normalized.keyConcepts).toHaveLength(1);
-    expect(normalized.keyConcepts[0].term).toBe('Single');
-    warnSpy.mockRestore();
+    }));
+    expect(normalized.keyConcepts.map((c) => c.term)).toEqual(['Pago', 'Mora']);
   });
 
-  it('should reject concepts with empty terms', () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const session = makeMinimalSession({
+  it('drops concepts with no term or no description', () => {
+    const normalized = normalizeSession(makeMinimalSession({
       keyConcepts: [
-        { term: '   ', description: 'This is a description that has many words in it so it will pass the length check easily and be valid.' },
+        { term: '   ', description: 'Algo.' },
+        { term: 'Sin descripción', description: '' },
       ],
-    });
-    const normalized = normalizeSession(session);
+    }));
     expect(normalized.keyConcepts).toHaveLength(0);
-    expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining('empty term'),
-    );
-    warnSpy.mockRestore();
   });
 
-  it('should reject concepts with descriptions shorter than 15 words', () => {
+  it('drops the same term twice, ignoring case and accents', () => {
+    const normalized = normalizeSession(makeMinimalSession({
+      keyConcepts: [
+        { term: 'Árbol AVL', description: 'Uno.' },
+        { term: 'arbol avl', description: 'Dos.' },
+        { term: 'Rotación', description: 'Tres.' },
+      ],
+    }));
+    expect(normalized.keyConcepts.map((c) => c.term)).toEqual(['Árbol AVL', 'Rotación']);
+  });
+
+  it('does not log per item', () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const session = makeMinimalSession({
-      keyConcepts: [
-        { term: 'Short Desc', description: 'Too short.' },
-      ],
-    });
-    const normalized = normalizeSession(session);
-    expect(normalized.keyConcepts).toHaveLength(0);
-    expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining('description too short'),
-    );
+    normalizeSession(makeMinimalSession({ summary: 'Short.', keyConcepts: [{ term: '', description: '' }] }));
+    expect(warnSpy).not.toHaveBeenCalled();
     warnSpy.mockRestore();
-  });
-
-  it('should reject concepts with sentence fragment descriptions', () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const session = makeMinimalSession({
-      keyConcepts: [
-        {
-          term: 'Fragment Concept',
-          description: 'A description ending with a comma which makes it a fragment in the normalizer detection logic,',
-        },
-      ],
-    });
-    const normalized = normalizeSession(session);
-    // The description ends with "," — isSentenceFragment returns true
-    // But the description also has >= 15 words, so it passes the length check
-    expect(normalized.keyConcepts).toHaveLength(0);
-    expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining('appears to be a fragment'),
-    );
-    warnSpy.mockRestore();
-  });
-
-  it('should reject duplicate concepts (case-insensitive)', () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const session = makeMinimalSession({
-      keyConcepts: [
-        { term: 'Duplicate Concept', description: 'This is a detailed description that has more than fifteen words in it and is valid for the test case.' },
-        { term: 'duplicate concept', description: 'This is another detailed description that also has more than fifteen words for validation in the normalizer.' },
-        { term: 'Unique Concept', description: 'This is a third detailed description that passes all the filter checks normally in the test code.' },
-      ],
-    });
-    const normalized = normalizeSession(session);
-    // Should have 2 concepts (first dup and unique), not 3
-    expect(normalized.keyConcepts).toHaveLength(2);
-    expect(normalized.keyConcepts[0].term).toBe('Duplicate Concept');
-    expect(normalized.keyConcepts[1].term).toBe('Unique Concept');
-    expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining('duplicate term'),
-    );
-    warnSpy.mockRestore();
-  });
-
-  it('should keep valid concepts', () => {
-    const session = makeMinimalSession({
-      keyConcepts: [
-        { term: 'Good Concept A', description: 'This is a valid description that has more than fifteen words so it will pass all the filters in the normalizer code correctly.' },
-        { term: 'Good Concept B', description: 'Another complete description that also has enough words to pass every validation check inside the code.' },
-      ],
-    });
-    const normalized = normalizeSession(session);
-    expect(normalized.keyConcepts).toHaveLength(2);
   });
 });
 
-// ---------------------------------------------------------------------------
-// dedupeFlashcards
-// ---------------------------------------------------------------------------
-
-describe('normalizeSession — flashcard deduplication', () => {
-  it('should remove duplicate flashcards with >70% word overlap', () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const session = makeMinimalSession({
+describe('normalizeSession — flashcards', () => {
+  it('keeps similar questions with different answers', () => {
+    const normalized = normalizeSession(makeMinimalSession({
       flashcards: [
-        { question: 'What is the main concept discussed in this session?', answer: 'First answer' },
-        { question: 'What is the main concept in this session?', answer: 'Duplicate' },
+        { question: '¿Cuál es la complejidad de insertar en un árbol AVL?', answer: 'O(log n), con rotaciones.' },
+        { question: '¿Cuál es la complejidad de eliminar en un árbol AVL?', answer: 'O(log n), puede rotar en cada nivel.' },
       ],
-    });
-    const normalized = normalizeSession(session);
-    expect(normalized.flashcards).toHaveLength(1);
-    expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining('duplicate front'),
-    );
-    warnSpy.mockRestore();
-  });
-
-  it('should keep non-duplicate flashcards', () => {
-    const session = makeMinimalSession({
-      flashcards: [
-        { question: 'What is the definition of concept A?', answer: 'Answer A' },
-        { question: 'How does concept B relate to the overall theory?', answer: 'Answer B' },
-      ],
-    });
-    const normalized = normalizeSession(session);
+    }));
     expect(normalized.flashcards).toHaveLength(2);
   });
 
+  it('drops an exact repeat of a card', () => {
+    const normalized = normalizeSession(makeMinimalSession({
+      flashcards: [
+        { question: '¿Qué es un AVL?', answer: 'Un árbol balanceado.' },
+        { question: '¿Qué es un AVL? ', answer: 'Un árbol balanceado' },
+      ],
+    }));
+    expect(normalized.flashcards).toHaveLength(1);
+  });
+
+  it('keeps every card of a large deck', () => {
+    const flashcards = Array.from({ length: 120 }, (_, i) => ({ question: `Pregunta ${i}`, answer: `Respuesta ${i}` }));
+    expect(normalizeSession(makeMinimalSession({ flashcards })).flashcards).toHaveLength(120);
+  });
+
   it('should preserve valid confidence values', () => {
-    const session = makeMinimalSession({
+    const normalized = normalizeSession(makeMinimalSession({
       flashcards: [
         { question: 'Test question?', answer: 'Test answer', confidence: 'easy' },
         { question: 'Second question?', answer: 'Second answer', confidence: 'hard' },
       ],
-    });
-    const normalized = normalizeSession(session);
+    }));
     expect(normalized.flashcards[0].confidence).toBe('easy');
     expect(normalized.flashcards[1].confidence).toBe('hard');
   });
 
   it('should set invalid confidence to undefined', () => {
-    const session = makeMinimalSession({
-      flashcards: [
-        { question: 'Test question?', answer: 'Test answer', confidence: 'unknown' as any },
-      ],
-    });
-    const normalized = normalizeSession(session);
+    const normalized = normalizeSession(makeMinimalSession({
+      flashcards: [{ question: 'Test question?', answer: 'Test answer', confidence: 'unknown' as any }],
+    }));
     expect(normalized.flashcards[0].confidence).toBeUndefined();
   });
 
-  it('should handle flashcards with empty questions', () => {
-    const session = makeMinimalSession({
-      flashcards: [
-        { question: '', answer: 'Some answer' },
-      ],
-    });
-    const normalized = normalizeSession(session);
-    // Empty question is still valid — will be kept
-    expect(normalized.flashcards).toHaveLength(1);
-  });
-
   it('should handle empty flashcard array', () => {
-    const session = makeMinimalSession({ flashcards: [] });
-    const normalized = normalizeSession(session);
-    expect(normalized.flashcards).toEqual([]);
+    expect(normalizeSession(makeMinimalSession({ flashcards: [] })).flashcards).toEqual([]);
   });
 });
 
-// ---------------------------------------------------------------------------
-// validateQuiz
-// ---------------------------------------------------------------------------
-
-describe('normalizeSession — quiz validation', () => {
-  it('should reject quiz questions with fewer than 3 options', () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const session = makeMinimalSession({
-      quiz: [
-        {
-          question: 'Test question?',
-          options: ['Only A', 'Only B'],
-          correct: 0,
-          explanation: 'This is a detailed explanation that contains well over twenty words so that it passes the quiz validation without any issues.',
-        },
-      ],
-    });
-    const normalized = normalizeSession(session);
-    expect(normalized.quiz).toHaveLength(0);
-    expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining('fewer than 3 options'),
-    );
-    warnSpy.mockRestore();
+describe('normalizeSession — quiz', () => {
+  it('keeps true/false questions and short explanations', () => {
+    const normalized = normalizeSession(makeMinimalSession({
+      quiz: [{ question: 'Una TL de R3 en R2 puede ser inyectiva.', options: ['Verdadero', 'Falso'], correct: 1, explanation: 'Correcto.' }],
+    }));
+    expect(normalized.quiz).toHaveLength(1);
   });
 
-  it('should reject quiz with correct index out of bounds', () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const session = makeMinimalSession({
-      quiz: [
-        {
-          question: 'Test question?',
-          options: ['A', 'B', 'C'],
-          correct: 5, // Out of bounds (0-2)
-          explanation: 'This is a detailed explanation that contains well over twenty words so that it passes the quiz validation without any issues.',
-        },
-      ],
-    });
-    const normalized = normalizeSession(session);
+  it('drops a question with fewer than two options', () => {
+    const normalized = normalizeSession(makeMinimalSession({
+      quiz: [{ question: '¿Algo?', options: ['Solo una'], correct: 0, explanation: '' }],
+    }));
     expect(normalized.quiz).toHaveLength(0);
-    expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining('index out of bounds'),
-    );
-    warnSpy.mockRestore();
   });
 
-  it('should reject quiz with negative correct index', () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const session = makeMinimalSession({
+  it('drops a question whose answer points nowhere', () => {
+    const normalized = normalizeSession(makeMinimalSession({
       quiz: [
-        {
-          question: 'Test question?',
-          options: ['A', 'B', 'C'],
-          correct: -1, // Negative — out of bounds
-          explanation: 'This is a detailed explanation that contains well over twenty words so that it passes the quiz validation without any issues.',
-        },
+        { question: 'A?', options: ['A', 'B', 'C'], correct: 5, explanation: '' },
+        { question: 'B?', options: ['A', 'B', 'C'], correct: -1, explanation: '' },
       ],
-    });
-    const normalized = normalizeSession(session);
+    }));
     expect(normalized.quiz).toHaveLength(0);
-    warnSpy.mockRestore();
-  });
-
-  it('should reject quiz with explanation shorter than 20 words', () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const session = makeMinimalSession({
-      quiz: [
-        {
-          question: 'Test question?',
-          options: ['A', 'B', 'C', 'D'],
-          correct: 0,
-          explanation: 'Too short.',
-        },
-      ],
-    });
-    const normalized = normalizeSession(session);
-    expect(normalized.quiz).toHaveLength(0);
-    expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining('explanation too short'),
-    );
-    warnSpy.mockRestore();
   });
 
   it('should keep valid quiz questions', () => {
-    const session = makeMinimalSession();
-    const normalized = normalizeSession(session);
+    const normalized = normalizeSession(makeMinimalSession());
     expect(normalized.quiz).toHaveLength(1);
     expect(normalized.quiz[0].question).toBe('What is the main topic?');
   });
 
   it('should handle empty quiz array', () => {
-    const session = makeMinimalSession({ quiz: [] });
-    const normalized = normalizeSession(session);
-    expect(normalized.quiz).toEqual([]);
+    expect(normalizeSession(makeMinimalSession({ quiz: [] })).quiz).toEqual([]);
   });
 });
 
-// ---------------------------------------------------------------------------
-// validateTasks
-// ---------------------------------------------------------------------------
-
-describe('normalizeSession — task validation', () => {
-  it('should reject action items with empty title', () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const session = makeMinimalSession({
+describe('normalizeSession — tasks', () => {
+  it('keeps short tasks and drops empty ones', () => {
+    const normalized = normalizeSession(makeMinimalSession({
       actionItems: [
-        { id: 'empty', title: '', owner: 'Tú', status: 'pending', dueLabel: 'Hoy' },
+        { id: 'a', title: 'Entregar TP2', owner: 'Vos', status: 'pending', dueLabel: 'Hoy' },
+        { id: 'b', title: '  ', owner: 'Vos', status: 'pending', dueLabel: 'Hoy' },
       ],
-    });
-    const normalized = normalizeSession(session);
-    expect(normalized.actionItems).toHaveLength(0);
-    expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining('empty title'),
-    );
-    warnSpy.mockRestore();
-  });
-
-  it('should reject action items with title shorter than 5 words', () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const session = makeMinimalSession({
-      actionItems: [
-        { id: 'short', title: 'Short title', owner: 'Tú', status: 'pending', dueLabel: 'Hoy' },
-      ],
-    });
-    const normalized = normalizeSession(session);
-    expect(normalized.actionItems).toHaveLength(0);
-    expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining('title too short'),
-    );
-    warnSpy.mockRestore();
-  });
-
-  it('should keep valid action items', () => {
-    const session = makeMinimalSession();
-    const normalized = normalizeSession(session);
-    expect(normalized.actionItems.length).toBeGreaterThanOrEqual(1);
-    expect(normalized.actionItems[0].title).toContain('Review');
+    }));
+    expect(normalized.actionItems.map((t) => t.title)).toEqual(['Entregar TP2']);
   });
 
   it('should create default action items when none provided', () => {
-    const session = makeMinimalSession({ actionItems: undefined as any });
-    const normalized = normalizeSession(session);
+    const normalized = normalizeSession(makeMinimalSession({ actionItems: undefined as any }));
     expect(normalized.actionItems.length).toBeGreaterThanOrEqual(1);
   });
 
   it('should preserve an intentionally emptied actionItems array', () => {
-    const session = makeMinimalSession({ actionItems: [] });
-    const normalized = normalizeSession(session);
-    expect(normalized.actionItems).toEqual([]);
+    expect(normalizeSession(makeMinimalSession({ actionItems: [] })).actionItems).toEqual([]);
   });
 });
 
@@ -471,16 +302,6 @@ describe('normalizeSession — summary normalization', () => {
     const session = makeMinimalSession({ summary: null as any });
     const normalized = normalizeSession(session);
     expect(normalized.summary).toBe('');
-  });
-
-  it('should emit summary quality warning for short summaries', () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const session = makeMinimalSession({ summary: 'Short.' });
-    normalizeSession(session);
-    expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining('Summary quality warning'),
-    );
-    warnSpy.mockRestore();
   });
 });
 

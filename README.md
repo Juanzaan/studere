@@ -22,12 +22,15 @@ are Clerk-backed, so every library is private to whoever recorded it.
 
 ## Why it is built this way
 
-**A long recording cannot be handed to Whisper as-is.** The transcription endpoint caps
-at 25 MB, which a phone recording of a single class blows past. So there are two paths,
-picked by size rather than by user choice: files under the cap go straight through, and
-anything larger is uploaded in 10 MB chunks to Blob Storage, reassembled server-side,
-split with FFmpeg, and transcribed in parallel batches of five. The cost is a second
-pipeline to maintain. The alternative was refusing the recordings people actually make.
+**A long recording cannot be sent in one request.** Serverless functions cap request
+bodies at about 4.5 MB, which a phone recording of a single class blows past. So the
+browser does the heavy part: it decodes the file with the Web Audio API, resamples it
+to mono and re-encodes it in parts: ~5 min of 24 kbps Opus (about 0.9 MB) with WebCodecs
+where the browser has it, ~100 s of 16 kHz WAV (about 3 MB) where it does not. The parts
+are transcribed one after another and stitched together, and a part that fails on the
+network is retried on its own. The server never holds the whole recording, and there is
+no blob storage or FFmpeg to run. The cost is that decoding happens in the visitor's
+memory, which is why the demo caps recordings at 30 minutes.
 
 **Generated material is worth nothing if it is thin.** Every study pack is scored after
 generation — summary depth, concept count, explanation length — and sections that come
@@ -36,56 +39,51 @@ explanations are one line each is technically a quiz and practically useless, an
 model produces those often enough that trusting the first response is not an option.
 
 **Sessions live in the browser first.** Study data is persisted client-side and the
-backend stays stateless, which keeps the Functions app cheap and makes the app usable
-while the API is down. The tradeoff is real and known: a library does not follow you to
+API stays stateless, which keeps hosting free and makes the app usable while the AI
+provider is down. The tradeoff is real and known: a library does not follow you to
 another device yet.
+
+**A public demo that calls a paid model needs a ceiling.** Every AI call is charged
+against three daily counters: the Clerk user, the client IP, and a global total. One
+person cannot drain the budget by making new accounts, one shared network cannot
+drain it for everyone, and the global ceiling caps the worst day. Repeats of the same
+input are served from cache and cost nothing.
 
 ## How it works
 
 ```
-audio ─┬─ under 25 MB ─→ TranscribeAudio ───────────────────┐
-       │                                                    ├─→ transcript
-       └─ over 25 MB ──→ UploadAudioChunk ─→ ProcessAudio ──┘
-                         (10 MB chunks,      (FFmpeg split,
-                          Blob Storage)       Whisper ×5 in parallel)
+audio ─→ browser: decode → mono → ~5 min Opus parts (WAV fallback) ─→ /api/transcribe-audio ×N ─→ transcript + [mm:ss] segments
+board photo ─→ browser: downscale to 1600 px JPEG ─→ /api/read-board (vision model) ─→ transcript
 
-transcript ─→ GenerateStudySession ─→ quality gate ─┬─ passes ──────→ study pack
-                                          ▲         └─ weak sections ─┐
-                                          └───────── enrichment pass ─┘
+transcript ─→ /api/generate-study-session ─→ quality gate ─┬─ passes ──────→ study pack
+                                                 ▲         └─ weak sections ─┐
+                                                 └───────── enrichment pass ─┘
 
 study pack ─→ summary · flashcards · quiz · mind map · action items · exercises
-              Stude answers follow-ups · EvaluateExercise grades photographed work
+              /api/stude-chat answers follow-ups, citing the class minute as [mm:ss] when the transcript is timed
+              /api/evaluate-exercise grades answers
+
+every AI route: Clerk session → daily quota (user · IP · global) → model
 ```
 
-Transcription and generation results are content-addressed in an in-process cache, so
-re-submitting the same audio or transcript is free. Chat is cached per user, since the
-same question against the same session is still a different answer for a different
-person.
+Generation, transcription and chat replies are cached in process, keyed by a hash of
+their inputs; chat keys include the user ID, since the same question about the same
+session is still a different answer for a different person.
 
 ## Running it locally
 
-You need Node 20 or newer (Vitest 4 requires >= 20.12), [Azure Functions Core Tools
-v4](https://learn.microsoft.com/azure/azure-functions/functions-run-local), and
-[Azurite](https://learn.microsoft.com/azure/storage/common/storage-use-azurite) for the
-blob emulator. The AI features need a Clerk application and an Azure OpenAI resource
-with a chat deployment and a Whisper deployment; without them the UI runs and sessions
-can be created by hand, but nothing is generated.
+You need Node 20.12 or newer, a Clerk application, and an API key for any
+OpenAI-compatible chat model (AgentRouter, DeepSeek, OpenRouter, OpenAI...). Audio
+transcription needs a second, optional key for a Whisper-compatible endpoint such as
+Groq. Without an AI key the UI still runs and sessions can be built from pasted notes
+with the local generator, but nothing is sent to a model.
 
 ```bash
 git clone https://github.com/Juanzaan/studere.git
-cd studere
-
-cd frontend && npm install
-cd ../backend && npm install
-cp local.settings.example.json local.settings.json   # then fill in the keys
-```
-
-Three terminals:
-
-```bash
-azurite --silent --location ./azurite   # blob emulator
-cd backend  && func start               # localhost:7071
-cd frontend && npm run dev              # open http://127.0.0.1:3000
+cd studere/frontend
+npm install
+cp .env.local.example .env.local   # then fill in the keys
+npm run dev                        # open http://127.0.0.1:3000
 ```
 
 Open the app at `127.0.0.1:3000`, not `localhost:3000`. On a dual-stack host `localhost`
@@ -95,71 +93,65 @@ Playwright's base URL is pinned to the IPv4 address for the same reason.
 
 ## Configuration
 
-`frontend/.env.local` (copy `.env.local.example`):
+Everything lives in `frontend/.env.local` (copy `.env.local.example`, which documents
+every variable):
 
 | Variable | Required | Notes |
 |---|---|---|
-| `NEXT_PUBLIC_BACKEND_URL` | yes | `http://localhost:7071` for the local Functions host |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | yes | `pk_test_...` from the Clerk dashboard |
-| `CLERK_SECRET_KEY` | yes | `sk_test_...`; server-side only |
-| `NEXT_PUBLIC_CLERK_*_URL` | no | sign-in/sign-up route overrides |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` / `CLERK_SECRET_KEY` | yes | Clerk dashboard → API keys |
+| `AI_BASE_URL` / `AI_API_KEY` / `AI_MODEL` | for AI | any OpenAI-compatible chat API, e.g. `https://agentrouter.org/v1` + `deepseek-v4.1-flash` |
+| `AI_VISION_MODEL` | no | enables sessions from a whiteboard photo and grading photographed answers |
+| `AI_JSON_MODE` | no | `off` if the provider rejects `response_format` |
+| `TRANSCRIBE_BASE_URL` / `TRANSCRIBE_API_KEY` / `TRANSCRIBE_MODEL` | no | Whisper-compatible endpoint; without it audio upload is disabled |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | prod | quota counters; without them they live in memory |
+| `RATE_LIMIT_*` | no | per-user, per-IP and global daily limits |
+| `POLAR_ACCESS_TOKEN` / `POLAR_PRODUCT_ID` / `POLAR_ENVIRONMENT` | for payments | Polar organization token and the monthly product; `POLAR_ENVIRONMENT=sandbox` to test. Without them billing is off and everything is open |
 | `E2E_CLERK_USER_EMAIL` | E2E only | Clerk test user, e.g. `e2e+clerk_test@example.com` |
 
-`backend/local.settings.json` (copy `local.settings.example.json`):
-
-| Variable | Required | Notes |
-|---|---|---|
-| `AZURE_OPENAI_ENDPOINT` / `AZURE_OPENAI_KEY` | yes | Azure OpenAI resource |
-| `AZURE_OPENAI_DEPLOYMENT` | yes | chat deployment name |
-| `AZURE_OPENAI_WHISPER_DEPLOYMENT` | yes | transcription deployment name |
-| `AZURE_STORAGE_CONNECTION_STRING` | yes | `UseDevelopmentStorage=true` with Azurite |
-| `ALLOWED_ORIGIN` | yes | exact frontend origin for CORS |
-| `CLERK_SECRET_KEY` | prod | **unset means auth is disabled** — see [Security](#security) |
-| `FFMPEG_PATH` | no | falls back to the bundled binary |
-
-Both files are gitignored. Keys belong in the Clerk and Azure dashboards, in Netlify
-project settings, and in GitHub Actions secrets — never in a commit.
+Keys belong in the Clerk and provider dashboards, in the hosting provider's project
+settings, and in GitHub Actions secrets — never in a commit.
 
 ## Stack
 
 | Layer | What |
 |---|---|
-| Frontend | Next.js 14 App Router, TypeScript strict, Tailwind 3.4, GSAP, ECharts (mind map), Recharts (analytics), KaTeX |
+| App | Next.js 16 App Router, React 19, TypeScript strict, Tailwind 4, Motion, SVG mind map, Recharts (analytics), KaTeX |
 | Auth | Clerk (`@clerk/nextjs` v6) with custom sign-in/sign-up UI |
-| Backend | Azure Functions v4 (Node, CommonJS), Azure OpenAI (chat + Whisper), Azure Blob Storage, FFmpeg |
+| API | Next.js route handlers (`app/api/*`), any OpenAI-compatible chat + transcription API via `fetch`, Upstash Redis for quotas |
+| Payments | Polar (`@polar-sh/sdk`) as merchant of record: checkout, customer portal, global VAT |
 | Testing | Vitest + Testing Library, Playwright (Chromium), axe-core |
 | CI | GitHub Actions — typecheck, unit tests, production build, E2E; CodeQL on a separate workflow |
 
 ## API surface
 
-All routes are `POST` under the Functions `api` prefix unless noted. Each one verifies
-the caller's Clerk token when `CLERK_SECRET_KEY` is configured.
+All routes live in `frontend/app/api/` and require a Clerk session (401 otherwise).
+Every AI route is metered (429 with `Retry-After` when a daily quota is spent) and,
+once billing is on, needs the 7-day trial or a subscription (402 `plan_required`).
 
 | Route | Purpose |
 |---|---|
-| `/api/generate-study-session` | Transcript to study pack, with the quality gate |
-| `/api/transcribe-audio` | Whisper transcription for files under 25 MB |
-| `/api/upload-audio-chunk` | Chunked upload to Blob Storage for larger files |
-| `/api/process-audio` | Server-side FFmpeg split plus batched transcription |
-| `/api/stude-chat` | Session-aware tutor |
-| `/api/evaluate-exercise` | Exercise grading, vision-enabled for photographed answers |
-| `GET /api/HealthCheck` | Liveness and cache statistics |
+| `POST /api/generate-study-session` | Transcript to study pack, with the quality gate |
+| `POST /api/transcribe-audio` | One multipart audio chunk (≤ 4 MB) to text and timed segments |
+| `POST /api/read-board` | A photo of the whiteboard or of notes (≤ 3 MB data URL) to Markdown text; needs a vision model |
+| `POST /api/stude-chat` | Session-aware tutor |
+| `POST /api/evaluate-exercise` | Exercise grading; photographed answers need a vision model |
+| `GET /api/usage` | Enabled AI features and today's remaining quota |
+| `GET /api/billing/status` | The user's plan (trial, active, expired) and the price on sale; `?fresh=1` skips the cache |
+| `GET /api/billing/checkout` | Redirects to a Polar checkout for the monthly plan |
+| `GET /api/billing/portal` | Redirects to Polar's customer portal: card, receipts, cancel |
 
 ## Layout
 
 ```
 frontend/
   app/           (app)/ dashboard, library, sessions/[id], analytics, upcoming,
-                 integrations, starred; sign-in/, sign-up/, sso-callback/, api/, dev/
-                 terms/, privacy/ (public, ES + EN)
+                 integrations, starred; api/ (AI routes); sign-in/, sign-up/,
+                 sso-callback/, dev/; terms/, privacy/ (public, ES + EN)
   components/    UI, session panels, auth screens, mind-map-graph.tsx
-  lib/           API client, local storage, audio pipeline, types
-  src/tests/     Vitest unit suites
+  lib/           API client, local storage, audio chunking, types
+  lib/server/    model client, prompts, quality gate, quotas, cache (server-only)
+  src/tests/     Vitest unit suites (unit/server/ covers the API)
   e2e/           Playwright specs plus the Clerk sign-in setup project
-backend/
-  GenerateStudySession/  TranscribeAudio/  ProcessAudio/  UploadAudioChunk/
-  StudeChat/  EvaluateExercise/  HealthCheck/
-  shared/        OpenAI client, cache, validation, audio pipeline, auth.js
 ```
 
 ## Tests
@@ -184,32 +176,28 @@ suite. CodeQL runs on its own workflow.
 
 ## Deploying
 
-The frontend deploys to Netlify (see `netlify.toml`): connect the repo to the project
-and copy the `.env.local` variables into the site settings, and it deploys on push to
-`main` and on every PR as a preview. The backend goes out with
-`func azure functionapp publish <app-name>` from `backend/`; the keys from
-`local.settings.json` become Application Settings in the Function App, with
-`ALLOWED_ORIGIN` pointing at the deployed frontend and `CLERK_SECRET_KEY` set — see
-below for why that last one is not optional in production.
+The whole app is one Next.js project, so it deploys anywhere that runs Next — Vercel
+is the zero-config option. Set the project root to `frontend/`, copy the variables
+from `.env.local` into the project settings, and create a free Upstash Redis database
+for the quota counters (on serverless, in-memory counters reset on every cold start).
+Generation can run past a minute on long transcripts; the route declares
+`maxDuration = 120`.
 
 ## Security
 
-Backend authentication is **fail-closed only when `CLERK_SECRET_KEY` is set**. With the
-key present, every endpoint requires `Authorization: Bearer <token>` and verifies it
-through `@clerk/backend`. With it absent, the backend logs a warning and serves requests
-unauthenticated — that is deliberate for local development and dangerous anywhere else,
-so set it in the Function App settings before deploying.
-
-- Session identifiers are validated against `^[A-Za-z0-9_-]{1,64}$` before they reach
-  the filesystem or blob storage, which is what keeps path traversal out.
-- Exercise images must be `data:image/...;base64` URLs; remote URLs are rejected, so the
-  grading endpoint cannot be turned into an SSRF probe.
-- Chat cache keys include the user identity. Transcription and generation caches are
-  content-addressed and carry no identity, which is safe precisely because their inputs
-  are supplied by the caller and their outputs derive from nothing else.
-- Chunk uploads are idempotent and failed jobs keep their chunks, so a retry resumes
-  instead of restarting.
-- 500 responses carry generic messages; details stay in the structured logs.
+- Every API route resolves the Clerk session server-side; there is no unauthenticated
+  mode to forget to turn off.
+- Quotas fail closed: if the counter store is unreachable, AI calls are refused rather
+  than left unmetered.
+- Exercise images must be inline `data:image/...;base64` URLs; remote URLs are
+  rejected, so the grading endpoint cannot make the model provider fetch arbitrary
+  addresses.
+- Chat cache keys include the user ID. Generation and transcription caches are
+  content-addressed and carry no identity, which is safe precisely because their
+  outputs derive from nothing but the caller's own input.
+- Client-supplied chat history is filtered to `user` and `assistant` turns, so a
+  client cannot inject its own system prompt.
+- 4xx/5xx responses carry generic messages; provider errors stay in the server logs.
 
 Found something? Open a private security advisory rather than a public issue.
 

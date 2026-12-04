@@ -1,12 +1,14 @@
 "use client";
 
+import { dateFromLocalKey, localDayKey } from "@/lib/local-date";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 
-import { useFadeInStagger } from "@/src/shared/hooks/useAnimations";
+import { usePageEntrance } from "@/src/shared/hooks/useAnimations";
 import { getSessions, SESSIONS_UPDATED_EVENT } from "@/lib/storage";
 import { ANALYTICS_UPDATED_EVENT, getQuizAttempts, getFlashcardAttempts } from "@/lib/analytics-storage";
 import type { StudySession, QuizAttempt, FlashcardAttempt } from "@/lib/types";
+import { PageHeader } from "@/src/shared/components/PageHeader";
 
 /**
  * Lazy-loaded Recharts panel — renders all analytics charts.
@@ -33,21 +35,19 @@ const AnalyticsCharts = dynamic(
  * Shows stat cards (sessions, time, quiz score, flashcards reviewed) and
  * up to 5 Recharts charts via the lazily-loaded {@link AnalyticsCharts}.
  *
- * All entry animations use {@link useFadeInStagger} with scale+fade+ease-smooth.
+ * Entry animation: {@link usePageEntrance} (title, description, then the stats as one block).
  *
  * Adapted for mobile: charts stack vertically, grid collapses to single column.
  */
 export function AnalyticsDashboard() {
-  const headerRef = useRef<HTMLDivElement>(null);
-  const statCardsRef = useRef<HTMLDListElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   const [sessions, setSessions] = useState<StudySession[]>([]);
   const [quizAttempts, setQuizAttempts] = useState<QuizAttempt[]>([]);
   const [flashcardAttempts, setFlashcardAttempts] = useState<FlashcardAttempt[]>([]);
   const [mounted, setMounted] = useState(false);
 
-  useFadeInStagger(headerRef, ".analytics-header", { y: 16, stagger: 0.06, duration: 0.5, scale: 0.96, ease: "smooth" });
-  useFadeInStagger(statCardsRef, ".analytics-stat", { y: 12, stagger: 0.05, duration: 0.4, delay: 0.2, scale: 0.96, ease: "smooth" });
+  usePageEntrance(rootRef);
 
   useEffect(() => {
     function syncAnalytics() {
@@ -79,7 +79,6 @@ export function AnalyticsDashboard() {
   // ── Derived data for stat cards ───────────────────────────────
   const totalSessions = sessions.length;
   const totalMinutes = sessions.reduce((sum, s) => sum + (s.stats?.estimatedDurationMinutes ?? 0), 0);
-  const totalWords = sessions.reduce((sum, s) => sum + (s.stats?.wordCount ?? 0), 0);
   const avgQuizScore = quizAttempts.length > 0
     ? Math.round((quizAttempts.reduce((sum, a) => sum + ((a.correct ?? 0) / (a.total || 1)), 0) / quizAttempts.length) * 100)
     : 0;
@@ -89,13 +88,13 @@ export function AnalyticsDashboard() {
   const last7Days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date();
     d.setDate(d.getDate() - (6 - i));
-    return d.toISOString().split("T")[0];
+    return localDayKey(d);
   });
 
   const sessionsByDay = last7Days.map((date) => ({
-    date: new Date(date).toLocaleDateString("es-AR", { weekday: "short", day: "numeric" }),
-    sesiones: sessions.filter((s) => s.createdAt?.startsWith(date)).length,
-    repasos: flashcardAttempts.filter((attempt) => attempt.timestamp?.startsWith(date)).length,
+    date: dateFromLocalKey(date).toLocaleDateString("es-UY", { weekday: "short", day: "numeric" }),
+    sesiones: sessions.filter((s) => s.createdAt && localDayKey(s.createdAt) === date).length,
+    repasos: flashcardAttempts.filter((attempt) => attempt.timestamp && localDayKey(attempt.timestamp) === date).length,
   }));
 
   const courseMap = new Map<string, number>();
@@ -103,10 +102,13 @@ export function AnalyticsDashboard() {
     const course = s.course || "Sin materia";
     courseMap.set(course, (courseMap.get(course) || 0) + 1);
   });
-  const sessionsByCourse = Array.from(courseMap.entries())
+  // Six subjects and "Otras" for the rest, so the slices add up to the total.
+  const coursesSorted = Array.from(courseMap.entries())
     .map(([name, value]) => ({ name, value }))
-    .sort((a, b) => b.value - a.value)
-    .slice(0, 6);
+    .sort((a, b) => b.value - a.value);
+  const sessionsByCourse = coursesSorted.length > 6
+    ? [...coursesSorted.slice(0, 5), { name: "Otras", value: coursesSorted.slice(5).reduce((sum, c) => sum + c.value, 0) }]
+    : coursesSorted;
 
   const recentQuizAttempts = quizAttempts.slice(-10).map((a, i) => ({
     intento: i + 1,
@@ -131,33 +133,28 @@ export function AnalyticsDashboard() {
   ].filter((item) => item.value > 0);
 
   return (
-    <div className="space-y-4">
-      <div ref={headerRef} className="rounded-panel border border-c-border bg-c-surface p-5">
-        <div className="space-y-1">
-          <h2 className="analytics-header text-[14px] font-semibold text-c-text">Estadísticas</h2>
-          <p className="analytics-header text-[12px] text-c-muted">
-            Visualiza tu progreso, rendimiento y patrones de estudio con un dashboard alineado al nuevo workspace.
-          </p>
-        </div>
-      </div>
+    <div ref={rootRef} className="space-y-4">
+      <PageHeader
+        title="Estadísticas"
+        description="Tus clases, tus repasos, cómo te va en los quiz y qué temas se repiten."
+      />
 
-      <dl ref={statCardsRef} className="grid gap-4 grid-cols-2 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="analytics-stat rounded-card bg-c-surface-2 p-3 card-interactive flex flex-col justify-between">
-          <dt className="text-[10px] uppercase tracking-wide text-c-muted">Sesiones</dt>
-          <dd className="m-0 text-[20px] font-semibold text-c-text">{totalSessions}</dd>
+      <dl data-enter="content" className="grid gap-4 grid-cols-2 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="rounded-panel border border-c-border bg-c-surface p-4 card-interactive flex flex-col gap-1">
+          <dt className="text-[11px] text-c-muted">Sesiones</dt>
+          <dd className="m-0 text-[20px] font-semibold tabular-nums text-c-text">{totalSessions}</dd>
         </div>
-        <div className="analytics-stat rounded-card bg-c-surface-2 p-3 card-interactive flex flex-col justify-between">
-          <dt className="text-[10px] uppercase tracking-wide text-c-muted">Tiempo</dt>
-          <dd className="m-0 text-[20px] font-semibold text-c-text">{totalMinutes} min</dd>
+        <div className="rounded-panel border border-c-border bg-c-surface p-4 card-interactive flex flex-col gap-1">
+          <dt className="text-[11px] text-c-muted">Duración de las clases</dt>
+          <dd className="m-0 text-[20px] font-semibold tabular-nums text-c-text">{totalMinutes} min</dd>
         </div>
-        <div className="analytics-stat rounded-card bg-c-surface-2 p-3 card-interactive flex flex-col justify-between">
-          <dt className="text-[10px] uppercase tracking-wide text-c-muted">Quiz</dt>
-          <dd className="m-0 text-[20px] font-semibold text-c-text">{avgQuizScore}%</dd>
+        <div className="rounded-panel border border-c-border bg-c-surface p-4 card-interactive flex flex-col gap-1">
+          <dt className="text-[11px] text-c-muted">Promedio en quiz</dt>
+          <dd className="m-0 text-[20px] font-semibold tabular-nums text-c-text">{quizAttempts.length > 0 ? `${avgQuizScore}%` : "—"}</dd>
         </div>
-        <div className="analytics-stat rounded-card bg-c-surface-2 p-3 card-interactive flex flex-col justify-between">
-          <dt className="text-[10px] uppercase tracking-wide text-c-muted">Cards</dt>
-          <dd className="m-0 text-[20px] font-semibold text-c-text">{totalReviews}</dd>
-          <p className="text-[9px] text-c-muted leading-tight">{totalWords.toLocaleString()} palabras</p>
+        <div className="rounded-panel border border-c-border bg-c-surface p-4 card-interactive flex flex-col gap-1">
+          <dt className="text-[11px] text-c-muted">Tarjetas repasadas</dt>
+          <dd className="m-0 text-[20px] font-semibold tabular-nums text-c-text">{totalReviews}</dd>
         </div>
       </dl>
 

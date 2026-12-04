@@ -1,9 +1,12 @@
 /**
- * Audio Validation and UX Helpers
- * Provides file validation, size checks, and user-friendly messages
+ * Audio file checks shown before upload.
+ *
+ * Size is only a rough proxy for duration (about 1 MB per minute for a
+ * phone recording); the real duration limit is enforced after decoding in
+ * audio-chunker.ts.
  */
 
-import { AUDIO_LIMITS, PROCESSING_TIME_ESTIMATES } from "./constants";
+import { AUDIO_LIMITS } from "./constants";
 
 export type AudioSizeCategory = "small" | "medium" | "large" | "too-large";
 
@@ -12,109 +15,73 @@ export type AudioValidationResult = {
   category: AudioSizeCategory;
   sizeMB: number;
   estimatedMinutes: number;
-  processingType: "client" | "server";
   estimatedProcessingTime: { min: number; max: number };
   message: string;
   requiresConfirmation: boolean;
 };
 
-/**
- * Validate audio file and return detailed info
- */
+const MB_PER_MINUTE = 1;
+
 export function validateAudioFile(file: File): AudioValidationResult {
   const sizeMB = file.size / (1024 * 1024);
-  const estimatedMinutes = Math.round(sizeMB / AUDIO_LIMITS.MB_PER_MINUTE_ESTIMATE);
+  const estimatedMinutes = Math.max(1, Math.round(sizeMB / MB_PER_MINUTE));
+  const base = { sizeMB, estimatedMinutes, requiresConfirmation: false };
 
-  // Too large - reject
   if (sizeMB > AUDIO_LIMITS.ABSOLUTE_MAX_MB) {
     return {
+      ...base,
       valid: false,
       category: "too-large",
-      sizeMB,
-      estimatedMinutes,
-      processingType: "server",
-      estimatedProcessingTime: PROCESSING_TIME_ESTIMATES.SERVER_SIDE_LARGE_MINUTES,
-      message: `Archivo demasiado grande (${sizeMB.toFixed(0)}MB). El límite es ${AUDIO_LIMITS.ABSOLUTE_MAX_MB}MB. Considera dividir el audio en partes más pequeñas.`,
-      requiresConfirmation: false,
+      estimatedProcessingTime: { min: 0, max: 0 },
+      message: `El archivo pesa ${sizeMB.toFixed(0)} MB y el límite es ${AUDIO_LIMITS.ABSOLUTE_MAX_MB} MB.`,
     };
   }
 
-  // Large - requires confirmation
-  if (sizeMB > AUDIO_LIMITS.RECOMMENDED_MAX_MB) {
+  if (estimatedMinutes > AUDIO_LIMITS.MAX_DURATION_MIN) {
     return {
+      ...base,
       valid: true,
       category: "large",
-      sizeMB,
-      estimatedMinutes,
-      processingType: "server",
-      estimatedProcessingTime: sizeMB > 100 
-        ? PROCESSING_TIME_ESTIMATES.SERVER_SIDE_LARGE_MINUTES 
-        : PROCESSING_TIME_ESTIMATES.SERVER_SIDE_MINUTES,
-      message: `Archivo grande (${sizeMB.toFixed(0)}MB, ~${estimatedMinutes} min). El procesamiento puede tardar ${sizeMB > 100 ? '15-30' : '5-10'} minutos.`,
+      estimatedProcessingTime: { min: 2, max: 5 },
+      message: `Parece durar más de ${AUDIO_LIMITS.MAX_DURATION_MIN} minutos, el máximo de la demo. Si es así, se va a rechazar al procesarlo.`,
       requiresConfirmation: true,
     };
   }
 
-  // Medium - server-side but OK
-  if (sizeMB > AUDIO_LIMITS.CLIENT_SIDE_MAX_MB) {
+  if (sizeMB > AUDIO_LIMITS.PASSTHROUGH_MAX_MB) {
     return {
+      ...base,
       valid: true,
       category: "medium",
-      sizeMB,
-      estimatedMinutes,
-      processingType: "server",
-      estimatedProcessingTime: PROCESSING_TIME_ESTIMATES.SERVER_SIDE_MINUTES,
-      message: `Archivo mediano (${sizeMB.toFixed(1)}MB). Procesamiento server-side (~5-10 minutos).`,
-      requiresConfirmation: false,
+      estimatedProcessingTime: { min: 1, max: 3 },
+      message: "Se divide en partes en tu navegador antes de transcribir.",
     };
   }
 
-  // Small - client-side, fast
   return {
+    ...base,
     valid: true,
     category: "small",
-    sizeMB,
-    estimatedMinutes,
-    processingType: "client",
-    estimatedProcessingTime: PROCESSING_TIME_ESTIMATES.CLIENT_SIDE_MINUTES,
-    message: `Archivo pequeño (${sizeMB.toFixed(1)}MB). Procesamiento rápido (~1-3 minutos).`,
-    requiresConfirmation: false,
+    estimatedProcessingTime: { min: 1, max: 1 },
+    message: "Se transcribe en una sola parte.",
   };
 }
 
-/**
- * Get user-friendly size description
- */
 export function getAudioSizeLabel(sizeMB: number): string {
-  if (sizeMB < 1) return `${(sizeMB * 1024).toFixed(0)}KB`;
-  if (sizeMB < 100) return `${sizeMB.toFixed(1)}MB`;
-  return `${sizeMB.toFixed(0)}MB`;
+  if (sizeMB < 1) return `${(sizeMB * 1024).toFixed(0)} KB`;
+  if (sizeMB < 100) return `${sizeMB.toFixed(1)} MB`;
+  return `${sizeMB.toFixed(0)} MB`;
 }
 
-/**
- * Get emoji for category
- */
-export function getAudioCategoryEmoji(category: AudioSizeCategory): string {
-  switch (category) {
-    case "small": return "✅";
-    case "medium": return "⚠️";
-    case "large": return "🔴";
-    case "too-large": return "⛔";
-  }
-}
-
-/**
- * Get processing method description
- */
 export function getProcessingDescription(category: AudioSizeCategory): string {
   switch (category) {
     case "small":
-      return "Procesamiento rápido en tu navegador";
+      return "Se transcribe en una sola parte";
     case "medium":
-      return "Procesamiento en servidor (dividido en segmentos)";
+      return "Se divide en partes de ~100 s en tu navegador";
     case "large":
-      return "Procesamiento largo en servidor. Considera dividir el audio.";
+      return "Probablemente supere los 30 minutos de la demo";
     case "too-large":
-      return "Archivo excede límite máximo";
+      return "Supera el tamaño máximo";
   }
 }

@@ -10,7 +10,8 @@
  * - Re-exports from {@link session-normalizer} and {@link brain-reply}
  */
 
-import { TRIAL_MINUTES } from "@/lib/constants";
+import { localDayKey, shiftLocalDay } from "@/lib/local-date";
+import { firstSentence } from "@/lib/sentences";
 import {
   ActionItem,
   Bookmark,
@@ -27,13 +28,20 @@ function stableId(prefix: string, seed: string) {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 36) || prefix}`;
+    .replace(/^-+|-+$/g, "") || prefix}`;
 }
 
-function firstSentence(value: string) {
-  return value.split(/(?<=[.!?])\s+/)[0]?.trim() || value.trim();
+/**
+ * The length of the class, shown only when there was a recording to measure.
+ * A photo or a text has no duration, so nothing is shown instead of a guess.
+ */
+export function sessionDurationLabel(session: Pick<StudySession, "sourceKind" | "sourceFileType" | "stats">): string | null {
+  const kind = session.sourceKind
+    ?? (session.sourceFileType?.startsWith("video") ? "video" : session.sourceFileType?.startsWith("audio") ? "audio" : "text");
+  if (kind !== "audio" && kind !== "video") return null;
+  return `${session.stats.estimatedDurationMinutes} min`;
 }
+
 
 function summaryParagraphs(summary: string): string[] {
   return summary.split(/\n\n+/).filter(Boolean);
@@ -44,7 +52,12 @@ function summarizeForChat(session: Pick<StudySession, "summary" | "title" | "cou
     return `La sesión ${session.title} de ${session.course || "estudio general"} todavía no tiene un resumen generado.`;
   }
 
-  return summaryParagraphs(session.summary).slice(0, 2).join(" ");
+  // Prose only: headings ("## Tema") would show as raw markup in the bubble.
+  // Tables, lists, quotes and formulas also stay out: the bubble is plain prose.
+  const prose = summaryParagraphs(session.summary)
+    .map((p) => p.trim())
+    .filter((p) => !/^(#{1,6}\s|\||[-*+]\s|\d+\.\s|>|\$\$|```)/.test(p));
+  return prose.slice(0, 2).join(" ");
 }
 
 /**
@@ -70,7 +83,7 @@ export function createActionItems(session: Pick<StudySession, "id" | "summary" |
     title: session.summary
       ? `Releer y resumir con tus propias palabras: ${mainTopic}`
       : "Releer el material de la sesión y escribir un resumen propio",
-    owner: "Tú",
+    owner: "Vos",
     status: "pending",
     dueLabel: "Hoy",
     sourceSegmentId: firstSegment?.id,
@@ -83,7 +96,7 @@ export function createActionItems(session: Pick<StudySession, "id" | "summary" |
     items.push({
       id: stableId("task", `${session.id}-concepto-clave`),
       title: `Explicar el concepto "${concept.term}" con un ejemplo concreto`,
-      owner: "Tú",
+      owner: "Vos",
       status: "pending",
       dueLabel: "Antes del próximo repaso",
       sourceSegmentId: firstSegment?.id,
@@ -95,7 +108,7 @@ export function createActionItems(session: Pick<StudySession, "id" | "summary" |
     items.push({
       id: stableId("task", `${session.id}-comparacion`),
       title: `Comparar "${concept?.term || "el primer concepto"}" con "${secondConcept.term}"`,
-      owner: "Tú",
+      owner: "Vos",
       status: "pending",
       dueLabel: "Esta semana",
       sourceSegmentId: session.transcript[1]?.id,
@@ -105,7 +118,7 @@ export function createActionItems(session: Pick<StudySession, "id" | "summary" |
     items.push({
       id: stableId("task", `${session.id}-practica`),
       title: `Resolver la pregunta de práctica: ${firstSentence(session.quiz[0].question)}`,
-      owner: "Tú",
+      owner: "Vos",
       status: "pending",
       dueLabel: "Esta semana",
       sourceSegmentId: session.transcript[1]?.id,
@@ -204,7 +217,7 @@ export function createInsights(session: Pick<StudySession, "keyConcepts" | "stat
     },
     {
       id: "quiz-accuracy",
-      label: "Quiz accuracy",
+      label: "Aciertos en el quiz",
       value: `${session.studyMetrics.quizAccuracy}%`,
       description: "Resultado acumulado de tus respuestas marcadas en el quiz.",
       tone: session.studyMetrics.quizAccuracy >= 70 ? "good" : session.studyMetrics.quizAccuracy > 0 ? "warning" : "neutral",
@@ -231,7 +244,7 @@ export function createWelcomeChat(session: Pick<StudySession, "id" | "title" | "
     {
       id: stableId("chat", `${session.id}-welcome`),
       role: "assistant",
-      content: `Soy Stude. Ya revisé ${session.title} ${session.course ? `de ${session.course}` : ""}. ${summarizeForChat(session)}`,
+      content: `Soy Stude. Ya revisé ${(session.course ? `${session.title} de ${session.course}` : session.title).replace(/[.\s]+$/, "")}. ${summarizeForChat(session)}`,
       createdAt: new Date().toISOString(),
     },
   ];
@@ -293,23 +306,14 @@ export { normalizeSession } from "@/lib/session-normalizer";
 export { buildBrainReply, BRAIN_PROMPT_TEMPLATES } from "@/lib/brain-reply";
 export type { BrainPromptTemplate } from "@/lib/brain-reply";
 
-function dayKey(date: Date): string {
-  if (Number.isNaN(date.getTime())) {
-    return "";
-  }
-  return date.toISOString().split("T")[0];
-}
-
-function shiftDay(key: string, delta: number): string {
-  const date = new Date(`${key}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + delta);
-  return dayKey(date);
-}
+// Days are the student's local days (see lib/local-date.ts).
+const dayKey = (date: Date) => localDayKey(date);
+const shiftDay = shiftLocalDay;
 
 /**
  * Calculate the current study streak (consecutive days with sessions).
  *
- * A day counts if at least one session has that `createdAt` date (UTC).
+ * A day counts if at least one session has that `createdAt` date (local day).
  * The streak starts today if there is a session today, otherwise it starts
  * yesterday — a streak only breaks at the end of the day, so a user who
  * studied yesterday but not yet today still keeps it alive.
@@ -332,35 +336,4 @@ export function calculateStreak(sessions: Pick<StudySession, "createdAt">[]): nu
     cursor = shiftDay(cursor, -1);
   }
   return streak;
-}
-
-/**
- * Total trial minutes consumed by the given sessions.
- *
- * Each session counts its `stats.estimatedDurationMinutes` (audio length or,
- * for pasted text, the duration derived from the word count). Returns the
- * real accumulated total, uncapped.
- *
- * @param sessions - Sessions to sum minutes from
- * @returns Total minutes consumed
- */
-export interface TrialSession {
-  stats?: { estimatedDurationMinutes?: number } | null;
-}
-
-export function calculateTrialMinutesUsed(sessions: TrialSession[]): number {
-  return sessions.reduce((sum, session) => sum + (session.stats?.estimatedDurationMinutes ?? 0), 0);
-}
-
-/**
- * Whether the trial has been exhausted (consumed minutes >= {@link TRIAL_MINUTES}).
- *
- * Once exhausted, AI features (transcription and generation) are blocked;
- * local-only session creation stays available.
- *
- * @param sessions - Sessions to evaluate against the trial limit
- * @returns True when the user has no trial minutes left
- */
-export function isTrialExhausted(sessions: TrialSession[]): boolean {
-  return calculateTrialMinutesUsed(sessions) >= TRIAL_MINUTES;
 }

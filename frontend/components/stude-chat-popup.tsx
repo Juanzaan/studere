@@ -1,19 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import dynamic from "next/dynamic";
+import { sessionToken } from "@/lib/session-token";
 import { useUser, useAuth } from "@clerk/nextjs";
-import { Brain, Copy, GripVertical, Loader2, Minus, X } from "lucide-react";
+import { ArrowUp, Copy, GripVertical, Loader2, Minus, X } from "lucide-react";
+import { IconStude } from "@/components/brand/icons";
+import { friendlyError } from "@/lib/friendly-error";
+import { SEEK_EVENT } from "@/lib/transcript-excerpt";
 import { BRAIN_PROMPT_TEMPLATES, buildBrainReply, createChatMessage } from "@/lib/session-utils";
 import { sendStudeChat } from "@/lib/api";
 import { getSessions } from "@/lib/storage";
 import { ChatMessage, StudySession } from "@/lib/types";
 import { useToastContext } from "@/components/toast-provider";
 
-const Md = dynamic(() => import("@/components/md-renderer"), {
-  ssr: false,
-  loading: () => <span className="text-[11px] text-c-muted">…</span>,
-});
+import Md from "@/components/lazy-md";
+import { buildTranscriptExcerpt, linkMinuteCitations } from "@/lib/transcript-excerpt";
 
 /**
  * Props for the StudeChatPopup component.
@@ -95,6 +96,19 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
     setPos({ x: Math.max(40, window.innerWidth - DEFAULT_W - 40), y: 100 });
   }, []);
   const [size, setSize] = useState({ w: DEFAULT_W, h: DEFAULT_H });
+  // The window it has to fit in: a phone or 200% zoom is smaller than the default chat.
+  const [viewport, setViewport] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    const measure = () => setViewport({ w: window.innerWidth, h: window.innerHeight });
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
   const dragRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
   const resizeRef = useRef<{ startX: number; startY: number; origW: number; origH: number } | null>(null);
 
@@ -107,13 +121,14 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
     // Guardar foco anterior
     previousFocusRef.current = document.activeElement as HTMLElement;
     
-    // Focus al popup al montar
-    popupRef.current?.focus();
+    // Start where the user will type. Runs once: re-running on every parent
+    // render pulled focus out of the text box after each answer.
+    (inputRef.current ?? popupRef.current)?.focus();
 
     // Handler para Escape key
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onClose();
+        onCloseRef.current();
       }
       
       // Focus trap
@@ -140,7 +155,7 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
       // Retornar foco al elemento anterior
       previousFocusRef.current?.focus();
     };
-  }, [onClose]);
+  }, []);
 
   // Auto-send the initial message on mount, and ALSO when a NEW
   // initialMessage arrives while the popup is already open (e.g. the user
@@ -202,8 +217,12 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
     window.addEventListener("mouseup", onUp);
   }, [size]);
 
+  // Set on every mount, not only at creation: Strict Mode (and React's
+  // effect replays) unmount and remount, and a flag left false would keep
+  // "Stude está pensando" on screen after the answer arrived.
   const isMountedRef = useRef(true);
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
     };
@@ -237,7 +256,7 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
     let reply: string;
     let usedFallback = false;
     try {
-      const token = await getToken();
+      const token = await sessionToken(getToken);
       reply = await sendStudeChat({
         message,
         userId: user?.id,
@@ -246,13 +265,13 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
           course: session.course,
           summary: session.summary,
           concepts: session.keyConcepts,
-          transcriptSnippet: session.transcript.slice(0, 20).map((s) => `[${s.timestamp}] ${s.speaker}: ${s.text}`).join("\n"),
+          transcriptSnippet: buildTranscriptExcerpt(session, message),
+          transcriptTimed: session.transcriptTimed === true,
         },
         chatHistory: withUser.slice(-16).map((m) => ({ role: m.role, content: m.content })),
       }, token || undefined);
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Error desconocido";
-      toast.warning("Chat con IA no disponible", `${errorMessage}. Usando respuestas locales.`);
+      toast.warning("Stude no pudo usar la IA", `${friendlyError(error)} Te respondo con lo que hay en tus apuntes.`);
       // Fallback to local heuristics
       const allSessions = getSessions();
       reply = buildBrainReply(session, message, allSessions);
@@ -284,6 +303,28 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
     setInput("");
   }
 
+  // On a phone the chat takes the whole screen; elsewhere it stays inside the window.
+  const compact = viewport !== null && viewport.w < 640;
+  // Tapping a minute on a phone: fold the chat so the highlighted block shows.
+  useEffect(() => {
+    if (!compact) return;
+    const onSeek = () => setMinimized(true);
+    window.addEventListener(SEEK_EVENT, onSeek);
+    return () => window.removeEventListener(SEEK_EVENT, onSeek);
+  }, [compact]);
+  const placement = (() => {
+    if (!viewport) return { left: pos.x, top: pos.y, width: size.w, height: size.h };
+    if (compact) return { left: 0, top: 0, width: viewport.w, height: viewport.h };
+    const width = Math.min(size.w, viewport.w - 16);
+    const height = Math.min(size.h, viewport.h - 16);
+    return {
+      left: Math.min(Math.max(8, pos.x), viewport.w - width - 8),
+      top: Math.min(Math.max(8, pos.y), viewport.h - height - 8),
+      width,
+      height,
+    };
+  })();
+
   return (
     <div
       ref={popupRef}
@@ -291,13 +332,11 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
       aria-modal="true"
       aria-label="Chat con Stude IA"
       tabIndex={-1}
-      className="fixed z-50 flex flex-col overflow-hidden rounded-panel border border-c-border bg-c-surface shadow-card"
+      className={`animate-popup-in fixed z-50 flex flex-col overflow-hidden bg-c-surface ${compact ? "" : "rounded-panel border border-c-border shadow-card"}`}
       style={{
-        left: pos.x,
-        top: pos.y,
-        width: size.w,
-        height: minimized ? 52 : size.h,
-        transition: minimized ? "height 0.2s ease" : undefined,
+        ...placement,
+        height: minimized ? 52 : placement.height,
+        transition: minimized ? "height 200ms cubic-bezier(0.23, 1, 0.32, 1)" : undefined,
       }}
     >
       {/* Title bar — draggable */}
@@ -306,19 +345,19 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
         className="flex h-[52px] shrink-0 cursor-move items-center gap-2 border-b border-c-border bg-c-surface px-3"
       >
         <div className="flex items-center justify-center rounded-pill border border-c-blue-border bg-c-blue-soft px-2 py-0.5">
-          <Brain className="h-3 w-3 text-c-blue" />
+          <IconStude className="h-3 w-3 text-c-blue" />
         </div>
         <span className="flex-1 text-[12px] font-semibold text-c-text">Stude</span>
         <button
           onClick={() => setMinimized((v) => !v)}
-          className="flex h-7 w-7 items-center justify-center rounded-btn text-c-muted transition hover:bg-c-surface-2 hover:text-c-text focus-visible:outline-none"
+          className="flex h-7 w-7 items-center justify-center rounded-btn text-c-muted transition hover:bg-c-surface-2 hover:text-c-text"
           aria-label="Minimizar"
         >
           <Minus className="h-3.5 w-3.5" />
         </button>
         <button
           onClick={onClose}
-          className="flex h-7 w-7 items-center justify-center rounded-btn text-c-muted transition hover:bg-c-red-soft hover:text-c-red focus-visible:outline-none"
+          className="flex h-7 w-7 items-center justify-center rounded-btn text-c-muted transition hover:bg-c-red-soft hover:text-c-red"
           aria-label="Cerrar"
         >
           <X className="h-3.5 w-3.5" />
@@ -334,13 +373,13 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
                 key={msg.id}
                 className={`group/msg relative px-3.5 py-2.5 text-[12px] ${
                   msg.role === "assistant"
-                    ? "rounded-card border border-c-border bg-c-surface-2 text-c-text [&_h1]:text-[13px] [&_h1]:font-semibold [&_h1]:mt-2 [&_h1]:mb-1 [&_h2]:text-[12px] [&_h2]:font-semibold [&_h2]:mt-2 [&_h2]:mb-1 [&_h3]:text-[11px] [&_h3]:font-semibold [&_h3]:mt-1.5 [&_h3]:mb-0.5 [&_p]:text-[12px] [&_p]:leading-relaxed [&_p]:mb-1.5 [&_ul]:text-[12px] [&_ul]:pl-4 [&_ul]:mb-1.5 [&_ol]:text-[12px] [&_ol]:pl-4 [&_ol]:mb-1.5 [&_li]:mb-0.5 [&_strong]:font-semibold [&_code]:text-[11px] [&_code]:bg-c-surface [&_code]:px-1 [&_code]:rounded [&_blockquote]:border-l-2 [&_blockquote]:border-c-blue [&_blockquote]:pl-3 [&_blockquote]:italic [&_blockquote]:text-c-muted"
+                    ? "rounded-card border border-c-border bg-c-surface-2 text-c-text [&_h1]:text-[13px] [&_h1]:font-semibold [&_h1]:mt-2 [&_h1]:mb-1 [&_h2]:text-[12px] [&_h2]:font-semibold [&_h2]:mt-2 [&_h2]:mb-1 [&_h3]:text-[11px] [&_h3]:font-semibold [&_h3]:mt-1.5 [&_h3]:mb-0.5 [&_p]:text-[12px] [&_p]:leading-relaxed [&_p]:mb-1.5 [&_ul]:text-[12px] [&_ul]:pl-4 [&_ul]:mb-1.5 [&_ol]:text-[12px] [&_ol]:pl-4 [&_ol]:mb-1.5 [&_li]:mb-0.5 [&_strong]:font-semibold [&_code]:text-[11px] [&_code]:bg-c-surface [&_code]:px-1 [&_code]:rounded-sm [&_blockquote]:border-l-2 [&_blockquote]:border-c-blue [&_blockquote]:pl-3 [&_blockquote]:italic [&_blockquote]:text-c-muted"
                     : "ml-8 whitespace-pre-wrap rounded-card border border-c-blue-border bg-c-blue-soft text-c-text"
                 }`}
               >
                 {msg.role === "assistant" ? (
                   <div className="prose-sm max-w-none">
-                    <Md>{msg.content}</Md>
+                    <Md compact>{linkMinuteCitations(msg.content, session)}</Md>
                   </div>
                 ) : (
                   <p className="text-[12px] text-c-text">{msg.content}</p>
@@ -348,7 +387,7 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
                 {msg.role === "assistant" && (
                   <button
                     onClick={() => navigator.clipboard?.writeText(msg.content)}
-                    className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-btn border border-c-border bg-c-surface text-c-muted opacity-0 transition hover:text-c-text focus-visible:opacity-100 focus-visible:outline-none group-hover/msg:opacity-100"
+                    className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-btn border border-c-border bg-c-surface text-c-muted opacity-0 transition hover:text-c-text focus-visible:opacity-100 group-hover/msg:opacity-100 [@media(hover:none)]:opacity-100"
                     aria-label="Copiar"
                   >
                     <Copy className="h-3 w-3" />
@@ -370,7 +409,7 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
               <button
                 key={tpl.id}
                 onClick={() => sendMessage(tpl.prompt)}
-                className="rounded-btn border border-c-border bg-c-surface px-2.5 py-1 text-[11px] text-c-muted transition hover:border-c-blue-border hover:bg-c-surface-2 hover:text-c-text focus-visible:outline-none"
+                className="rounded-btn border border-c-border bg-c-surface px-2.5 py-1 text-[11px] text-c-muted transition hover:border-c-blue-border hover:bg-c-surface-2 hover:text-c-text"
               >
                 {tpl.label}
               </button>
@@ -381,6 +420,7 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
           <form onSubmit={handleSubmit} className="flex items-end gap-2 border-t border-c-border p-3">
             <label htmlFor="stude-chat-input" className="sr-only">Mensaje para Stude</label>
             <textarea
+              ref={inputRef}
               id="stude-chat-input"
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -392,25 +432,25 @@ export function StudeChatPopup({ session, chatHistory, onChatUpdate, onClose, on
               }}
               rows={2}
               placeholder="Preguntale a Stude..."
-              className="flex-1 resize-none rounded-input border border-c-border bg-c-surface-2 px-3 py-2 text-[12px] leading-5 text-c-text outline-none placeholder:text-c-muted focus:border-c-blue-border focus:outline-none"
+              className="flex-1 resize-none rounded-input border border-c-border bg-c-surface-2 px-3 py-2 text-[16px] leading-5 sm:text-[12px] text-c-text outline-hidden placeholder:text-c-muted focus:border-c-blue-border"
             />
             <button
               type="submit"
               disabled={thinking || !input.trim()}
               aria-label="Enviar mensaje"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-btn bg-c-blue text-white transition hover:opacity-90 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-btn bg-c-blue text-c-on-blue transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <Brain className="h-4 w-4" />
+              <ArrowUp className="h-4 w-4" />
             </button>
           </form>
 
           {/* Resize handle */}
-          <div
+          {!compact && <div
             onMouseDown={onResizeStart}
             className="absolute bottom-0 right-0 flex h-5 w-5 cursor-se-resize items-center justify-center text-c-border"
           >
-            <GripVertical className="h-3 w-3 rotate-[-45deg]" />
-          </div>
+            <GripVertical className="h-3 w-3 -rotate-45" />
+          </div>}
         </>
       )}
     </div>

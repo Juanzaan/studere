@@ -1,14 +1,10 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { Brain, ChevronLeft, ChevronRight } from "lucide-react";
 import { Concept } from "@/lib/types";
 import { Highlight } from "@/src/shared/components/Highlight";
 
-const Md = dynamic(() => import("@/components/md-renderer"), {
-  ssr: false,
-  loading: () => <span className="text-[10px] text-c-muted">Cargando…</span>,
-});
+import Md from "@/components/lazy-md";
 
 interface ConceptsSidebarProps {
   concepts: Concept[];
@@ -25,6 +21,7 @@ export function ConceptsSidebar({ concepts, isOpen, searchQuery, onToggle }: Con
           onClick={onToggle}
           className="flex h-8 w-8 items-center justify-center rounded-btn text-c-muted hover:bg-c-surface-2"
           title="Abrir conceptos"
+          aria-label="Abrir conceptos"
         >
           <ChevronRight className="h-4 w-4" />
         </button>
@@ -39,17 +36,18 @@ export function ConceptsSidebar({ concepts, isOpen, searchQuery, onToggle }: Con
 
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-panel border border-c-border bg-c-surface">
-      <div className="flex flex-shrink-0 items-center gap-1.5 border-b border-c-border px-3 py-2 bg-white dark:bg-[#151b27]">
-        <Brain className="h-3.5 w-3.5 flex-shrink-0 text-c-blue" />
-        <span className="text-[9px] font-semibold uppercase tracking-widest text-c-muted">
+      <div className="flex h-12 shrink-0 items-center gap-1.5 border-b border-c-border px-3">
+        <Brain className="h-3.5 w-3.5 shrink-0 text-c-blue" />
+        <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-c-muted">
           Conceptos
         </span>
-        <span className="flex-shrink-0 rounded-pill bg-c-blue-soft px-1.5 py-0.5 text-[9px] font-medium text-c-blue">
+        <span className="shrink-0 rounded-pill bg-c-blue-soft px-1.5 py-0.5 text-[9px] font-medium text-c-blue">
           {concepts.length}
         </span>
         <button
           onClick={onToggle}
-          className="ml-auto flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-btn text-c-muted hover:bg-c-surface-2"
+          aria-label="Cerrar conceptos"
+          className="ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-btn text-c-muted hover:bg-c-surface-2"
         >
           <ChevronLeft className="h-3.5 w-3.5" />
         </button>
@@ -66,14 +64,14 @@ export function ConceptsSidebar({ concepts, isOpen, searchQuery, onToggle }: Con
                 key={concept.term + i}
                 className="rounded-card border border-c-border bg-c-surface-2 p-3"
               >
-                <p className="mb-1 text-[11px] font-semibold leading-snug text-c-text">
+                <p className="mb-1 text-[12.5px] font-semibold leading-snug text-c-text">
                   {searchQuery ? <Highlight text={concept.term} query={searchQuery} /> : concept.term}
                 </p>
-                <div className="text-[10px] leading-relaxed text-c-muted">
+                <div className="text-[12px] leading-[1.55] text-c-muted">
                   {searchQuery ? (
                     <Highlight text={concept.description} query={searchQuery} />
                   ) : (
-                    <Md>{concept.description}</Md>
+                    <Md compact>{concept.description}</Md>
                   )}
                 </div>
               </div>

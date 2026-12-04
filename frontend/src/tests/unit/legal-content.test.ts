@@ -33,7 +33,7 @@ describe("legal documents", () => {
     const allText = allSections.map((s) => [s.heading, ...(s.paragraphs ?? []), ...(s.afterList ?? [])].join(" ")).join(" ");
     expect(allText).toMatch(/inteligencia artificial/i);
     expect(allText).toMatch(/Clerk/i);
-    expect(allText).toMatch(/Azure OpenAI/i);
+    expect(allText).toMatch(/proveedores de IA|AI providers/i);
     expect(allText).toMatch(/URCDP|18\.331/i);
   });
 });

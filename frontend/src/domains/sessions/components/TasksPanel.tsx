@@ -1,13 +1,9 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { CheckCircle2, Camera, Loader2 } from "lucide-react";
 import { ActionItem, ExerciseFeedback } from "@/lib/types";
 
-const Md = dynamic(() => import("@/components/md-renderer"), {
-  ssr: false,
-  loading: () => <span className="text-[11px] text-c-muted">Cargando…</span>,
-});
+import Md from "@/components/lazy-md";
 
 interface TasksPanelProps {
   tasks: ActionItem[];
@@ -44,11 +40,11 @@ export function TasksPanel({
           className="rounded-panel border border-c-border bg-c-surface p-4"
         >
           {/* Task header */}
-          <button onClick={() => onToggleTask(item.id)} className="flex w-full items-start gap-3 text-left focus-visible:outline-none rounded-btn">
+          <button onClick={() => onToggleTask(item.id)} className="flex w-full items-start gap-3 text-left focus-visible:outline-hidden rounded-btn">
             <div
               className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
                 item.status === "completed"
-                  ? "border-c-blue bg-c-blue text-white"
+                  ? "border-c-blue bg-c-blue text-c-on-blue"
                   : "border-c-border"
               }`}
             >
@@ -75,7 +71,7 @@ export function TasksPanel({
             <div className="ml-8 mt-3 rounded-card border border-c-violet-border bg-c-violet-soft p-3">
               <p className="text-[9px] font-semibold uppercase tracking-wide text-c-violet">Ejercicio</p>
               <div className="mt-1">
-                <Md>{item.exercisePrompt}</Md>
+                <Md compact className="text-[13px] leading-relaxed text-c-text">{item.exercisePrompt}</Md>
               </div>
             </div>
           )}
@@ -88,7 +84,7 @@ export function TasksPanel({
                   ? "border-c-teal-border bg-c-teal-soft"
                   : item.feedback.grade === "incorrect"
                   ? "border-c-red-border bg-c-red-soft"
-                  : "border-c-amber/20 bg-c-amber-soft"
+                  : "border-c-amber-border bg-c-amber-soft"
               }`}
             >
               <p
@@ -107,7 +103,7 @@ export function TasksPanel({
                   : "~ Parcialmente correcto"}
               </p>
               <div className="mt-1 text-[12px] leading-relaxed text-c-muted">
-                <Md>{item.feedback.explanation}</Md>
+                <Md compact>{item.feedback.explanation}</Md>
               </div>
             </div>
           )}
@@ -118,15 +114,15 @@ export function TasksPanel({
               <textarea
                 value={exerciseInput[item.id] || ""}
                 onChange={(e) => onExerciseInputChange(item.id, e.target.value)}
-                placeholder="Escribe tu respuesta aquí..."
-                className="w-full rounded-input border border-c-border bg-c-surface-2 p-3 text-[12px] text-c-text outline-none focus:border-c-blue-border"
+                placeholder="Escribí tu respuesta acá..."
+                className="w-full rounded-input border border-c-border bg-c-surface-2 p-3 text-[12px] text-c-text outline-hidden focus:border-c-blue-border"
                 rows={3}
               />
               <div className="flex gap-2">
                 <button
                   onClick={() => onSubmitExercise(item.id)}
                   disabled={evaluatingTaskId === item.id}
-                  className="flex h-8 items-center gap-1.5 rounded-btn border border-c-blue-border bg-c-blue-soft px-3 text-[11px] font-medium text-c-blue transition disabled:opacity-50 focus-visible:outline-none"
+                  className="flex h-8 items-center gap-1.5 rounded-btn border border-c-blue-border bg-c-blue-soft px-3 text-[11px] font-medium text-c-blue transition disabled:opacity-50 focus-visible:outline-hidden"
                 >
                   {evaluatingTaskId === item.id ? (
                     <>
@@ -139,7 +135,7 @@ export function TasksPanel({
                 </button>
                 <button
                   onClick={() => onCaptureImage(item.id)}
-                  className="flex h-8 items-center gap-1.5 rounded-btn border border-c-border px-3 text-[11px] text-c-muted transition hover:bg-c-surface-2 focus-visible:outline-none"
+                  className="flex h-8 items-center gap-1.5 rounded-btn border border-c-border px-3 text-[11px] text-c-muted transition hover:bg-c-surface-2 focus-visible:outline-hidden"
                 >
                   <Camera className="h-3 w-3" />
                   Foto

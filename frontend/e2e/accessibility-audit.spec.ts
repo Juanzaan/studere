@@ -8,7 +8,7 @@
  */
 import { test, expect } from "@playwright/test";
 
-test.describe("🔍 Auditoría de accesibilidad @a11y", () => {
+test.describe("Auditoría de accesibilidad @a11y", () => {
   test.beforeEach(async ({ page }) => {
     // Seeds mock data for richer page states
     await page.goto("/dashboard");

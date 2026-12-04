@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw';
 
-const BACKEND_URL = 'http://localhost:7080';
+const BACKEND_URL = '*';
 
 export const handlers = [
   // Transcribe audio

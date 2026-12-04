@@ -8,6 +8,7 @@
  * - {@link triggerDownload}: Trigger a browser file download from string content
  */
 
+import { segmentTime } from "@/lib/transcript-excerpt";
 import { StudySession } from "@/lib/types";
 
 /**
@@ -22,7 +23,8 @@ export function sessionToMarkdown(session: StudySession) {
       .replace(/^(\s*)([>\-+])/gm, "$1\\$2")
       .replace(/\r?\n/g, "\n");
   const escLine = (s: string) => esc(s).replace(/\r?\n/g, "<br>");
-  const summary = esc(session.summary || "(Sin resumen)");
+  // The summary is already Markdown: keep it, one heading level below "## Resumen".
+  const summary = (session.summary || "(Sin resumen)").replace(/^(#{1,5}) /gm, "#$1 ");
   const concepts = session.keyConcepts
     .map((item) => `- **${escLine(item.term)}**: ${escLine(item.description)}`)
     .join("\n");
@@ -30,26 +32,36 @@ export function sessionToMarkdown(session: StudySession) {
     .map((item, index) => `${index + 1}. ${escLine(item.question)}\n   - ${escLine(item.answer)}`)
     .join("\n");
   const quiz = session.quiz
-    .map((item, index) => `${index + 1}. ${escLine(item.question)}\n   - Respuesta: ${escLine(item.options?.[item.correct] || "")} ${item.explanation ? `— ${escLine(item.explanation)}` : ""}`)
+    .map((item, index) => {
+      const options = (item.options || [])
+        .map((option, i) => `   - ${String.fromCharCode(97 + i)}) ${escLine(option)}${i === item.correct ? " (correcta)" : ""}`)
+        .join("\n");
+      const why = item.explanation ? `\n   - Por qué: ${escLine(item.explanation)}` : "";
+      return `${index + 1}. ${escLine(item.question)}\n${options}${why}`;
+    })
     .join("\n");
   const transcript = session.transcript
-    .map((item) => `- [${item.timestamp}] ${item.speaker}: ${escLine(item.text)}`)
+    .map((item) => {
+      const time = segmentTime(session, item);
+      return time ? `- [${time}] ${escLine(item.text)}` : `- ${escLine(item.text)}`;
+    })
     .join("\n");
 
   return `# ${escLine(session.title)}\n\n## Materia\n${escLine(session.course || "Sin materia")}\n\n## Resumen\n${summary}\n\n## Conceptos clave\n${concepts}\n\n## Flashcards\n${flashcards}\n\n## Quiz\n${quiz}\n\n## Transcripción\n${transcript}\n`;
 }
 
-/** Export flashcards as a CSV string with question/answer columns. Handles CSV escaping. */
+/**
+ * Export flashcards as CSV for spreadsheets set up in Spanish: a byte order
+ * mark so Excel reads the accents, and ";" because "," is the decimal mark
+ * in Uruguay and Argentina.
+ */
 export function flashcardsToCsv(session: StudySession) {
-  const lines = ["question,answer"];
-
+  const cell = (value: string) => `"${value.replaceAll('"', '""')}"`;
+  const lines = ["pregunta;respuesta"];
   for (const item of session.flashcards) {
-    const question = item.question.replaceAll('"', '""');
-    const answer = item.answer.replaceAll('"', '""');
-    lines.push(`"${question}","${answer}"`);
+    lines.push(`${cell(item.question)};${cell(item.answer)}`);
   }
-
-  return lines.join("\n");
+  return "\uFEFF" + lines.join("\r\n");
 }
 
 /**

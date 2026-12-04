@@ -8,29 +8,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, waitFor } from "@testing-library/react";
 
 // ─── Mock GSAP before importing the component ─────────────────────────────
-vi.mock("gsap", () => ({
-  gsap: {
-    registerPlugin: vi.fn(),
-    set: vi.fn(),
-    to: vi.fn(),
-    from: vi.fn(),
-    fromTo: vi.fn(),
-    timeline: vi.fn(() => ({
-      to: vi.fn(),
-      set: vi.fn(),
-    })),
-  },
-}));
-
-vi.mock("@gsap/react", () => ({
-  useGSAP: () => {
-    /* no-op */
-  },
-}));
-
-vi.mock("gsap/dist/DrawSVGPlugin", () => ({ DrawSVGPlugin: {} }));
-vi.mock("gsap/dist/MorphSVGPlugin", () => ({ MorphSVGPlugin: {} }));
-
 vi.mock("@/components/illustration-scene", () => ({
   IllustrationScene: () => null,
 }));

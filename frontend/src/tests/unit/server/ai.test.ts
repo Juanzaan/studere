@@ -1,0 +1,76 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { chatCompletion, isAIConfigured, parseModelJson } from '@/lib/server/ai';
+
+describe('parseModelJson', () => {
+  it('parses plain JSON', () => {
+    expect(parseModelJson('{"a":1}')).toEqual({ a: 1 });
+  });
+  it('strips markdown fences', () => {
+    expect(parseModelJson('```json\n{"a":1}\n```')).toEqual({ a: 1 });
+  });
+  it('extracts the object from surrounding prose', () => {
+    expect(parseModelJson('Acá está:\n{"grade":"correcto"}\nSaludos')).toEqual({ grade: 'correcto' });
+  });
+  it('extracts arrays', () => {
+    expect(parseModelJson('Result: [{"term":"x"}]')).toEqual([{ term: 'x' }]);
+  });
+  it('returns null for garbage', () => {
+    expect(parseModelJson('no json here')).toBeNull();
+  });
+});
+
+describe('chatCompletion', () => {
+  beforeEach(() => {
+    vi.stubEnv('AI_BASE_URL', 'https://ai.example/v1/');
+    vi.stubEnv('AI_API_KEY', 'secret');
+    vi.stubEnv('AI_MODEL', 'test-model');
+    vi.stubEnv('AI_JSON_MODE', '');
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  const ok = (content: string) =>
+    new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status: 200 });
+
+  it('is unconfigured without all three variables', () => {
+    vi.stubEnv('AI_MODEL', '');
+    expect(isAIConfigured()).toBe(false);
+  });
+
+  it('posts an OpenAI-style request to {base}/chat/completions', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(ok(' hola '));
+    vi.stubGlobal('fetch', fetchMock);
+    const reply = await chatCompletion([{ role: 'user', content: 'hi' }], { maxTokens: 10, temperature: 0, json: true });
+    expect(reply).toBe('hola');
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('https://ai.example/v1/chat/completions');
+    expect(init.headers.Authorization).toBe('Bearer secret');
+    const body = JSON.parse(init.body);
+    expect(body).toMatchObject({ model: 'test-model', max_tokens: 10, response_format: { type: 'json_object' } });
+  });
+
+  it('retries without response_format when the provider rejects it', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('response_format not supported', { status: 400 }))
+      .mockResolvedValueOnce(ok('{}'));
+    vi.stubGlobal('fetch', fetchMock);
+    await chatCompletion([{ role: 'user', content: 'hi' }], { maxTokens: 10, temperature: 0, json: true });
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).response_format).toBeUndefined();
+  });
+
+  it('does not retry other client errors', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('bad key', { status: 401 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(chatCompletion([{ role: 'user', content: 'hi' }], { maxTokens: 10, temperature: 0 })).rejects.toThrow('401');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('retries server errors', async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(new Response('oops', { status: 502 })).mockResolvedValueOnce(ok('ok'));
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await chatCompletion([{ role: 'user', content: 'hi' }], { maxTokens: 10, temperature: 0 })).toBe('ok');
+  });
+});

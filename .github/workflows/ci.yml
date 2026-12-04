@@ -10,11 +10,9 @@ on:
 #   CLERK_PUBLISHABLE_KEY     - Clerk test-mode publishable key (pk_test_...)
 #   CLERK_SECRET_KEY          - Clerk test-mode secret key (sk_test_...)
 #   E2E_CLERK_USER_EMAIL      - Email of test user for E2E (e.g. e2e+clerk_test@example.com)
-#   NEXT_PUBLIC_BACKEND_URL   - Backend API base URL (e.g. http://localhost:7071 in local dev)
 env:
   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ secrets.CLERK_PUBLISHABLE_KEY }}
   CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
-  NEXT_PUBLIC_BACKEND_URL: ${{ secrets.NEXT_PUBLIC_BACKEND_URL }}
 
 jobs:
   test:
@@ -42,9 +40,17 @@ jobs:
         working-directory: ./frontend
         run: npm ci
 
+      - name: Generate Next.js types
+        working-directory: ./frontend
+        run: npx next typegen
+
       - name: Run TypeScript check
         working-directory: ./frontend
         run: npx tsc --noEmit
+
+      - name: Lint
+        working-directory: ./frontend
+        run: npm run lint
 
       - name: Run unit tests
         working-directory: ./frontend
@@ -58,7 +64,7 @@ jobs:
 
   e2e:
     name: E2E Tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # Playwright has no Chromium build for ubuntu-latest (26.04) yet
     needs: test
     # The suite runs against `next dev` with workers=1, so it is slow by design
     # (~5 min locally on 8 workers). Without an explicit cap, a hung dev server

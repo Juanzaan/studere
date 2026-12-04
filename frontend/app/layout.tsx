@@ -1,19 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Fraunces, Public_Sans, Space_Mono } from "next/font/google";
-import { ClerkProvider } from "@clerk/nextjs";
+import { Fraunces, Public_Sans, Space_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 import "./globals.css";
 
-const inter = Inter({
-  subsets: ["latin"],
-  display: "swap",
-  variable: "--font-inter",
-  preload: true,
-  adjustFontFallback: true,
-});
-
 const fraunces = Fraunces({
   subsets: ["latin"],
+  // The wordmark is italic: without the real italic face the browser draws a
+  // synthetic one and the logo shifts when Fraunces arrives.
+  style: ["normal", "italic"],
   display: "swap",
   variable: "--font-fraunces",
   preload: true,
@@ -71,8 +65,8 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className={`${inter.variable} ${fraunces.variable} ${publicSans.variable} ${spaceMono.variable} font-sans antialiased`}>
-        <ClerkProvider>{children}</ClerkProvider>
+      <body className={`${fraunces.variable} ${publicSans.variable} ${spaceMono.variable} font-sans antialiased`}>
+        {children}
       </body>
     </html>
   );

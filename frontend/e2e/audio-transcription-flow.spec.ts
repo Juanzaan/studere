@@ -34,9 +34,8 @@ import {
  * test below asserts instead.
  */
 
-/** ASCII on purpose: the app base64s it with `btoa`, so Node's encoding matches. */
+/** ASCII on purpose, so the bytes can be found verbatim in the multipart body. */
 const AUDIO_BYTES = 'ID3 fake mp3 payload';
-const AUDIO_BASE64 = Buffer.from(AUDIO_BYTES, 'ascii').toString('base64');
 
 /** Only there to give the hydration barrier something to wait for. */
 const SEED = createTestSession({ id: 'audio-seed', title: 'Sesión previa', course: 'Historia' });
@@ -44,7 +43,8 @@ const SEED = createTestSession({ id: 'audio-seed', title: 'Sesión previa', cour
 const TRANSCRIBE_URL = '**/api/transcribe-audio';
 const GENERATE_URL = '**/api/generate-study-session';
 
-type TranscribeRequest = { audioBase64: string; fileName: string; language: string };
+/** Raw multipart body: the file part plus a `language` field. */
+type TranscribeRequest = string;
 type GenerateRequest = { transcript: string; language: string; summaryFocus: string };
 
 const stubTranscription = (page: Page) =>
@@ -60,13 +60,10 @@ const stubGeneration = (page: Page) =>
 /**
  * Attach a file to the composer.
  *
- * Twenty bytes keeps the whole pipeline on the path under test: under 10 MB so
- * `transcribeAudio` stays client-side, under 10 MB again so `chunkAudioFile`
- * returns the original file untouched rather than decoding it through an
- * `AudioContext` — which would fail on bytes that are not really an MP3 — and
- * under 1 MB so `fileToBase64` takes its synchronous branch instead of spawning
- * the Web Worker. A realistic file size would exercise none of it in a browser
- * that cannot decode the fixture.
+ * Twenty bytes keeps the pipeline on the path under test: under the 3.5 MB
+ * passthrough limit, so `chunkAudioFile` sends the original file untouched
+ * rather than decoding it through an `AudioContext`, which would fail on bytes
+ * that are not really an MP3.
  */
 async function attach(card: Locator, name: string, mimeType: string) {
   await fileField(card).setInputFiles({
@@ -97,19 +94,17 @@ test.describe('Transcripción de audio', () => {
 
     // Size, not MIME type, is what the composer classifies on, and the fixture
     // lands in the "small" bucket — the client-side branch this test depends on.
-    await expect(card.getByText('Procesamiento rápido en tu navegador')).toBeVisible();
+    await expect(card.getByText('Se transcribe en una sola parte')).toBeVisible();
     await expect(submitButton(card)).toHaveText('Crear con IA');
 
     await submitButton(card).click();
     await expect(page).toHaveURL(/\/sessions\/[^/]+$/, { timeout: 60_000 });
 
-    // The bytes on the wire are the file's own, base64'd — not a placeholder.
+    // The bytes on the wire are the file's own, as multipart — not a placeholder.
     expect(transcribed).toHaveLength(1);
-    expect(transcribed[0]).toEqual({
-      audioBase64: AUDIO_BASE64,
-      fileName: 'clase.mp3',
-      language: 'auto',
-    });
+    expect(transcribed[0]).toContain(AUDIO_BYTES);
+    expect(transcribed[0]).toContain('filename="clase.mp3"');
+    expect(transcribed[0]).toMatch(/name="language"\r\n\r\nauto/);
 
     // The handoff, and the reason this spec exists. The notes box was never
     // touched, so the only place this string can have come from is the
@@ -241,7 +236,7 @@ test.describe('Transcripción de audio', () => {
 
     // No size classification, because that only runs for audio and video — and
     // no format complaint either, because nothing validates the format.
-    await expect(card.getByText('Procesamiento rápido en tu navegador')).toBeHidden();
+    await expect(card.getByText('Se transcribe en una sola parte')).toBeHidden();
     // The button no longer promises AI for a file nothing can be read out of:
     // neither notes nor a usable file are present, so it reads "Crear sesión".
     await expect(submitButton(card)).toHaveText('Crear sesión');

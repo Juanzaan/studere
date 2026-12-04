@@ -1,26 +1,22 @@
 "use client";
 
+import { matchesQuery } from "@/lib/search";
+import { StudereMark, StudereWordmark } from "@/components/brand/studere-logo";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Menu, Search, X } from "lucide-react";
 import {
-  BarChart2,
-  BookOpen,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  Home,
-  Menu,
-  Plug2,
-  Search,
-  Star,
-  X,
-} from "lucide-react";
-import { useFadeInStagger } from "@/src/shared/hooks/useAnimations";
-import { getSessions, SESSIONS_UPDATED_EVENT } from "@/lib/storage";
-import { StudySession } from "@/lib/types";
+  IconHome,
+  IconIntegrations,
+  IconLibrary,
+  IconStarred,
+  IconStats,
+  IconUpcoming,
+} from "@/components/brand/icons";
+import { useStoredSessions } from "@/src/shared/hooks/useStoredSessions";
 import { useTutorialContext } from "@/lib/tutorial-context";
-import { TutorialTrigger } from "@/components/tutorial-overlay";
+import { TutorialTrigger } from "@/components/tutorial-trigger";
 
 /**
  * Main navigation sidebar — responsive with collapsible desktop mode and
@@ -33,16 +29,14 @@ import { TutorialTrigger } from "@/components/tutorial-overlay";
  *
  * Nav items: Inicio, Biblioteca, Próximos, Destacados, Estadísticas.
  * Footer: TutorialTrigger and Integrations link.
- *
- * Uses {@link useFadeInStagger} for nav items and recent list animations.
  */
 
 const NAV_ITEMS = [
-  { href: "/dashboard", label: "Inicio", icon: Home },
-  { href: "/library", label: "Biblioteca", icon: BookOpen },
-  { href: "/upcoming", label: "Próximos", icon: Clock },
-  { href: "/starred", label: "Destacados", icon: Star },
-  { href: "/analytics", label: "Estadísticas", icon: BarChart2 },
+  { href: "/dashboard", label: "Inicio", icon: IconHome },
+  { href: "/library", label: "Biblioteca", icon: IconLibrary },
+  { href: "/upcoming", label: "Próximos", icon: IconUpcoming },
+  { href: "/starred", label: "Destacados", icon: IconStarred },
+  { href: "/analytics", label: "Estadísticas", icon: IconStats },
 ] as const;
 
 /** localStorage key for sidebar collapsed state. */
@@ -60,22 +54,27 @@ function getInitials(title: string): string {
  * Features nav items, recent sessions with search, collapsible toggle,
  * tutorial trigger, and integrations link.
  *
- * Uses {@link useFadeInStagger} for staggered entry animations.
  * Syncs reactively with session storage events.
  */
 export function Sidebar() {
   const pathname = usePathname();
-  const navRef = useRef<HTMLElement>(null);
-  const recentRef = useRef<HTMLDivElement>(null);
-  const [sessions, setSessions] = useState<StudySession[]>([]);
+  const [stored] = useStoredSessions();
+  const sessions = useMemo(() => stored ?? [], [stored]);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
+  // Below lg the sidebar is a drawer: when closed it must not take focus.
+  const [isDrawer, setIsDrawer] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 1023.98px)");
+    const sync = () => setIsDrawer(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
   const [collapsed, setCollapsed] = useState(false);
 
   const { restartTutorial } = useTutorialContext();
 
-  useFadeInStagger(navRef, ".sidebar-nav-item", { y: 8, stagger: 0.04, duration: 0.35, delay: 0.1 });
-  useFadeInStagger(recentRef, ".sidebar-recent-item", { y: 6, stagger: 0.03, duration: 0.3, delay: 0.25 });
 
   useEffect(() => {
     try {
@@ -90,13 +89,6 @@ export function Sidebar() {
   }
 
   useEffect(() => {
-    function syncSessions() { setSessions(getSessions()); }
-    syncSessions();
-    window.addEventListener(SESSIONS_UPDATED_EVENT, syncSessions);
-    return () => window.removeEventListener(SESSIONS_UPDATED_EVENT, syncSessions);
-  }, [pathname]);
-
-  useEffect(() => {
     function handleEscape(e: KeyboardEvent) {
       if (e.key === "Escape" && open) setOpen(false);
     }
@@ -107,7 +99,7 @@ export function Sidebar() {
   const recentSessions = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = q
-      ? sessions.filter((s) => [s.title, s.course].join(" ").toLowerCase().includes(q))
+      ? sessions.filter((s) => matchesQuery([s.title, s.course], q))
       : sessions;
     return list.slice(0, 6);
   }, [query, sessions]);
@@ -117,7 +109,7 @@ export function Sidebar() {
       {/* Mobile hamburger */}
       <button
         onClick={() => setOpen((v) => !v)}
-        className="fixed left-4 top-[76px] z-50 flex h-11 w-11 items-center justify-center rounded-input border border-c-border bg-c-surface text-c-muted shadow-sm transition-colors hover:bg-c-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-blue lg:hidden"
+        className={`fixed top-[6px] z-50 flex h-10 w-10 items-center justify-center rounded-input border border-c-border bg-c-surface text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-c-blue lg:hidden ${open ? "left-[292px]" : "left-4"}`}
         aria-label={open ? "Cerrar menú de navegación" : "Abrir menú de navegación"}
         aria-expanded={open}
       >
@@ -134,7 +126,8 @@ export function Sidebar() {
       {/* Sidebar */}
       <aside
         aria-label="Navegación principal"
-        className={`fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col border-r border-c-border bg-c-surface transition-[width] duration-200 ease-in-out lg:sticky lg:top-0 lg:h-screen ${
+        inert={isDrawer && !open}
+        className={`fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col border-r border-c-border bg-c-surface transition-[width] duration-200 ease-out-strong lg:sticky lg:top-0 lg:h-screen ${
           collapsed ? "w-[52px]" : "w-[280px] lg:w-[224px]"
         } ${open ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`}
       >
@@ -143,22 +136,18 @@ export function Sidebar() {
         <div className={`flex h-[52px] shrink-0 items-center border-b border-c-border ${collapsed ? "justify-center px-[9px]" : "gap-[9px] px-[10px]"}`}>
           <Link
             href="/dashboard"
-            aria-label="Inicio"
-            className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-btn bg-c-blue"
+            aria-label="Studere, inicio"
+            className={`flex shrink-0 items-center rounded-btn text-[19px] text-c-text focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-c-ring ${collapsed ? "" : "min-w-0 flex-1"}`}
           >
-            <span className="h-[7px] w-[7px] rounded-full bg-white" />
+            {collapsed ? <StudereMark size={26} /> : <StudereWordmark />}
           </Link>
 
           {!collapsed && (
             <>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[12px] font-semibold leading-tight text-c-text">Studere</p>
-                <p className="truncate text-[10px] leading-tight text-c-muted">Brain workspace</p>
-              </div>
               <button
                 onClick={toggleCollapsed}
                 aria-label="Colapsar menú"
-                className="flex h-[24px] w-[24px] shrink-0 items-center justify-center rounded-btn border border-c-border text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-none"
+                className="flex h-[24px] w-[24px] shrink-0 items-center justify-center rounded-btn border border-c-border text-c-muted transition-colors hover:bg-c-surface-2"
               >
                 <ChevronLeft className="h-[14px] w-[14px]" />
               </button>
@@ -167,7 +156,7 @@ export function Sidebar() {
         </div>
 
         {/* ── SEARCH ── */}
-        <div className="shrink-0 border-b border-c-border p-[8px]">
+        <div className="shrink-0 p-[8px] pb-0">
           {collapsed ? (
             <Link
               href="/library"
@@ -184,18 +173,15 @@ export function Sidebar() {
                 id="sidebar-search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Buscar..."
-                className="h-[30px] w-full rounded-input bg-c-surface-2 pl-[28px] pr-[36px] text-[12px] text-c-text outline-none placeholder:text-c-muted focus:ring-1 focus:ring-c-blue-border"
+                placeholder="Filtrar recientes"
+                className="h-[30px] w-full rounded-input bg-c-surface-2 pl-[28px] pr-[10px] text-[12px] text-c-text outline-hidden placeholder:text-c-muted focus-visible:ring-2 focus-visible:ring-c-ring"
               />
-              <kbd className="pointer-events-none absolute right-[7px] top-1/2 -translate-y-1/2 rounded-[4px] border border-c-border bg-c-surface px-[4px] py-[1px] text-[9px] font-medium text-c-muted">
-                ⌘K
-              </kbd>
             </div>
           )}
         </div>
 
         {/* ── NAV ITEMS ── */}
-        <nav ref={navRef} id="navigation" className="flex shrink-0 flex-col gap-[1px] p-[6px_8px]">
+        <nav id="navigation" className="flex shrink-0 flex-col gap-px p-[6px_8px]">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -205,7 +191,7 @@ export function Sidebar() {
                 href={item.href}
                 onClick={() => setOpen(false)}
                 title={collapsed ? item.label : undefined}
-                className={`sidebar-nav-item flex items-center rounded-input transition-colors duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-c-blue ${
+                className={`sidebar-nav-item flex items-center rounded-input transition-colors duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-c-ring ${
                   collapsed
                     ? "mx-auto h-[34px] w-[34px] justify-center"
                     : "gap-[9px] px-[10px] py-[10px] lg:py-[7px]"
@@ -221,15 +207,15 @@ export function Sidebar() {
         </nav>
 
         {/* ── RECIENTES label ── */}
-        {!collapsed && recentSessions.length > 0 && (
+        {!collapsed && (
           <p className="shrink-0 px-[10px] pb-[3px] pt-[8px] text-[9px] font-semibold uppercase tracking-widest text-c-muted">
             Recientes
           </p>
         )}
 
         {/* ── RECIENTES list ── */}
-        <div ref={recentRef} className="flex-1 overflow-y-auto">
-          <div className={`flex flex-col gap-[1px] ${collapsed ? "p-[4px]" : "p-[2px_8px_8px]"}`}>
+        <div className="flex-1 overflow-y-auto">
+          <div className={`flex flex-col gap-px ${collapsed ? "p-[4px]" : "p-[2px_8px_8px]"}`}>
             {collapsed ? (
               recentSessions.slice(0, 4).map((session) => {
                 const isActive = pathname === `/sessions/${session.id}`;
@@ -239,7 +225,7 @@ export function Sidebar() {
                     href={`/sessions/${session.id}`}
                     onClick={() => setOpen(false)}
                     title={session.title}
-                    className={`sidebar-recent-item mx-auto flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full border text-[9px] font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-c-blue ${
+                    className={`sidebar-recent-item mx-auto flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full border text-[9px] font-semibold transition-colors duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-c-ring ${
                       isActive
                         ? "border-c-blue-border bg-c-blue-soft text-c-blue"
                         : "border-c-border bg-c-surface-2 text-c-muted hover:bg-c-surface-2"
@@ -249,7 +235,7 @@ export function Sidebar() {
                   </Link>
                 );
               })
-            ) : recentSessions.length === 0 ? (
+            ) : stored !== null && recentSessions.length === 0 ? (
               <div className="sidebar-recent-item rounded-input border border-dashed border-c-border px-3 py-5 text-center text-[11px] text-c-muted">
                 Sin sesiones todavía
               </div>
@@ -261,7 +247,7 @@ export function Sidebar() {
                     key={session.id}
                     href={`/sessions/${session.id}`}
                     onClick={() => setOpen(false)}
-                    className={`sidebar-recent-item flex items-center gap-[8px] rounded-input px-[10px] py-[8px] lg:py-[5px] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-c-blue ${
+                    className={`sidebar-recent-item flex items-center gap-[8px] rounded-input px-[10px] py-[8px] lg:py-[5px] transition-colors duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-c-ring ${
                       isActive ? "bg-c-blue-soft" : "hover:bg-c-surface-2"
                     }`}
                   >
@@ -288,21 +274,30 @@ export function Sidebar() {
         </div>
 
         {/* ── FOOTER ── */}
-        <div className={`shrink-0 border-t border-c-border p-[6px_8px] ${collapsed ? "flex flex-col items-center gap-[4px]" : "flex flex-col gap-[1px]"}`}>
+        <div className={`shrink-0 border-t border-c-border p-[6px_8px] ${collapsed ? "flex flex-col items-center gap-[4px]" : "flex flex-col gap-px"}`}>
           <TutorialTrigger onRestart={restartTutorial} compact={collapsed} />
           <Link
             href="/integrations"
             onClick={() => setOpen(false)}
             title={collapsed ? "Integraciones" : undefined}
-            className={`flex items-center rounded-input text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-none ${
+            className={`flex items-center rounded-input text-c-muted transition-colors hover:bg-c-surface-2 ${
               collapsed
                 ? "mx-auto h-[34px] w-[34px] justify-center"
                 : "gap-[9px] px-[10px] py-[8px] lg:py-[6px]"
             }`}
           >
-            <Plug2 className="h-[16px] w-[16px] lg:h-[14px] lg:w-[14px] shrink-0" />
+            <IconIntegrations className="h-[16px] w-[16px] lg:h-[14px] lg:w-[14px] shrink-0" />
             {!collapsed && <span className="text-[13px] lg:text-[12px]">Integraciones</span>}
           </Link>
+          {!collapsed && (
+            <p className="px-[10px] pb-[4px] pt-[6px] text-[11px] text-c-muted">
+              <Link href="/billing" className="underline-offset-2 hover:text-c-text hover:underline">Tu plan</Link>
+              <span aria-hidden="true"> · </span>
+              <Link href="/privacy" className="underline-offset-2 hover:text-c-text hover:underline">Privacidad</Link>
+              <span aria-hidden="true"> · </span>
+              <Link href="/terms" className="underline-offset-2 hover:text-c-text hover:underline">Términos</Link>
+            </p>
+          )}
         </div>
       </aside>
     </>

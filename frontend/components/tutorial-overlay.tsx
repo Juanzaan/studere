@@ -5,9 +5,9 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  RotateCcw,
   X,
 } from "lucide-react";
+import { markTutorialCompleted } from "@/components/tutorial-trigger";
 import { IllustrationScene } from "@/components/illustration-scene";
 import { prefersReducedMotion } from "@/src/shared/hooks/useAnimations";
 import type { ReactNode } from "react";
@@ -69,15 +69,14 @@ export interface TutorialOverlayProps {
 
 // ─── Constants ─────────────────────────────────────────────────────────────
 
-const STORAGE_KEY = "studere.tutorial.completed";
 
 /** Default tutorial steps for Studere */
 export const DEFAULT_TUTORIAL_STEPS: TutorialStep[] = [
   {
     id: "welcome",
-    title: "¡Bienvenido a Studere!",
+    title: "¡Te damos la bienvenida a Studere!",
     description:
-      "Studere convierte tus grabaciones de clase en paquetes completos de estudio con resúmenes, flashcards, quizzes, mapas mentales y más — todo generado con IA.",
+      "Studere convierte tus grabaciones de clase en paquetes completos de estudio con resúmenes, flashcards, quizzes, mapas mentales y más, todo generado con IA.",
     placement: "center",
     blocking: true,
     illustration: "placeholder-study",
@@ -99,7 +98,7 @@ export const DEFAULT_TUTORIAL_STEPS: TutorialStep[] = [
     id: "topbar",
     title: "Búsqueda y herramientas",
     description:
-      "Desde la barra superior podés buscar sesiones con Ctrl+K, cambiar entre tema claro/oscuro, y acceder a tu perfil y notificaciones.",
+      "Desde la barra de arriba podés buscar tus clases y pasar a modo oscuro.",
     target: "header",
     placement: "bottom",
     blocking: false,
@@ -108,7 +107,7 @@ export const DEFAULT_TUTORIAL_STEPS: TutorialStep[] = [
     id: "composer",
     title: "Creá material de estudio",
     description:
-      "Subí un audio, pegá tu transcript o escribí notas. La IA genera automáticamente: resumen explicativo, flashcards, quiz interactivo, mapa mental y ejercicios prácticos.",
+      "Grabá la clase, subí un audio, una foto del pizarrón o pegá tus apuntes. La IA arma el resumen, las flashcards, el quiz, el mapa mental y ejercicios.",
     target: "[data-tutorial='composer']",
     placement: "bottom",
     blocking: false,
@@ -141,34 +140,6 @@ function useIsMobile(): boolean {
 
 function prefersReduced(): boolean {
   return typeof window !== "undefined" && prefersReducedMotion();
-}
-
-/** Check if the tutorial has been completed before */
-export function isTutorialCompleted(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    return localStorage.getItem(STORAGE_KEY) === "true";
-  } catch {
-    return false;
-  }
-}
-
-/** Mark the tutorial as completed */
-export function markTutorialCompleted(): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, "true");
-  } catch {
-    // localStorage not available
-  }
-}
-
-/** Reset the tutorial completion flag (for re-launch) */
-export function resetTutorialCompleted(): void {
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // localStorage not available
-  }
 }
 
 // ─── Tooltip position calculator ──────────────────────────────────────────
@@ -403,6 +374,18 @@ export function TutorialOverlay({
   useEffect(() => {
     if (!mounted) return;
     const handleKey = (e: KeyboardEvent) => {
+      // Enter on a focused button (Saltar, Anterior) belongs to that button.
+      if (e.key === "Enter" && (e.target as HTMLElement | null)?.closest?.("button, a, input, textarea, select")) return;
+      // Keep Tab inside the tutorial card while it is open.
+      if (e.key === "Tab" && tooltipRef.current) {
+        const focusable = tooltipRef.current.querySelectorAll<HTMLElement>("button:not([disabled]), a[href]");
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        const active = document.activeElement;
+        if (!tooltipRef.current.contains(active)) { e.preventDefault(); first?.focus(); return; }
+        if (e.shiftKey && active === first) { e.preventDefault(); last?.focus(); return; }
+        if (!e.shiftKey && active === last) { e.preventDefault(); first?.focus(); return; }
+      }
       if (e.key === "ArrowRight" || e.key === "Enter") {
         e.preventDefault();
         if (isLast) {
@@ -468,17 +451,17 @@ export function TutorialOverlay({
       />
 
       {/* ── Backdrop with spotlight ──────────────────────────────────── */}
-      {/* z-[60] is above sidebar (z-40), topbar (z-20), Stude chat (z-40),
+      {/* z-60 is above sidebar (z-40), topbar (z-20), Stude chat (z-40),
            mobile hamburger (z-50) — but below tooltip (z-[70])           */}
       <div
-        className="fixed inset-0 z-[60]"
+        className="fixed inset-0 z-60"
         style={{ pointerEvents: isBlocking ? "auto" : "none" }}
         aria-hidden={!isBlocking}
       >
         {/* The spotlight "hole" div: box-shadow creates the dark overlay */}
         {!isCenter && spotlight && (
           <div
-            className="absolute rounded-[8px]"
+            className="absolute rounded-btn"
             style={{
               top: spotlight.top,
               left: spotlight.left,
@@ -510,7 +493,7 @@ export function TutorialOverlay({
         aria-label={`Tutorial: paso ${stepIndex + 1} de ${steps.length}`}
         aria-modal={isBlocking ? "true" : "false"}
         tabIndex={-1}
-        className="fixed z-[70] w-[300px] rounded-[16px] border border-c-border bg-c-surface shadow-2xl outline-none focus-visible:ring-2 focus-visible:ring-c-violet/40"
+        className="fixed z-70 w-[300px] rounded-panel border border-c-border bg-c-surface shadow-2xl outline-hidden focus-visible:ring-2 focus-visible:ring-c-ring"
         style={{
           top: tooltipPos.top,
           left: tooltipPos.left,
@@ -555,7 +538,6 @@ export function TutorialOverlay({
               src={step.illustration as any}
               animation={{
                 delay: 0.1,
-                floatLayers: ["sparkles", "dots", "confetti"],
               }}
               className="mx-auto h-28 w-28"
               aspectRatio={1}
@@ -567,14 +549,14 @@ export function TutorialOverlay({
         <div className="px-5 pb-4 pt-3">
           {/* Step indicator */}
           <div className="mb-2 flex items-center gap-2">
-            <span className="rounded-full bg-c-violet-soft px-2.5 py-0.5 text-[10px] font-semibold text-c-violet">
+            <span className="rounded-full bg-c-blue-soft px-2.5 py-0.5 text-[10px] font-semibold text-c-blue">
               {stepIndex + 1}/{steps.length}
             </span>
           </div>
 
-          <h3 className="text-[14px] font-semibold text-c-text">
+          <h2 className="text-[14px] font-semibold text-c-text">
             {step.title}
-          </h3>
+          </h2>
 
           <p className="mt-1.5 text-[12px] leading-relaxed text-c-muted">
             {effectiveDescription}
@@ -587,7 +569,7 @@ export function TutorialOverlay({
                 <button
                   onClick={handlePrev}
                   aria-label="Paso anterior"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-c-border text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-violet/40"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-btn border border-c-border text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-c-ring"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
@@ -598,14 +580,14 @@ export function TutorialOverlay({
               <button
                 onClick={handleSkip}
                 aria-label="Saltar tutorial"
-                className="rounded-[8px] px-3 py-1.5 text-[11px] font-medium text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-violet/40"
+                className="rounded-btn px-3 py-1.5 text-[11px] font-medium text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-c-ring"
               >
                 {isLast ? "Cerrar" : "Saltar"}
               </button>
               <button
                 onClick={handleNext}
                 aria-label={isLast ? "Finalizar tutorial" : "Siguiente paso"}
-                className="inline-flex items-center gap-1.5 rounded-[8px] bg-c-violet px-3.5 py-1.5 text-[11px] font-semibold text-white transition-colors hover:bg-c-violet/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-c-violet/40"
+                className="inline-flex items-center gap-1.5 rounded-btn bg-c-blue px-3.5 py-1.5 text-[11px] font-semibold text-c-on-blue transition-colors hover:opacity-90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-c-ring"
               >
                 {isLast ? (
                   <>
@@ -627,32 +609,4 @@ export function TutorialOverlay({
   );
 }
 
-// ─── Tutorial trigger button (for sidebar / settings) ──────────────────────
-
-interface TutorialTriggerProps {
-  /** Called to restart the tutorial */
-  onRestart: () => void;
-  /** Compact mode for collapsed sidebar */
-  compact?: boolean;
-}
-
-export function TutorialTrigger({ onRestart, compact }: TutorialTriggerProps) {
-  return (
-    <button
-      onClick={() => {
-        resetTutorialCompleted();
-        onRestart();
-      }}
-      title={compact ? "Reiniciar tutorial" : undefined}
-      aria-label="Reiniciar tutorial de bienvenida"
-      className={`flex items-center rounded-input text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-c-violet ${
-        compact
-          ? "mx-auto h-[34px] w-[34px] justify-center"
-          : "w-full gap-[9px] px-[10px] py-[6px]"
-      }`}
-    >
-      <RotateCcw className="h-[14px] w-[14px] shrink-0" />
-      {!compact && <span className="text-[12px]">Tutorial</span>}
-    </button>
-  );
-}
+export { isTutorialCompleted, markTutorialCompleted, resetTutorialCompleted, TutorialTrigger } from "@/components/tutorial-trigger";

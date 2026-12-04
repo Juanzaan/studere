@@ -1,14 +1,14 @@
 "use client";
 
 import {
-  Sparkles,
-  ClipboardCheck,
-  Layers,
-  Brain,
-  ListTodo,
-  Lightbulb,
-  StickyNote,
-} from "lucide-react";
+  IconFlashcards,
+  IconInsights,
+  IconMindMap,
+  IconNotes,
+  IconQuiz,
+  IconSummary,
+  IconTasks,
+} from "@/components/brand/icons";
 
 const FOCUS_PANELS = ["summary", "quiz", "flashcards", "mindmap", "tasks", "insights", "notes"] as const;
 export type FocusPanel = (typeof FOCUS_PANELS)[number];
@@ -23,14 +23,14 @@ const FOCUS_LABELS: Record<FocusPanel, string> = {
   notes: "Mis Notas",
 };
 
-const FOCUS_ICONS: Record<FocusPanel, typeof Sparkles> = {
-  summary: Sparkles,
-  quiz: ClipboardCheck,
-  flashcards: Layers,
-  mindmap: Brain,
-  tasks: ListTodo,
-  insights: Lightbulb,
-  notes: StickyNote,
+const FOCUS_ICONS: Record<FocusPanel, typeof IconSummary> = {
+  summary: IconSummary,
+  quiz: IconQuiz,
+  flashcards: IconFlashcards,
+  mindmap: IconMindMap,
+  tasks: IconTasks,
+  insights: IconInsights,
+  notes: IconNotes,
 };
 
 interface FocusPanelSwitcherProps {
@@ -47,10 +47,11 @@ export function FocusPanelSwitcher({ activePanel, onPanelChange }: FocusPanelSwi
           <button
             key={panel}
             onClick={() => onPanelChange(panel)}
-            className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-1 ${
+            aria-pressed={activePanel === panel}
+            className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-c-ring focus-visible:ring-offset-1 ${
               activePanel === panel
-                ? "bg-violet-50 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300"
-                : "bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700"
+                ? "bg-c-blue-soft text-c-blue"
+                : "bg-c-surface-2 text-c-muted hover:bg-c-border"
             }`}
           >
             <Icon className="h-3.5 w-3.5" />

@@ -7,11 +7,8 @@ import {
   createInsights,
   createWelcomeChat,
   calculateStreak,
-  calculateTrialMinutesUsed,
-  isTrialExhausted,
   normalizeSession,
 } from '@/lib/session-utils';
-import { TRIAL_MINUTES } from '@/lib/constants';
 import { StudySession } from '@/lib/types';
 
 describe('session-utils.ts', () => {
@@ -273,9 +270,10 @@ describe('session-utils.ts', () => {
       expect(chat[0].content).toContain('Test Course');
     });
 
-    it('should include summary in welcome message', () => {
+    it('should include the summary prose, without Markdown headings', () => {
       const chat = createWelcomeChat(mockSession);
-      expect(chat[0].content).toContain('Main Concept');
+      expect(chat[0].content).toContain('This is the first paragraph.');
+      expect(chat[0].content).not.toContain('##');
     });
 
     it('should handle missing course gracefully', () => {
@@ -406,10 +404,10 @@ describe('session-utils.ts', () => {
       const normalized = normalizeSession(session);
       
       expect(normalized.transcript[0].id).toBe('seg-1');
-      expect(normalized.transcript[0].speaker).toBe('Profesor');
-      expect(normalized.transcript[0].timestamp).toBe('00:00');
+      expect(normalized.transcript[0].speaker).toBe('');
+      expect(normalized.transcript[0].timestamp).toBe('');
       expect(normalized.transcript[1].id).toBe('seg-2');
-      expect(normalized.transcript[1].speaker).toBe('Clase');
+      expect(normalized.transcript[1].speaker).toBe('');
     });
 
     it('should create default actionItems if missing', () => {
@@ -554,47 +552,4 @@ describe('session-utils.ts', () => {
     });
   });
 
-  describe('calculateTrialMinutesUsed', () => {
-    function session(minutes: number) {
-      return { stats: { estimatedDurationMinutes: minutes } };
-    }
-
-    it('should return 0 for no sessions', () => {
-      expect(calculateTrialMinutesUsed([])).toBe(0);
-    });
-
-    it('should sum estimatedDurationMinutes across sessions', () => {
-      expect(calculateTrialMinutesUsed([session(45), session(10), session(5)])).toBe(60);
-    });
-
-    it('should treat missing stats as explicit zero minutes', () => {
-      expect(calculateTrialMinutesUsed([{} as StudySession, session(30)])).toBe(30);
-    });
-
-    it('should return the uncapped total even when above the limit', () => {
-      expect(calculateTrialMinutesUsed([session(90), session(90)])).toBe(180);
-    });
-  });
-
-  describe('isTrialExhausted', () => {
-    function session(minutes: number) {
-      return { stats: { estimatedDurationMinutes: minutes } };
-    }
-
-    it('should be false when still under the trial limit', () => {
-      expect(isTrialExhausted([session(20), session(80)])).toBe(false);
-    });
-
-    it('should be true when total reaches exactly the trial limit', () => {
-      expect(isTrialExhausted([session(TRIAL_MINUTES)])).toBe(true);
-    });
-
-    it('should be true when total surpasses the trial limit', () => {
-      expect(isTrialExhausted([session(TRIAL_MINUTES - 10), session(30)])).toBe(true);
-    });
-
-    it('should be false when there are no sessions', () => {
-      expect(isTrialExhausted([])).toBe(false);
-    });
-  });
 });

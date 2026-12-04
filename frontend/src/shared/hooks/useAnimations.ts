@@ -1,45 +1,19 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { gsap } from "gsap";
-import { useGSAP } from "@gsap/react";
-
-gsap.registerPlugin(useGSAP);
+import React, { useEffect, useLayoutEffect } from "react";
+import { animate, stagger, type DOMKeyframesDefinition } from "motion";
 
 // ─── Shared animation config ───────────────────────────────────────────────
-// All animations across the app use these defaults for consistency.
+// One curve app-wide: a strong ease-out. Durations in seconds (Motion's unit).
+export const EASE_OUT: [number, number, number, number] = [0.23, 1, 0.32, 1];
+export const EASE_IN_OUT: [number, number, number, number] = [0.77, 0, 0.175, 1];
+
 export const ANIMATION_CONFIG = {
-  duration: { fast: 0.2, normal: 0.35, slow: 0.5, stagger: 0.06 },
-  ease: {
-    out: "power2.out",
-    inOut: "power2.inOut",
-    bounce: "back.out(1.7)",
-    smooth: "cubic-bezier(0.22, 1, 0.36, 1)",
-  },
-  distance: { y: 16, x: 12, slide: 400 },
-  /** On narrow viewports (<768px) distances and durations are reduced */
-  mobile: {
-    distance: { y: 8, x: 6, slide: 100 },
-    duration: { fast: 0.15, normal: 0.25, slow: 0.35, stagger: 0.04 },
-  },
+  duration: { fast: 0.15, normal: 0.2, slow: 0.25 },
+  ease: { out: EASE_OUT, inOut: EASE_IN_OUT },
 } as const;
 
-function useIsMobile(): boolean {
-  const [mobile, setMobile] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia("(max-width: 767px)");
-    const handler = (e: MediaQueryListEvent | MediaQueryList) => setMobile(e.matches);
-    handler(mq);
-    mq.addEventListener("change", handler as EventListener);
-    return () => mq.removeEventListener("change", handler as EventListener);
-  }, []);
-  return mobile;
-}
-
-/** Resolve a config value — if mobile and a mobile override exists, use it. */
-function cfg<T>(mobile: boolean, normal: T, mobileVal: T): T {
-  return mobile ? mobileVal : normal;
-}
+const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 // ─── prefers-reduced-motion SSOT ───────────────────────────────────────────
 export function prefersReducedMotion(): boolean {
@@ -47,199 +21,136 @@ export function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+type Targets = Element | Element[] | NodeListOf<Element>;
+
+function list(targets: Targets): HTMLElement[] {
+  if (targets instanceof Element) return [targets as HTMLElement];
+  return Array.from(targets) as HTMLElement[];
+}
+
+/**
+ * Animate from a starting state to the element's resting style. The start is
+ * written synchronously first, so the element never shows a frame in its
+ * final place before the animation picks it up.
+ */
+export function enter(
+  targets: Targets,
+  from: { opacity?: number; y?: number; x?: number; scale?: number },
+  options: { duration?: number; delay?: number | ReturnType<typeof stagger> } = {},
+) {
+  const els = list(targets);
+  if (!els.length) return;
+  for (const el of els) {
+    if (from.opacity !== undefined) el.style.opacity = String(from.opacity);
+    const t = [
+      from.x ? `translateX(${from.x}px)` : "",
+      from.y ? `translateY(${from.y}px)` : "",
+      from.scale !== undefined ? `scale(${from.scale})` : "",
+    ].join(" ").trim();
+    if (t) el.style.transform = t;
+  }
+  const keyframes: DOMKeyframesDefinition = {};
+  if (from.opacity !== undefined) keyframes.opacity = [from.opacity, 1];
+  if (from.y) keyframes.y = [from.y, 0];
+  if (from.x) keyframes.x = [from.x, 0];
+  if (from.scale !== undefined) keyframes.scale = [from.scale, 1];
+  return animate(els, keyframes, {
+    duration: options.duration ?? ANIMATION_CONFIG.duration.normal,
+    delay: options.delay ?? 0,
+    ease: EASE_OUT,
+  });
+}
+
 // ─── Hooks ─────────────────────────────────────────────────────────────────
 
 /**
- * Staggered fade-in + slide-up for child elements selected by `selector`.
- * Respects prefers-reduced-motion (no animation) and mobile breakpoints.
+ * The one page entrance of the app shell. Children of `rootRef` mark their
+ * role with `data-enter`:
+ *
+ * - `lead`    the page title: 0ms, 220ms, fade + 8px rise
+ * - `support` description and header actions: 40ms, 200ms, fade + 4px rise
+ * - `content` the page body as one block: 60ms, 200ms, fade only
+ *
+ * Rows, cards and filters inside a block never get their own entrance: the
+ * block carries them (one entrance per container, no stagger on lists the
+ * user opens many times a day). The group settles by ~260ms. With reduced
+ * motion everything fades in together, without movement.
+ */
+export function usePageEntrance(rootRef: React.RefObject<Element | null>) {
+  useIsoLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const pick = (role: string) => root.querySelectorAll(`[data-enter="${role}"]`);
+
+    if (prefersReducedMotion()) {
+      const all = root.querySelectorAll("[data-enter]");
+      const a = enter(all, { opacity: 0 }, { duration: 0.15 });
+      return () => a?.stop();
+    }
+
+    const runs = [
+      enter(pick("lead"), { opacity: 0, y: 8 }, { duration: 0.22 }),
+      enter(pick("support"), { opacity: 0, y: 4 }, { duration: 0.2, delay: 0.04 }),
+      enter(pick("content"), { opacity: 0 }, { duration: 0.2, delay: 0.06 }),
+    ];
+    return () => runs.forEach((r) => r?.complete());
+  }, []);
+}
+
+/**
+ * Short fade + rise for the children matched by `selector`, with a small
+ * stagger capped so the group settles within ~400ms. For rare surfaces only
+ * (empty states), never for lists the user opens many times a day.
  */
 export function useFadeInStagger(
-  containerRef: React.RefObject<Element>,
+  containerRef: React.RefObject<Element | null>,
   selector: string,
-  options: {
-    y?: number;
-    duration?: number;
-    stagger?: number;
-    delay?: number;
-    /** Starting scale (1 = no scale). E.g. 0.96 gives a subtle "zoom in" feel. */
-    scale?: number;
-    /** GSAP easing string. Defaults to "power2.out". Use "smooth" for the custom cubic-bezier. */
-    ease?: string;
-  } = {},
+  options: { y?: number; delay?: number } = {},
 ) {
-  const isMobile = useIsMobile();
-
-  useGSAP(() => {
+  useIsoLayoutEffect(() => {
     if (prefersReducedMotion()) return;
     const elements = containerRef.current?.querySelectorAll(selector);
     if (!elements?.length) return;
-
-    const y = options.y ?? cfg(isMobile, ANIMATION_CONFIG.distance.y, ANIMATION_CONFIG.mobile.distance.y);
-    gsap.fromTo(
-      elements,
-      { autoAlpha: 0, y, scale: options.scale ?? 1 },
-      {
-        autoAlpha: 1,
-        y: 0,
-        scale: 1,
-        duration: options.duration ?? cfg(isMobile, ANIMATION_CONFIG.duration.normal, ANIMATION_CONFIG.mobile.duration.normal),
-        stagger: options.stagger ?? cfg(isMobile, ANIMATION_CONFIG.duration.stagger, ANIMATION_CONFIG.mobile.duration.stagger),
-        delay: options.delay ?? 0,
-        ease: ANIMATION_CONFIG.ease[options.ease as keyof typeof ANIMATION_CONFIG.ease] ?? options.ease ?? ANIMATION_CONFIG.ease.out,
-      },
-    );
-  }, { scope: containerRef });
+    const each = Math.min(0.04, 0.15 / Math.max(elements.length - 1, 1));
+    const a = enter(elements, { opacity: 0, y: Math.min(options.y ?? 8, 8) }, {
+      duration: 0.25,
+      delay: stagger(each, { startDelay: Math.min(options.delay ?? 0, 0.1) }),
+    });
+    return () => a?.complete();
+  }, []);
 }
 
-/**
- * Scale bounce entrance — great for badges, stat numbers, buttons.
- */
+/** Fade in from a slightly smaller size: badges, dialogs, small cards. */
 export function useScaleBounce(
-  ref: React.RefObject<Element>,
+  ref: React.RefObject<Element | null>,
   options: { fromScale?: number; duration?: number; delay?: number } = {},
 ) {
-  const isMobile = useIsMobile();
-
-  useGSAP(() => {
+  useIsoLayoutEffect(() => {
     if (prefersReducedMotion() || !ref.current) return;
-    gsap.fromTo(
-      ref.current,
-      { scale: options.fromScale ?? 0.8, autoAlpha: 0 },
-      {
-        scale: 1,
-        autoAlpha: 1,
-        duration: options.duration ?? cfg(isMobile, ANIMATION_CONFIG.duration.normal, ANIMATION_CONFIG.mobile.duration.normal),
-        delay: options.delay ?? 0,
-        ease: ANIMATION_CONFIG.ease.bounce,
-      },
-    );
-  }, { scope: ref });
+    const a = enter(ref.current, { opacity: 0, scale: Math.max(options.fromScale ?? 0.96, 0.9) }, {
+      duration: Math.min(options.duration ?? 0.2, 0.3),
+      delay: options.delay ?? 0,
+    });
+    return () => a?.complete();
+  }, []);
 }
 
-/**
- * Continuous pulse loop — use sparingly (recording indicator, loading dots).
- */
-export function usePulseLoop(
-  ref: React.RefObject<Element>,
-  options: { scale?: number; opacity?: number; duration?: number } = {},
-) {
-  useGSAP(() => {
-    if (prefersReducedMotion() || !ref.current) return;
-    const props: gsap.TweenVars = {
-      duration: options.duration ?? 1.5,
-      repeat: -1,
-      yoyo: true,
-      ease: "sine.inOut",
-    };
-    if (options.scale) props.scale = options.scale;
-    if (options.opacity !== undefined) props.opacity = options.opacity;
-    gsap.to(ref.current, props);
-  }, { scope: ref });
-}
-
-/**
- * Slide in from a direction — for panels, modals, toasts.
- * On mobile the slide distance is reduced.
- */
+/** Slide in from a side: toasts and panels. Short travel, 200ms. */
 export function useSlideIn(
-  ref: React.RefObject<Element>,
+  ref: React.RefObject<Element | null>,
   direction: "right" | "left" | "up" | "down" = "right",
   options: { distance?: number; duration?: number } = {},
 ) {
-  const isMobile = useIsMobile();
-
-  useGSAP(() => {
-    if (prefersReducedMotion() || !ref.current) return;
-    const dist = options.distance ?? cfg(isMobile, ANIMATION_CONFIG.distance.slide, ANIMATION_CONFIG.mobile.distance.slide);
-    const axis = direction === "right" || direction === "left" ? "x" : "y";
+  useIsoLayoutEffect(() => {
+    if (!ref.current) return;
+    if (prefersReducedMotion()) {
+      const a = enter(ref.current, { opacity: 0 }, { duration: 0.15 });
+      return () => a?.complete();
+    }
+    const dist = options.distance ?? 24;
     const sign = direction === "right" || direction === "down" ? dist : -dist;
-    gsap.fromTo(
-      ref.current,
-      { [axis]: sign, autoAlpha: 0, scale: 0.95 },
-      {
-        [axis]: 0,
-        autoAlpha: 1,
-        scale: 1,
-        duration: options.duration ?? cfg(isMobile, ANIMATION_CONFIG.duration.normal, ANIMATION_CONFIG.mobile.duration.normal),
-        ease: ANIMATION_CONFIG.ease.bounce,
-      },
-    );
-  }, { scope: ref });
-}
-
-// ─── New: Entrance stagger (list/item groups) ──────────────────────────────
-
-/**
- * Staggered entrance with slide-up for a list of refs or container children.
- * Unlike `useFadeInStagger` (querySelector-based), this one takes an array of
- * refs — useful when items are virtualised or dynamically generated.
- */
-export function useStaggeredList(
-  itemsRefs: React.RefObject<Element>[],
-  options: {
-    y?: number;
-    duration?: number;
-    stagger?: number;
-    delay?: number;
-  } = {},
-) {
-  const isMobile = useIsMobile();
-
-  useGSAP(() => {
-    if (prefersReducedMotion()) return;
-    const valid = itemsRefs.map((r) => r.current).filter(Boolean);
-    if (!valid.length) return;
-
-    const y = options.y ?? cfg(isMobile, ANIMATION_CONFIG.distance.y, ANIMATION_CONFIG.mobile.distance.y);
-    gsap.fromTo(
-      valid,
-      { autoAlpha: 0, y },
-      {
-        autoAlpha: 1,
-        y: 0,
-        duration: options.duration ?? cfg(isMobile, ANIMATION_CONFIG.duration.normal, ANIMATION_CONFIG.mobile.duration.normal),
-        stagger: options.stagger ?? cfg(isMobile, ANIMATION_CONFIG.duration.stagger, ANIMATION_CONFIG.mobile.duration.stagger),
-        delay: options.delay ?? 0,
-        ease: ANIMATION_CONFIG.ease.out,
-      },
-    );
-  });
-}
-
-// ─── Utility: animate panel switch ─────────────────────────────────────────
-
-/**
- * Smooth panel transition: quickly fade-out the old panel, then fade-in the new.
- * Returns a promise that resolves when the entrance completes.
- */
-export function animatePanelSwitch(
-  container: Element,
-  options?: { exitDuration?: number; enterDuration?: number },
-): Promise<void> {
-  if (prefersReducedMotion()) return Promise.resolve();
-
-  return new Promise((resolve) => {
-    const children = Array.from(container.children) as HTMLElement[];
-    const tl = gsap.timeline({
-      onComplete: () => resolve(),
-    });
-
-    tl.to(children, {
-      autoAlpha: 0,
-      y: -8,
-      duration: options?.exitDuration ?? 0.15,
-      ease: "power2.in",
-      stagger: { each: 0.02, from: "end" },
-    });
-
-    tl.set(children, { y: 12, clearProps: "y" }, "+=0.05");
-
-    tl.to(children, {
-      autoAlpha: 1,
-      y: 0,
-      duration: options?.enterDuration ?? 0.3,
-      ease: ANIMATION_CONFIG.ease.smooth,
-      stagger: { each: 0.04, from: "start" },
-    });
-  });
+    const from = direction === "right" || direction === "left" ? { x: sign } : { y: sign };
+    const a = enter(ref.current, { opacity: 0, ...from }, { duration: options.duration ?? ANIMATION_CONFIG.duration.normal });
+    return () => a?.complete();
+  }, []);
 }

@@ -4,7 +4,7 @@ export const termsEn: LegalDoc = {
   lang: "en",
   title: "Terms of Service",
   updatedLabel: "Last updated",
-  updated: "2026-08-14",
+  updated: "2026-12-04",
   intro:
     "These Terms of Service govern your use of Studere. By creating an account or using the Service you agree to these Terms. If you do not agree, do not use the application.",
   sections: [
@@ -13,7 +13,7 @@ export const termsEn: LegalDoc = {
       heading: "1. Parties and subject matter",
       paragraphs: [
         "Studere (\"Studere\", \"the Service\", \"we\") is a web study application that turns class recordings, transcripts and notes into study material: summaries, flashcards, quizzes, mind maps, exercises and tutoring through Stude.",
-        "The Service is operated by [legal name of the operator], with registered address at [city], Uruguay, and contact at [contact email].",
+        "The Service is operated by Juan Pablo Zanolli, with registered address in Maldonado, Uruguay, and contact at [contact email].",
         "These Terms govern the relationship between the operator and the person using the Service (\"the User\", \"you\").",
       ],
     },
@@ -29,7 +29,7 @@ export const termsEn: LegalDoc = {
       id: "ai-disclosure",
       heading: "3. Use of artificial intelligence",
       paragraphs: [
-        "Studere uses artificial intelligence models (Azure OpenAI) to transcribe audio, generate summaries, flashcards, quizzes, mind maps and exercises, and to respond in the Stude tutoring chat.",
+        "Studere uses third-party artificial intelligence models to transcribe audio, generate summaries, flashcards, quizzes, mind maps and exercises, and to respond in the Stude tutoring chat.",
         "AI-generated content may contain errors, omissions or inaccuracies. The User must verify generated information before relying on it for academic or any other purposes. Studere does not warrant the accuracy, completeness or suitability of generated content.",
         "The User must not present AI-generated material as their own human work in contexts where that is prohibited (for example, in assessments that exclude it).",
       ],
@@ -47,10 +47,12 @@ export const termsEn: LegalDoc = {
       id: "subscriptions",
       heading: "5. Subscriptions and payments",
       paragraphs: [
-        "The Service offers a free trial plan and paid subscription plans. The subscription fee covers, among other things, the artificial intelligence processing required to operate the Service.",
+        "The Service offers a free seven (7) day trial from account creation, with no card required, and a paid subscription. When the trial ends, the User keeps access to their saved material; the artificial intelligence features require the subscription. The subscription fee covers, among other things, the artificial intelligence processing required to operate the Service.",
         "Before subscribing, the User will see the total price of the plan, the billing period and the renewal conditions. Subscribing implies acceptance of that price and of automatic renewal, unless cancelled in advance by the User.",
-        "Cancellation can be done at any time from the User's account or by contacting [contact email]. Cancellation does not generate a refund for the already-invoiced period, except where applicable law (including Uruguay's Ley N.º 17.250 on consumer relations and its amendments) provides otherwise.",
-        "Payments are processed through a third-party payment processor ([name of the processor, to be confirmed]). Studere does not store credit or debit card data.",
+        "Right of withdrawal: because the contract is made at a distance, the User may withdraw from it within five (5) business days of subscribing, at no cost or penalty, under article 16 of Uruguay's Law N.º 17.250. In that case everything paid is refunded.",
+        "If the User lives outside Uruguay, the mandatory consumer protection rules of their country also apply in addition to these Terms (for example, the ten-calendar-day right of withdrawal in Argentina or the fourteen-day right in the European Union). Where two periods overlap, the one more favourable to the User applies.",
+        "Cancellation can be done at any time from the User's account or by contacting [contact email], through the same channel used to subscribe and with no extra steps. Outside the withdrawal periods, cancellation stops renewal and does not generate a refund for the already-invoiced period, except where applicable law provides otherwise.",
+        "Subscriptions are sold through Polar Software, Inc. (polar.sh), which acts as reseller and merchant of record: it takes the payment, issues the receipt and calculates and remits the consumption taxes of the User's country, which are shown before confirming. Polar's purchase terms also apply to the payment. Studere does not receive or store card data. The User can change their payment method, see their receipts and cancel from the \"Tu plan\" page of their account. Refunds due under this section are handled through Polar.",
       ],
     },
     {
@@ -106,7 +108,7 @@ export const termsEn: LegalDoc = {
       paragraphs: [
         "Any dispute arising from these Terms shall first be pursued through direct negotiation for thirty (30) calendar days and, if unresolved, through mediation.",
         "The parties may voluntarily submit the dispute to arbitration if they agree in writing. Nothing in this clause prevents the User from claiming before ordinary courts, consumer protection authorities or the Uruguayan data protection authority (URCDP), where the law allows it.",
-        "These Terms are governed by the laws of the Oriental Republic of Uruguay. For non-consumer matters not submitted to arbitration or mediation, the parties submit to the courts of [city], Uruguay.",
+        "These Terms are governed by the laws of the Oriental Republic of Uruguay, without prejudice to the mandatory consumer protection rules of the User's country of residence, which apply where they are more favourable. A consumer User may bring claims before the courts or authorities of their domicile where their law so provides. For non-consumer matters not submitted to arbitration or mediation, the parties submit to the courts of Maldonado, Uruguay.",
       ],
     },
     {
