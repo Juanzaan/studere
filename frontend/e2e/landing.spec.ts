@@ -47,6 +47,16 @@ test('koi do not jump back on scroll', async ({ page }) => {
   expect(Math.abs(after - before)).toBeLessThan(12);
 });
 
+test('feeding shows no toast and brings a gold companion', async ({ page }) => {
+  await open(page);
+  await restAfterHero(page);
+  await page.evaluate(() => (window as any).__pond.feed(12));
+  await page.waitForTimeout(300);
+  await expect(page.locator('.pond-note')).toHaveCount(0);
+  const gold = await page.evaluate(() => (window as any).__pond.fish.filter((f: any) => f.gold).length);
+  expect(gold).toBe(1);
+});
+
 test('profe stands up when you stop', async ({ page }) => {
   await open(page);
   await restAfterHero(page);

@@ -367,8 +367,6 @@ footer .wordmark .w::before{background:#6B5221}
 @media (max-width:700px){.pond-toggle{width:44px;height:44px;padding:0;justify-content:center;right:12px;bottom:12px}.pond-toggle span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
 .js .pond-toggle{display:inline-flex}
 .js footer .wrap{padding-bottom:76px}
-.pond-note{position:fixed;left:50%;bottom:24px;z-index:45;transform:translate(-50%,8px);padding:10px 16px;border-radius:10px;background:var(--ink);color:var(--sheet);font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s ease,transform .3s var(--ease);max-width:calc(100% - 32px);text-align:center}
-.pond-note.on{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){.pond,.js .pond,.js .pond-toggle{display:none}}
 /* Story: the hero frame plays itself, sections rise in, materials pin while their tabs advance, then the page sinks into the aquarium. */
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -911,7 +909,6 @@ section.block.pinned{padding:0;height:400vh}
 </script>
 <canvas class="pond" id="pond" aria-hidden="true"></canvas>
 <button type="button" class="pond-toggle" id="pondToggle" aria-pressed="false"><svg viewBox="0 0 22 12" aria-hidden="true" shape-rendering="crispEdges"><path fill="#B8741F" d="M4 4h2v4H4zM6 2h8v8H6zM14 4h2v4h-2zM16 2h2v2h-2zM16 8h2v2h-2zM18 0h2v2h-2zM18 10h2v2h-2z"/><path fill="#F4EFE6" d="M8 4h2v2H8z"/><path fill="#1F1A15" d="M12 6h2v2h-2z"/></svg><span id="pondLabel">Pausar animaciones</span></button>
-<p class="pond-note" id="pondNote" role="status" aria-live="polite"></p>
 <script>
 // Story. The hero frame plays a real exchange with Stude, sections rise in as you reach them,
 // "De una clase" holds still while its four tabs go by, and the aquarium tells why we exist.
@@ -1027,10 +1024,10 @@ section.block.pinned{padding:0;height:400vh}
 // and then, lean into your scroll, come to a slow cursor, flee a fast one, come when you hold the
 // mouse down, scatter when you click near them and eat food you drop on empty paper.
 (function(){
-  var cv=document.getElementById('pond'),note=document.getElementById('pondNote'),hero=document.getElementById('hero');
+  var cv=document.getElementById('pond'),hero=document.getElementById('hero');
   if(!cv||!cv.getContext||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   var cx=cv.getContext('2d'),C=7,W,H,dpr,cols,rows,val,col,fish=[],food=[],rings=[];
-  var mouse={x:-1e4,y:-1e4,v:0,t:0,down:0},sv=0,lastY=scrollY,lastS=performance.now(),heroOut=false,inAqua=false,running=false,raf=0,last=0,noteT=0;
+  var mouse={x:-1e4,y:-1e4,v:0,t:0,down:0},sv=0,lastY=scrollY,lastS=performance.now(),heroOut=false,inAqua=false,running=false,raf=0,last=0;
   var flags={mate:false,deckDone:false,eaten:0,scares:0,tourTaken:false},fin=null;
   var PAL={kohaku:['#B8741F','#F4EFE6'],sumi:['#2A231C','#EFC75F'],ogon:['#EFC75F','#B8741F']};
   function measure(){W=innerWidth;H=innerHeight;C=W<700?6:7;dpr=Math.min(devicePixelRatio||1,2);cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
@@ -1045,9 +1042,9 @@ section.block.pinned{padding:0;height:400vh}
   function step(dt){
     var t=performance.now()/1000,k,i;
     sv*=Math.pow(.02,dt);mouse.v*=Math.pow(.05,dt);
-    var n=0;for(k=0;k<fish.length;k++)if(!fish[k].leave&&fish[k].mode==='swim')n++;
+    var n=0;for(k=0;k<fish.length;k++)if(!fish[k].leave&&!fish[k].gold&&fish[k].mode==='swim')n++;
     if(n<want())fish.push(spawn(fish.length,false));
-    else if(n>want()){for(k=fish.length-1;k>=0;k--)if(!fish[k].leave&&!fish[k].isProfe&&fish[k].mode==='swim'){fish[k].leave=true;break}}
+    else if(n>want()){for(k=fish.length-1;k>=0;k--)if(!fish[k].leave&&!fish[k].isProfe&&!fish[k].gold&&fish[k].mode==='swim'){fish[k].leave=true;break}}
     var calling=mouse.down&&t-mouse.down>.4;
     for(i=fish.length-1;i>=0;i--){var f=fish[i];
       if(f.mode!=='swim'){if(hooks.step)hooks.step(f,dt,t);continue}
@@ -1079,17 +1076,14 @@ section.block.pinned{padding:0;height:400vh}
       if(f.flee>0){f.flee-=dt;speed=f.sp*3.2}else f.a+=wrapA(desired-f.a)*Math.min(1,dt*turn);
       var sp=speed*(1+.15*Math.sin(t*3+f.seed));f.x+=Math.cos(f.a)*sp*dt;f.y+=Math.sin(f.a)*sp*dt;
       var tr=f.trail;if(!tr.length||Math.hypot(tr[0]-f.x,tr[1]-f.y)>C*.85){tr.unshift(f.x,f.y);if(tr.length>f.len*2)tr.length=f.len*2}
-      for(k=food.length-1;k>=0;k--)if(Math.hypot(food[k].x-f.x,food[k].y-f.y)<18){rings.push({x:food[k].x,y:food[k].y,r:4,a:.8});food.splice(k,1);fedOne(f)}
+      for(k=food.length-1;k>=0;k--)if(Math.hypot(food[k].x-f.x,food[k].y-f.y)<18){rings.push({x:food[k].x,y:food[k].y,r:4,a:.8});food.splice(k,1);fedOne()}
     }
     for(k=0;k<food.length;k++){food[k].y+=14*dt;food[k].x+=Math.sin(t*2+k)*6*dt}
     for(k=rings.length-1;k>=0;k--){rings[k].r+=60*dt;rings[k].a-=dt*1.1;if(rings[k].a<=0)rings.splice(k,1)}
     if(hooks.after)hooks.after(dt,t);
   }
-  function fedOne(f){flags.eaten++;var e=flags.eaten;
-    if(e===3)tell('Les gusta. Pero ojo: pez que come de más, nada lento.');
-    if(e===7){f.kind='ogon';f.len+=3;tell('Apareció un koi dorado. Dicen que trae suerte en los parciales.')}
-    if(e===12)tell('Los peces ya comieron. ¿Y vos? Estudiar con hambre no rinde.')}
-  function tell(txt){note.textContent=txt;note.classList.add('on');clearTimeout(noteT);noteT=setTimeout(function(){note.classList.remove('on')},4200)}
+  // At 7 bites a second gold koi joins the profe, quietly; it never leaves.
+  function fedOne(){flags.eaten++;if(flags.eaten===7){var g=spawn(fish.length,false);g.kind='ogon';g.gold=true;g.len=17;fish.push(g)}}
 
   function stamp(g,cc,x,y,r,c,v){var ci=x/C,cj=y/C,R=Math.ceil(r);
     for(var j=(cj|0)-R;j<=(cj|0)+R;j++){if(j<0||j>=rows)continue;for(var i=(ci|0)-R;i<=(ci|0)+R;i++){if(i<0||i>=cols)continue;
@@ -1167,7 +1161,7 @@ section.block.pinned{padding:0;height:400vh}
   document.addEventListener('visibilitychange',sync);
   var rt;addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(measure,150)});
   // Read-only view for tests and curious people in the console; flags stay live.
-  Object.defineProperty(window,'__pond',{get:function(){return {running:running,fish:fish.map(function(f){return {x:f.x,y:f.y,mode:f.mode}}),profe:hooks.profeView?hooks.profeView():null,flags:flags,pickFinale:pickFinale}}});
+  Object.defineProperty(window,'__pond',{get:function(){return {running:running,fish:fish.map(function(f){return {x:f.x,y:f.y,mode:f.mode,kind:f.kind,gold:!!f.gold}}),feed:function(n){for(var i=0;i<n;i++)fedOne()},profe:hooks.profeView?hooks.profeView():null,flags:flags,pickFinale:pickFinale}}});
   // ---------- El profe: one koi that stands up as a tutor when you stop scrolling ----------
   var PC={h:'#2A231C',g:'#1F1A15',s:'#E3B98C',y:'#EFC75F',d:'#C99A2E',i:'#3A3129',b:'#8A590B',w:'#1F1A15',p:'#FBF8F2'};
   var HEAD=['....hhhh.......','...hhhhhh......','..hhhhhhhh.....','..hhssssss.....','..hsggsggs.....','...ssssss......','....ssss.......'];
