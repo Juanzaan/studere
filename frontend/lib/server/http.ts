@@ -1,6 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import { consumeQuota, quotaMessage, type UsageKind } from "@/lib/server/rate-limit";
+import { getPlan, planAllowsAI, PLAN_REQUIRED } from "@/lib/server/billing";
 
 export function jsonError(status: number, error: string, extra?: Record<string, unknown>) {
   return NextResponse.json({ error, ...extra }, { status });
@@ -30,12 +31,16 @@ export async function requireCaller(request: Request): Promise<Caller | NextResp
   return { userId, ip: clientIp(request) };
 }
 
-/** Charge the quota, or return the 429 response to send instead. */
+/** Check the plan and charge the quota, or return the 402/429 response to send instead. */
 export async function chargeQuota(
   kind: UsageKind,
   caller: Caller,
   units = 1,
 ): Promise<NextResponse | null> {
+  // After the free trial the AI needs a subscription (402: payment required).
+  const plan = await getPlan(caller.userId);
+  if (!planAllowsAI(plan)) return jsonError(402, PLAN_REQUIRED.error, { code: PLAN_REQUIRED.code });
+
   const result = await consumeQuota(kind, caller.userId, caller.ip, units);
   if (result.ok) return null;
   return NextResponse.json(

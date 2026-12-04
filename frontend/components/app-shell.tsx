@@ -11,6 +11,7 @@ import { STORAGE_FULL_EVENT } from "@/lib/local-storage-guard";
 import { SESSIONS_UPDATED_EVENT } from "@/lib/storage";
 import { storageUsage, STORAGE_WARN_RATIO } from "@/lib/storage-usage";
 import { useRouter } from "next/navigation";
+import { PLAN_REQUIRED_EVENT } from "@/lib/api";
 import { FocusProvider, useFocus } from "@/lib/focus-context";
 import TutorialContext, { useTutorialContext } from "@/lib/tutorial-context";
 import dynamic from "next/dynamic";
@@ -112,6 +113,22 @@ function StorageFullNotice() {
     check();
     window.addEventListener(SESSIONS_UPDATED_EVENT, check);
     return () => window.removeEventListener(SESSIONS_UPDATED_EVENT, check);
+  }, [toast, router]);
+  // The trial ended: say so once per attempt, with the way to subscribe.
+  useEffect(() => {
+    let last = 0;
+    const onPlan = () => {
+      if (Date.now() - last < 5000) return;
+      last = Date.now();
+      toast.warning(
+        "Tu prueba terminó",
+        "Tus clases guardadas siguen acá. Para usar la IA otra vez, suscribite.",
+        12000,
+        { label: "Ver planes", onClick: () => router.push("/billing") },
+      );
+    };
+    window.addEventListener(PLAN_REQUIRED_EVENT, onPlan);
+    return () => window.removeEventListener(PLAN_REQUIRED_EVENT, onPlan);
   }, [toast, router]);
   useEffect(() => {
     let last = 0;

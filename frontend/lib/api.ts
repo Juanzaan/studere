@@ -71,6 +71,16 @@ export type TranscribeAudioOptions = {
   retryDelays?: number[];
 };
 
+/** Dispatched on `window` when an AI request is refused because the trial ended. */
+export const PLAN_REQUIRED_EVENT = "studere:plan-required";
+
+/** A 402 from the API means the free trial is over: the app shell offers the plan page. */
+function flagPlanRequired(status: number, body: unknown) {
+  if (status !== 402 || typeof window === "undefined") return;
+  const code = (body as { code?: unknown } | null)?.code;
+  if (code === "plan_required") window.dispatchEvent(new Event(PLAN_REQUIRED_EVENT));
+}
+
 /** A failure worth trying again: the connection dropped, or the server hiccuped. */
 class RetryableError extends Error {}
 
@@ -130,6 +140,7 @@ async function transcribeChunk(file: File, language?: string, token?: string): P
 
   if (!res.ok) {
     const body = await res.json().catch(() => null);
+    flagPlanRequired(res.status, body);
     const errorMsg = body?.error || 'Error desconocido del servidor';
     const message = `Error al transcribir audio: ${errorMsg}`;
     // Gateway hiccups pass; a refused file or a spent quota does not.
@@ -225,6 +236,7 @@ export async function readBoardPhoto(file: File, token?: string): Promise<string
     70000, // server-side vision timeout is 50 s
   );
   const body = await res.json().catch(() => null);
+  if (!res.ok) flagPlanRequired(res.status, body);
   if (!res.ok) throw new Error(body?.error || "No se pudo leer la foto.");
   if (typeof body?.text !== "string" || !body.text.trim()) throw new Error("La foto no devolvió texto.");
   return body.text;
@@ -279,6 +291,7 @@ export async function generateStudySession(
 
   if (!res.ok) {
     const body = await res.json().catch(() => null);
+    flagPlanRequired(res.status, body);
     const errorMsg = body?.error || 'Error desconocido del servidor';
     throw new Error(`Error al generar sesión de estudio: ${errorMsg}`);
   }
@@ -342,6 +355,7 @@ export async function evaluateExercise(
 
   if (!res.ok) {
     const body = await res.json().catch(() => null);
+    flagPlanRequired(res.status, body);
     const errorMsg = body?.error || 'Error desconocido del servidor';
     throw new Error(`Error al evaluar ejercicio: ${errorMsg}`);
   }
@@ -403,6 +417,7 @@ export async function sendStudeChat(
 
   if (!res.ok) {
     const body = await res.json().catch(() => null);
+    flagPlanRequired(res.status, body);
     const errorMsg = body?.error || 'Error desconocido del servidor';
     throw new Error(`Error en chat con Stude: ${errorMsg}`);
   }

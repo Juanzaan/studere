@@ -47,7 +47,7 @@ export const privacyEn: LegalDoc = {
         "Clerk (authentication and account data).",
         "AgentRouter (agentrouter.org), an intermediary that passes each request to a third-party language model (content generation, reading photos and the chat with Stude), and [transcription provider, to be confirmed] (audio transcription). The model provider handles the content under its own terms; we choose models whose providers state that they do not use content sent through their API for training.",
         "Upstash (daily usage counters per account and per IP address, with no class content).",
-        "[Name of the payment processor, to be confirmed] (subscription billing).",
+        "Polar Software, Inc. (polar.sh), which sells the subscription as merchant of record: it receives the email, country and payment details the User enters on its checkout page, and the Studere account identifier to link the subscription. Studere only checks whether the subscription is active and until when.",
       ],
     },
     {

@@ -291,6 +291,8 @@ export function Sidebar() {
           </Link>
           {!collapsed && (
             <p className="px-[10px] pb-[4px] pt-[6px] text-[11px] text-c-muted">
+              <Link href="/billing" className="underline-offset-2 hover:text-c-text hover:underline">Tu plan</Link>
+              <span aria-hidden="true"> · </span>
               <Link href="/privacy" className="underline-offset-2 hover:text-c-text hover:underline">Privacidad</Link>
               <span aria-hidden="true"> · </span>
               <Link href="/terms" className="underline-offset-2 hover:text-c-text hover:underline">Términos</Link>

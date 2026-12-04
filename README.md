@@ -105,6 +105,7 @@ every variable):
 | `TRANSCRIBE_BASE_URL` / `TRANSCRIBE_API_KEY` / `TRANSCRIBE_MODEL` | no | Whisper-compatible endpoint; without it audio upload is disabled |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | prod | quota counters; without them they live in memory |
 | `RATE_LIMIT_*` | no | per-user, per-IP and global daily limits |
+| `POLAR_ACCESS_TOKEN` / `POLAR_PRODUCT_ID` / `POLAR_SERVER` | for payments | Polar organization token and the monthly product; `POLAR_SERVER=sandbox` to test. Without them billing is off and everything is open |
 | `E2E_CLERK_USER_EMAIL` | E2E only | Clerk test user, e.g. `e2e+clerk_test@example.com` |
 
 Keys belong in the Clerk and provider dashboards, in the hosting provider's project
@@ -117,13 +118,15 @@ settings, and in GitHub Actions secrets — never in a commit.
 | App | Next.js 16 App Router, React 19, TypeScript strict, Tailwind 4, Motion, SVG mind map, Recharts (analytics), KaTeX |
 | Auth | Clerk (`@clerk/nextjs` v6) with custom sign-in/sign-up UI |
 | API | Next.js route handlers (`app/api/*`), any OpenAI-compatible chat + transcription API via `fetch`, Upstash Redis for quotas |
+| Payments | Polar (`@polar-sh/sdk`) as merchant of record: checkout, customer portal, global VAT |
 | Testing | Vitest + Testing Library, Playwright (Chromium), axe-core |
 | CI | GitHub Actions — typecheck, unit tests, production build, E2E; CodeQL on a separate workflow |
 
 ## API surface
 
 All routes live in `frontend/app/api/` and require a Clerk session (401 otherwise).
-Every AI route is metered (429 with `Retry-After` when a daily quota is spent).
+Every AI route is metered (429 with `Retry-After` when a daily quota is spent) and,
+once billing is on, needs the 7-day trial or a subscription (402 `plan_required`).
 
 | Route | Purpose |
 |---|---|
@@ -133,6 +136,9 @@ Every AI route is metered (429 with `Retry-After` when a daily quota is spent).
 | `POST /api/stude-chat` | Session-aware tutor |
 | `POST /api/evaluate-exercise` | Exercise grading; photographed answers need a vision model |
 | `GET /api/usage` | Enabled AI features and today's remaining quota |
+| `GET /api/billing/status` | The user's plan (trial, active, expired) and the price on sale; `?fresh=1` skips the cache |
+| `GET /api/billing/checkout` | Redirects to a Polar checkout for the monthly plan |
+| `GET /api/billing/portal` | Redirects to Polar's customer portal: card, receipts, cancel |
 
 ## Layout
 

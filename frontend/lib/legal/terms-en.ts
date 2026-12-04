@@ -47,12 +47,12 @@ export const termsEn: LegalDoc = {
       id: "subscriptions",
       heading: "5. Subscriptions and payments",
       paragraphs: [
-        "The Service offers a free trial plan and paid subscription plans. The subscription fee covers, among other things, the artificial intelligence processing required to operate the Service.",
+        "The Service offers a free seven (7) day trial from account creation, with no card required, and a paid subscription. When the trial ends, the User keeps access to their saved material; the artificial intelligence features require the subscription. The subscription fee covers, among other things, the artificial intelligence processing required to operate the Service.",
         "Before subscribing, the User will see the total price of the plan, the billing period and the renewal conditions. Subscribing implies acceptance of that price and of automatic renewal, unless cancelled in advance by the User.",
         "Right of withdrawal: because the contract is made at a distance, the User may withdraw from it within five (5) business days of subscribing, at no cost or penalty, under article 16 of Uruguay's Law N.º 17.250. In that case everything paid is refunded.",
         "If the User lives outside Uruguay, the mandatory consumer protection rules of their country also apply in addition to these Terms (for example, the ten-calendar-day right of withdrawal in Argentina or the fourteen-day right in the European Union). Where two periods overlap, the one more favourable to the User applies.",
         "Cancellation can be done at any time from the User's account or by contacting [contact email], through the same channel used to subscribe and with no extra steps. Outside the withdrawal periods, cancellation stops renewal and does not generate a refund for the already-invoiced period, except where applicable law provides otherwise.",
-        "Payments are processed through a third-party payment processor ([name of the processor, to be confirmed]). Studere does not store credit or debit card data.",
+        "Subscriptions are sold through Polar Software, Inc. (polar.sh), which acts as reseller and merchant of record: it takes the payment, issues the receipt and calculates and remits the consumption taxes of the User's country, which are shown before confirming. Polar's purchase terms also apply to the payment. Studere does not receive or store card data. The User can change their payment method, see their receipts and cancel from the \"Tu plan\" page of their account. Refunds due under this section are handled through Polar.",
       ],
     },
     {
