@@ -116,15 +116,45 @@ test.describe('walkthrough', () => {
   });
 });
 
+/** Past the hero, then straight to the closing band. */
+async function toClose(page: Page) {
+  await page.mouse.move(700, 300);
+  for (let i = 0; i < 8; i++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(60); }
+  await page.evaluate(() => {
+    const c = document.querySelector('section.close')!;
+    scrollTo({ top: scrollY + c.getBoundingClientRect().top - 120, behavior: 'instant' });
+  });
+}
+
+test.describe('pause switch', () => {
+  test('pausing stops the hero, the koi and is remembered', async ({ page }) => {
+    await open(page);
+    const btn = page.getByRole('button', { name: 'Pausar animaciones' });
+    await expect(btn).toBeVisible();
+    await btn.click();
+    await expect(page.locator('html')).toHaveAttribute('data-motion', 'paused');
+    const f0 = await page.evaluate(() => (window as any).__hero.frames);
+    const demo0 = await page.locator('#hero .hero-frame').textContent();
+    await page.waitForTimeout(1200);
+    expect(await page.evaluate(() => (window as any).__hero.frames)).toBe(f0);
+    expect(await page.locator('#hero .hero-frame').textContent()).toBe(demo0);
+    await restAfterHero(page);
+    expect(await page.evaluate(() => (window as any).__pond.running)).toBe(false);
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-motion', 'paused');
+    await expect(page.getByRole('button', { name: 'Reanudar animaciones' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('pausing ends the finale and the tour', async ({ page }) => {
+    await open(page);
+    await toClose(page);
+    await expect(page.locator('html')).toHaveAttribute('data-finale', /word|whale/, { timeout: 6000 });
+    await page.getByRole('button', { name: 'Pausar animaciones' }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-finale', 'done');
+  });
+});
+
 test.describe('finale', () => {
-  async function toClose(page: Page) {
-    await page.mouse.move(700, 300);
-    for (let i = 0; i < 8; i++) { await page.mouse.wheel(0, 120); await page.waitForTimeout(60); }
-    await page.evaluate(() => {
-      const c = document.querySelector('section.close')!;
-      scrollTo({ top: scrollY + c.getBoundingClientRect().top - 120, behavior: 'instant' });
-    });
-  }
 
   test('pickFinale order', async ({ page }) => {
     await open(page);

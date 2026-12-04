@@ -360,11 +360,11 @@ footer .wordmark .w::before{background:#6B5221}
 /* Pond: once the hero is gone, a few pixel koi follow you down the page. They live on a fixed canvas that never takes clicks. */
 .pond{position:fixed;inset:0;width:100%;height:100%;z-index:40;pointer-events:none;display:none}
 .js .pond{display:block}
-.pond-toggle{position:fixed;right:16px;bottom:16px;z-index:45;display:none;align-items:center;gap:8px;padding:8px 12px 8px 10px;border-radius:999px;border:1px solid var(--rule);background:rgba(251,248,242,.92);color:var(--ink-soft);font:500 13px/1 var(--sans);cursor:pointer;opacity:0;transform:translateY(6px);transition:opacity .25s ease,transform .25s var(--ease),color .15s ease}
-.pond-toggle.show{opacity:1;transform:none}
+.pond-toggle{position:fixed;right:16px;bottom:16px;z-index:45;display:none;align-items:center;gap:8px;padding:8px 12px 8px 10px;border-radius:999px;border:1px solid var(--rule);background:rgba(251,248,242,.92);color:var(--ink-soft);font:500 13px/1 var(--sans);cursor:pointer;transition:transform .25s var(--ease),color .15s ease}
 .pond-toggle:hover{color:var(--ink)}
 .pond-toggle:active{transform:scale(.97)}
 .pond-toggle svg{width:22px;height:12px;display:block}
+@media (max-width:700px){.pond-toggle{width:44px;height:44px;padding:0;justify-content:center;right:12px;bottom:12px}.pond-toggle span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
 .js .pond-toggle{display:inline-flex}
 .js footer .wrap{padding-bottom:76px}
 .pond-note{position:fixed;left:50%;bottom:24px;z-index:45;transform:translate(-50%,8px);padding:10px 16px;border-radius:10px;background:var(--ink);color:var(--sheet);font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s ease,transform .3s var(--ease);max-width:calc(100% - 32px);text-align:center}
@@ -748,6 +748,23 @@ section.block.pinned{padding:0;height:400vh}
 </footer>
 
 <script>
+// One switch pauses every animation on the page (WCAG 2.2.2) and is remembered across visits.
+// State: <html data-motion="paused">; scripts listen for the "studere:motion" event.
+(function(){
+  var root=document.documentElement,paused=false;
+  try{var v=localStorage.getItem('studere-motion');
+    if(v===null&&localStorage.getItem('studere-peces')==='off')v='paused';
+    localStorage.removeItem('studere-peces');paused=v==='paused'}catch(e){}
+  function apply(){if(paused)root.dataset.motion='paused';else delete root.dataset.motion;
+    var b=document.getElementById('pondToggle'),l=document.getElementById('pondLabel');
+    if(b){b.setAttribute('aria-pressed',String(paused));l.textContent=paused?'Reanudar animaciones':'Pausar animaciones'}}
+  apply();
+  document.addEventListener('DOMContentLoaded',function(){apply();var b=document.getElementById('pondToggle');if(!b)return;
+    b.addEventListener('click',function(){paused=!paused;try{localStorage.setItem('studere-motion',paused?'paused':'on')}catch(e){}
+      apply();document.dispatchEvent(new CustomEvent('studere:motion',{detail:{paused:paused}}))})});
+})();
+</script>
+<script>
 (function(){
   document.documentElement.className='js';
   ['p-cards','p-map','p-quiz'].forEach(function(id){document.getElementById(id).hidden=true});
@@ -793,6 +810,9 @@ section.block.pinned{padding:0;height:400vh}
       ['26:40','Para el jueves: repasen el esquema de la célula y traigan dudas.']
     ];
     var FONT='400 16px "Public Sans", system-ui, sans-serif',MONO='700 12px "Space Mono", monospace',KEYF='500 16px "Public Sans", system-ui, sans-serif';
+    // Paint count, read-only, for tests.
+    var hstat={frames:0};Object.defineProperty(window,'__hero',{get:function(){return {frames:hstat.frames}}});
+    function paused(){return document.documentElement.dataset.motion==='paused'}
     var LH=34,rows=[],W,H,dpr,mask,mouse={x:-1e4,y:-1e4,on:false},running=false,visible=true,booted=false,raf=0,last=0,R=44;
     function buildRow(i){
       var words=[],x=0,c=document.createElement('canvas'),g=c.getContext('2d');
@@ -827,7 +847,7 @@ section.block.pinned{padding:0;height:400vh}
           if(o.h>0)o.h=Math.max(0,o.h-dt*.35)}}
     }
     function paint(){
-      cx.clearRect(0,0,W,H);
+      hstat.frames++;cx.clearRect(0,0,W,H);
       for(var i=0;i<rows.length;i++){var row=rows[i];
         each(row,function(x){cx.drawImage(row.c,x,row.y,row.Wr,LH)});
         for(var j=0;j<row.words.length;j++){var o=row.words[j];if(o.min)continue;var taken=o.key&&got[o.key];if(o.h<.02&&!taken)continue;
@@ -852,12 +872,13 @@ section.block.pinned{padding:0;height:400vh}
     if(matchMedia('(hover:none)').matches)termEl.textContent='Deslizá el dedo por las palabras del fondo';
     card.addEventListener('click',function(){if(!card.classList.contains('deck-empty'))card.classList.toggle('flipped')});
     function frame(ts){raf=0;if(!running)return;var dt=Math.min(.05,(ts-last)/1000||.016);last=ts;update(dt);paint();raf=requestAnimationFrame(frame)}
-    function start(){if(!booted||running||!visible||document.hidden)return;running=true;last=performance.now();raf=requestAnimationFrame(frame)}
+    function start(){if(!booted||running||!visible||document.hidden||paused())return;running=true;last=performance.now();raf=requestAnimationFrame(frame)}
     function stop(){running=false;if(raf)cancelAnimationFrame(raf);raf=0}
     function boot(){measure();booted=true;paint();start()}
     (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(boot);
     new IntersectionObserver(function(e){visible=e[0].isIntersecting;visible?start():stop()}).observe(hero);
     document.addEventListener('visibilitychange',function(){document.hidden?stop():start()});
+    document.addEventListener('studere:motion',function(e){e.detail.paused?stop():start()});
     var rt,lw=innerWidth;addEventListener('resize',function(){if(innerWidth===lw)return;lw=innerWidth;clearTimeout(rt);rt=setTimeout(function(){measure();paint()},150)});
     function at(e){var b=hero.getBoundingClientRect();mouse.x=e.clientX-b.left;mouse.y=e.clientY-b.top;mouse.on=true}
     hero.addEventListener('pointermove',function(e){if(e.pointerType==='mouse'||e.buttons)at(e)});
@@ -889,7 +910,7 @@ section.block.pinned{padding:0;height:400vh}
 })();
 </script>
 <canvas class="pond" id="pond" aria-hidden="true"></canvas>
-<button type="button" class="pond-toggle" id="pondToggle" aria-pressed="true"><svg viewBox="0 0 22 12" aria-hidden="true" shape-rendering="crispEdges"><path fill="#B8741F" d="M4 4h2v4H4zM6 2h8v8H6zM14 4h2v4h-2zM16 2h2v2h-2zM16 8h2v2h-2zM18 0h2v2h-2zM18 10h2v2h-2z"/><path fill="#F4EFE6" d="M8 4h2v2H8z"/><path fill="#1F1A15" d="M12 6h2v2h-2z"/></svg><span id="pondLabel">Esconder los peces</span></button>
+<button type="button" class="pond-toggle" id="pondToggle" aria-pressed="false"><svg viewBox="0 0 22 12" aria-hidden="true" shape-rendering="crispEdges"><path fill="#B8741F" d="M4 4h2v4H4zM6 2h8v8H6zM14 4h2v4h-2zM16 2h2v2h-2zM16 8h2v2h-2zM18 0h2v2h-2zM18 10h2v2h-2z"/><path fill="#F4EFE6" d="M8 4h2v2H8z"/><path fill="#1F1A15" d="M12 6h2v2h-2z"/></svg><span id="pondLabel">Pausar animaciones</span></button>
 <p class="pond-note" id="pondNote" role="status" aria-live="polite"></p>
 <script>
 // Story. The hero frame plays a real exchange with Stude, sections rise in as you reach them,
@@ -912,7 +933,7 @@ section.block.pinned{padding:0;height:400vh}
     var live=document.createElement('span');live.className='live';live.textContent='Grabando';
     var inView=true,run=0;
     new IntersectionObserver(function(e){inView=e[0].isIntersecting}).observe(fig);
-    async function gate(){while(!inView||document.hidden)await wait(300)}
+    async function gate(){while(!inView||document.hidden||document.documentElement.dataset.motion==='paused')await wait(300)}
     async function type(el,text,ms){el.textContent='';el.classList.add('typing');for(var i=1;i<=text.length;i++){await gate();el.textContent=text.slice(0,i);await wait(ms)}el.classList.remove('typing')}
     async function stream(el,html){var w=html.split(' ');for(var i=1;i<=w.length;i++){await gate();el.innerHTML=w.slice(0,i).join(' ');await wait(55)}}
     async function loop(){
@@ -985,7 +1006,7 @@ section.block.pinned{padding:0;height:400vh}
       box.appendChild(el);var depth=.85+Math.random()*.45;
       items.push({el:el,x:Math.random(),y:.06+Math.random()*.88,v:(.012+Math.random()*.02)*(i%2?1:-1)*depth,ph:Math.random()*6.28,s:depth,lit:false})});
     function size(){bw=box.clientWidth;bh=box.clientHeight}
-    function frame(t){raf=0;if(!on)return;var dt=Math.min(.05,(t-lt)/1000||.016);lt=t;
+    function frame(t){raf=0;if(!on||document.documentElement.dataset.motion==='paused')return;var dt=Math.min(.05,(t-lt)/1000||.016);lt=t;
       for(var i=0;i<items.length;i++){var it=items[i];
         if(!it.lit){it.x+=it.v*dt;if(it.x>1.1)it.x=-.25;if(it.x<-.25)it.x=1.1}
         it.ph+=dt*.8;var px=it.x*bw,py=it.y*bh+Math.sin(it.ph)*10;
@@ -996,7 +1017,8 @@ section.block.pinned{padding:0;height:400vh}
     size();addEventListener('resize',size);
     box.parentNode.addEventListener('pointermove',function(e){var b=box.getBoundingClientRect();mx=e.clientX-b.left;my=e.clientY-b.top});
     box.parentNode.addEventListener('pointerleave',function(){mx=my=-1e4});
-    new IntersectionObserver(function(e){on=e[0].isIntersecting;if(on&&!raf){size();lt=performance.now();raf=requestAnimationFrame(frame)}}).observe(aq);
+    function go(){if(on&&!raf&&document.documentElement.dataset.motion!=='paused'){size();lt=performance.now();raf=requestAnimationFrame(frame)}}
+    new IntersectionObserver(function(e){on=e[0].isIntersecting;go()}).observe(aq);document.addEventListener('studere:motion',go);
   })();
 })();
 </script>
@@ -1005,12 +1027,11 @@ section.block.pinned{padding:0;height:400vh}
 // and then, lean into your scroll, come to a slow cursor, flee a fast one, come when you hold the
 // mouse down, scatter when you click near them and eat food you drop on empty paper.
 (function(){
-  var cv=document.getElementById('pond'),btn=document.getElementById('pondToggle'),lab=document.getElementById('pondLabel'),note=document.getElementById('pondNote'),hero=document.getElementById('hero');
+  var cv=document.getElementById('pond'),note=document.getElementById('pondNote'),hero=document.getElementById('hero');
   if(!cv||!cv.getContext||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   var cx=cv.getContext('2d'),C=7,W,H,dpr,cols,rows,val,col,fish=[],food=[],rings=[];
-  var mouse={x:-1e4,y:-1e4,v:0,t:0,down:0},sv=0,lastY=scrollY,lastS=performance.now(),heroOut=false,inAqua=false,off=false,running=false,raf=0,last=0,noteT=0;
+  var mouse={x:-1e4,y:-1e4,v:0,t:0,down:0},sv=0,lastY=scrollY,lastS=performance.now(),heroOut=false,inAqua=false,running=false,raf=0,last=0,noteT=0;
   var flags={mate:false,deckDone:false,eaten:0,scares:0,tourTaken:false},fin=null;
-  try{off=localStorage.getItem('studere-peces')==='off'}catch(e){}
   var PAL={kohaku:['#B8741F','#F4EFE6'],sumi:['#2A231C','#EFC75F'],ogon:['#EFC75F','#B8741F']};
   function measure(){W=innerWidth;H=innerHeight;C=W<700?6:7;dpr=Math.min(devicePixelRatio||1,2);cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
     cols=Math.ceil(W/C);rows=Math.ceil(H/C);val=new Float32Array(cols*rows);col=new Uint8Array(cols*rows);if(!fish.length)for(var i=0;i<base();i++)fish.push(spawn(i,true))}
@@ -1113,11 +1134,11 @@ section.block.pinned{padding:0;height:400vh}
     cx.globalAlpha=1;
   }
   function loop(ts){raf=0;if(!running)return;var dt=Math.min(.033,(ts-last)/1000||.016);last=ts;step(dt);paint();raf=requestAnimationFrame(loop)}
-  function live(){return (heroOut||tourLive())&&!off&&!document.hidden}
+  function live(){return (heroOut||tourLive())&&document.documentElement.dataset.motion!=='paused'&&!document.hidden}
   function tourLive(){return typeof tour!=='undefined'&&(tour.on||tour.offer)}
   function start(){if(running||!live())return;running=true;last=performance.now();raf=requestAnimationFrame(loop)}
   function stop(){running=false;if(raf)cancelAnimationFrame(raf);raf=0;cx.clearRect(0,0,W,H);if(hooks.stop)hooks.stop()}
-  function sync(){btn.classList.toggle('show',heroOut);btn.setAttribute('aria-pressed',String(!off));lab.textContent=off?'Traer los peces':'Esconder los peces';live()?start():stop()}
+  function sync(){live()?start():stop()}
   // Extension points for el profe, the walkthrough and the finale (below, same scope).
   var hooks={};
   measure();
@@ -1142,11 +1163,11 @@ section.block.pinned{padding:0;height:400vh}
     if(!near&&food.length<6)for(var i=0;i<3;i++)food.push({x:x+(i-1)*10,y:y+(i%2)*6});
   });
   var typed='';addEventListener('keydown',function(e){if(e.key&&e.key.length===1){typed=(typed+e.key.toLowerCase()).slice(-4);if(typed==='mate')flags.mate=true}});
-  btn.addEventListener('click',function(){off=!off;try{localStorage.setItem('studere-peces',off?'off':'on')}catch(e){}sync()});
+  document.addEventListener('studere:motion',function(e){if(e.detail.paused&&typeof tour!=='undefined'){if(tour.on)endTour();else if(tour.offer)declineTour()}sync()});
   document.addEventListener('visibilitychange',sync);
   var rt;addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(measure,150)});
   // Read-only view for tests and curious people in the console; flags stay live.
-  Object.defineProperty(window,'__pond',{get:function(){return {fish:fish.map(function(f){return {x:f.x,y:f.y,mode:f.mode}}),profe:hooks.profeView?hooks.profeView():null,flags:flags,pickFinale:pickFinale}}});
+  Object.defineProperty(window,'__pond',{get:function(){return {running:running,fish:fish.map(function(f){return {x:f.x,y:f.y,mode:f.mode}}),profe:hooks.profeView?hooks.profeView():null,flags:flags,pickFinale:pickFinale}}});
   // ---------- El profe: one koi that stands up as a tutor when you stop scrolling ----------
   var PC={h:'#2A231C',g:'#1F1A15',s:'#E3B98C',y:'#EFC75F',d:'#C99A2E',i:'#3A3129',b:'#8A590B',w:'#1F1A15',p:'#FBF8F2'};
   var HEAD=['....hhhh.......','...hhhhhh......','..hhhhhhhh.....','..hhssssss.....','..hsggsggs.....','...ssssss......','....ssss.......'];
