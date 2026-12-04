@@ -1,5 +1,6 @@
 import type { LegalDoc } from "@/lib/legal/types";
 import { StudereWordmark } from "@/components/brand/studere-logo";
+import { KoiPond } from "@/components/koi-pond";
 
 interface LegalDocPageProps {
   doc: LegalDoc;
@@ -66,6 +67,7 @@ export function LegalDocPage({ doc, otherLang, backHref, backLabel }: LegalDocPa
           ))}
         </section>
       ))}
+      <KoiPond variantId="legal" floatingToggle />
     </main>
   );
 }

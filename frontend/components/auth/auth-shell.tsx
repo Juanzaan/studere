@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import styles from "./auth.module.css";
 import { StudereWordmark } from "@/components/brand/studere-logo";
+import { KoiPond } from "@/components/koi-pond";
 
 /**
  * Brand column + card frame shared by sign-in and sign-up.
@@ -27,7 +28,9 @@ export function AuthShell({ children }: { children: ReactNode }) {
         </header>
 
         <main className={styles.panelCol}>
-          <div className={styles.card}>{children}</div>
+          <div className={styles.card} data-pond-surface>
+            {children}
+          </div>
         </main>
 
         <aside className={styles.details} aria-label="Qué incluye">
@@ -47,6 +50,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
           <a href="/">← Volver al inicio</a>
         </p>
       </div>
+      <KoiPond variantId="cuenta" dark floatingToggle />
     </div>
   );
 }

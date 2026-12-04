@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Show, UserButton } from "@clerk/nextjs";
 import { Moon, Search, Sun } from "lucide-react";
 import { UsageChip } from "@/components/usage-chip";
+import { MotionToggle } from "@/components/motion-toggle";
 import { getStoredTheme, setTheme, type Theme } from "@/lib/theme";
 import { getSessions, SESSIONS_UPDATED_EVENT } from "@/lib/storage";
 import { StudySession } from "@/lib/types";
@@ -109,6 +110,7 @@ export const AppTopbar = memo(function AppTopbar() {
           <UsageChip />
         </div>
 
+        <MotionToggle />
         <button
           onClick={toggleTheme}
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-btn border border-c-border text-c-muted transition-colors hover:bg-c-surface-2 lg:h-8 lg:w-8"

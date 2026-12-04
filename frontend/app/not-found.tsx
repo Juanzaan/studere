@@ -1,11 +1,16 @@
 import Link from "next/link";
+import { KoiPond } from "@/components/koi-pond";
+import { StudereWordmark } from "@/components/brand/studere-logo";
 
 /**
- * 404 in the app's own paper-and-ink look: a plain page, no client JS.
+ * 404 in the app's own paper-and-ink look, with one lost koi and a lily pad.
  */
 export default function NotFound() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-c-bg px-6 text-center">
+      <span className="mb-8 font-serif text-[22px] font-semibold italic text-c-text">
+        <StudereWordmark />
+      </span>
       <h1 className="font-serif text-[clamp(28px,5vw,44px)] font-medium leading-tight text-c-text">
         Esta página no está en tus apuntes
       </h1>
@@ -26,6 +31,7 @@ export default function NotFound() {
           Ver biblioteca
         </Link>
       </div>
+      <KoiPond variantId="perdido" floatingToggle />
     </main>
   );
 }
