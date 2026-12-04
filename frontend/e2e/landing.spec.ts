@@ -35,3 +35,13 @@ test('reduced motion shows no pond', async ({ page }) => {
   await expect(page.locator('#pond')).toBeHidden();
   expect(await page.evaluate(() => document.documentElement.dataset.profe)).toBeUndefined();
 });
+
+test('koi do not jump back on scroll', async ({ page }) => {
+  await open(page);
+  await restAfterHero(page);
+  const before = await page.evaluate(() => (window as any).__pond.fish[0].y as number);
+  await page.mouse.wheel(0, 400);
+  await page.waitForTimeout(40);
+  const after = await page.evaluate(() => (window as any).__pond.fish[0].y as number);
+  expect(Math.abs(after - before)).toBeLessThan(12);
+});
