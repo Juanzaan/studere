@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Area,
   AreaChart,
@@ -32,9 +32,13 @@ const PALETTE = [
   { stroke: "var(--c-red)", fill: "var(--c-red-soft)" },
 ];
 
-const CHART_ANIM_DURATION = 600;
-/** Delay between one chart card's entrance and the next. */
-const STAGGER_MS = 90;
+/**
+ * How long each kind of chart takes to draw. A line wipes across a week,
+ * so it gets the longest; bars only grow a short way.
+ */
+const DRAW_MS = { line: 550, pie: 500, bars: 420 } as const;
+/** The right-hand card of a row starts this much after the left one. */
+const PAIR_OFFSET_MS = 70;
 
 // Recharts Pie types are strict with activeShape; use relaxed alias
 const PieAny = Pie as any;
@@ -52,17 +56,53 @@ export interface AnalyticsChartsProps {
   summary: AnalyticsSummary;
 }
 
-/**
- * Chart entrance: each card draws once, a little after the one before it.
- * Off with prefers-reduced-motion.
- */
 type Anim = { isAnimationActive: boolean; animationBegin: number; animationDuration: number; animationEasing: "ease-out" };
-const anim = (on: boolean, order: number): Anim => ({
-  isAnimationActive: on,
-  animationBegin: order * STAGGER_MS,
-  animationDuration: CHART_ANIM_DURATION,
-  animationEasing: "ease-out",
-});
+
+/**
+ * Draws a chart once it is on screen, so a chart below the fold draws when
+ * you scroll to it instead of finishing unseen. Its box keeps its size while
+ * it waits, so nothing moves. With reduced motion every chart is simply there.
+ *
+ * `column` is the card's place in its row: the right-hand card starts a beat
+ * after the left one, so a row reads left to right like the page.
+ */
+function Reveal({ kind, column, motion, children }: {
+  kind: keyof typeof DRAW_MS;
+  column: number;
+  motion: boolean;
+  children: (anim: Anim) => React.ReactNode;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [seen, setSeen] = useState(() => !motion || typeof IntersectionObserver === "undefined");
+  useEffect(() => {
+    const el = ref.current;
+    if (seen || !el) return;
+    // A third of the chart in view: enough to watch it draw, not so much
+    // that you look at an empty box first.
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setSeen(true);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.35 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [seen]);
+  const anim: Anim = {
+    isAnimationActive: motion,
+    animationBegin: column * PAIR_OFFSET_MS,
+    animationDuration: DRAW_MS[kind],
+    animationEasing: "ease-out",
+  };
+  return (
+    <div ref={ref} className="h-full w-full">
+      {seen ? children(anim) : null}
+    </div>
+  );
+}
 
 // ── Reusable chart card wrapper ────────────────────────────────────────────
 
@@ -110,7 +150,9 @@ export function AnalyticsCharts({ summary }: AnalyticsChartsProps) {
     <ChartCard key="week" title="Clases y repasos · últimos 7 días">
       <div className="h-56 sm:h-64" role="img" aria-label="Gráfico de clases y repasos en los últimos 7 días">
         {sessionsByDay.some((d) => d.sesiones > 0 || d.repasos > 0) ? (
-          <SessionsTrendChart data={sessionsByDay} anim={anim(motion, 0)} />
+          <Reveal kind="line" column={0} motion={motion}>
+            {(a) => <SessionsTrendChart data={sessionsByDay} anim={a} />}
+          </Reveal>
         ) : (
           <ChartPlaceholder hint="Subí clases para ver tu actividad semanal." />
         )}
@@ -122,6 +164,8 @@ export function AnalyticsCharts({ summary }: AnalyticsChartsProps) {
     <ChartCard key="courses" title="Distribución por materia">
       <div className="h-56 sm:h-64" role="img" aria-label="Gráfico circular de distribución de clases por materia">
         <div className="relative h-full w-full">
+          <Reveal kind="pie" column={1} motion={motion}>
+          {(a) => (
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <PieAny
@@ -131,7 +175,7 @@ export function AnalyticsCharts({ summary }: AnalyticsChartsProps) {
                 outerRadius={84}
                 paddingAngle={2}
                 dataKey="value"
-                {...anim(motion, 1)}
+                {...a}
                 stroke="var(--c-surface)"
                 strokeWidth={2}
                 activeShape={ExplodeSector}
@@ -144,6 +188,8 @@ export function AnalyticsCharts({ summary }: AnalyticsChartsProps) {
               <Legend verticalAlign="bottom" iconType="circle" iconSize={8} formatter={legendText} wrapperStyle={{ fontSize: 12, paddingTop: 12 }} />
             </PieChart>
           </ResponsiveContainer>
+          )}
+          </Reveal>
           {/* Center label as HTML overlay to avoid SVG clipping */}
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center" style={{ marginTop: "-12px" }}>
             <div className="flex flex-col items-center">
@@ -160,7 +206,9 @@ export function AnalyticsCharts({ summary }: AnalyticsChartsProps) {
     cards.push(
       <ChartCard key="quiz" title="Evolución de quiz" hint={`Tus últimos ${recentQuizAttempts.length === 1 ? "intento" : `${recentQuizAttempts.length} intentos`}; la línea punteada es el promedio.`}>
         <div className="h-56 sm:h-64" role="img" aria-label="Gráfico de evolución de resultados en quizzes">
-          <QuizTrendChart data={recentQuizAttempts} anim={anim(motion, 2)} />
+          <Reveal kind="line" column={0} motion={motion}>
+            {(a) => <QuizTrendChart data={recentQuizAttempts} anim={a} />}
+          </Reveal>
         </div>
       </ChartCard>,
     );
@@ -170,6 +218,8 @@ export function AnalyticsCharts({ summary }: AnalyticsChartsProps) {
     cards.push(
       <ChartCard key="quiz-course" title="Quiz por materia" hint="Promedio de tus quizzes; arriba, la materia que más te cuesta.">
         <div style={{ height: Math.max(120, quizByCourse.length * 40 + 24) }} role="img" aria-label="Promedio de quiz por materia">
+          <Reveal kind="bars" column={1} motion={motion}>
+          {(a) => (
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={quizByCourse} layout="vertical" margin={{ top: 0, right: 40, bottom: 0, left: 0 }}>
               <XAxis type="number" domain={[0, 100]} hide />
@@ -186,11 +236,13 @@ export function AnalyticsCharts({ summary }: AnalyticsChartsProps) {
                   ) : null
                 }
               />
-              <Bar dataKey="score" fill="var(--c-violet)" radius={[0, 4, 4, 0]} maxBarSize={18} {...anim(motion, 3)}>
-                <LabelList dataKey="score" position="right" formatter={(v: any) => `${v}%`} style={{ fontSize: 12, fill: "var(--c-text)" }} />
+              <Bar dataKey="score" fill="var(--c-violet)" radius={[0, 4, 4, 0]} maxBarSize={18} {...a}>
+                <LabelList className={a.isAnimationActive ? "chart-land" : undefined} dataKey="score" position="right" formatter={(v: any) => `${v}%`} style={{ fontSize: 12, fill: "var(--c-text)" }} />
               </Bar>
             </BarChart>
           </ResponsiveContainer>
+          )}
+          </Reveal>
         </div>
       </ChartCard>,
     );
@@ -200,6 +252,8 @@ export function AnalyticsCharts({ summary }: AnalyticsChartsProps) {
     cards.push(
       <ChartCard key="concepts" title="Conceptos que se repiten" hint="Aparecen en más de una clase: conviene tenerlos claros.">
         <div style={{ height: Math.max(120, repeatedConcepts.length * 32 + 24) }} role="img" aria-label="Conceptos que aparecen en más de una clase">
+          <Reveal kind="bars" column={0} motion={motion}>
+          {(a) => (
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={repeatedConcepts} layout="vertical" margin={{ top: 0, right: 40, bottom: 0, left: 0 }}>
               <XAxis type="number" hide allowDecimals={false} />
@@ -212,11 +266,13 @@ export function AnalyticsCharts({ summary }: AnalyticsChartsProps) {
                   ) : null
                 }
               />
-              <Bar dataKey="count" fill="var(--c-teal)" radius={[0, 4, 4, 0]} maxBarSize={16} {...anim(motion, 4)}>
-                <LabelList dataKey="count" position="right" formatter={(v: any) => `${v} clases`} style={{ fontSize: 12, fill: "var(--c-muted)" }} />
+              <Bar dataKey="count" fill="var(--c-teal)" radius={[0, 4, 4, 0]} maxBarSize={16} {...a}>
+                <LabelList className={a.isAnimationActive ? "chart-land" : undefined} dataKey="count" position="right" formatter={(v: any) => `${v} clases`} style={{ fontSize: 12, fill: "var(--c-muted)" }} />
               </Bar>
             </BarChart>
           </ResponsiveContainer>
+          )}
+          </Reveal>
         </div>
       </ChartCard>,
     );
@@ -305,8 +361,8 @@ function SessionsTrendChart({ data, anim }: { data: { date: string; sesiones: nu
  * smoothed curve over a few attempts invents dips and peaks that never happened.
  */
 function QuizTrendChart({ data, anim }: { data: { intento: number; porcentaje: number }[]; anim: Anim }) {
-  // The dots wait for the line: drawn first, they float on their own while
-  // the line is still growing towards them.
+  // The dots and the average line wait for the line: drawn first, they float
+  // on their own while the line is still growing towards them.
   // (A timer, not onAnimationEnd: Recharts can report the end early, from
   // the zero-width first layout.)
   const [drawn, setDrawn] = useState(!anim.isAnimationActive);
@@ -316,6 +372,9 @@ function QuizTrendChart({ data, anim }: { data: { intento: number; porcentaje: n
     return () => window.clearTimeout(id);
   }, [drawn, anim.animationBegin, anim.animationDuration]);
   if (data.length === 0) return null;
+  // The average line and the dots land together as the line arrives, with a
+  // short fade, not a pop. Nothing to fade in when the chart never animated.
+  const landing = anim.isAnimationActive ? "chart-land" : undefined;
   const average = Math.round(data.reduce((sum, d) => sum + d.porcentaje, 0) / data.length);
   return (
     <ResponsiveContainer width="100%" height="100%">
@@ -331,12 +390,15 @@ function QuizTrendChart({ data, anim }: { data: { intento: number; porcentaje: n
             ) : null
           }
         />
+        {drawn && (
         <ReferenceLine
+          className={landing}
           y={average}
           stroke="var(--c-muted)"
           strokeDasharray="4 4"
-          label={{ value: `Promedio ${average}%`, position: "insideTopRight", fontSize: 11, fill: "var(--c-muted)" }}
+          label={{ value: `Promedio ${average}%`, position: "insideTopRight", fontSize: 11, fill: "var(--c-muted)", className: landing }}
         />
+        )}
         <Area
           type="linear"
           dataKey="porcentaje"
@@ -345,7 +407,7 @@ function QuizTrendChart({ data, anim }: { data: { intento: number; porcentaje: n
           strokeWidth={2.5}
           fill="var(--c-violet-soft)"
           fillOpacity={0.6}
-          dot={drawn ? { r: 3, fill: "var(--c-violet)", strokeWidth: 0 } : false}
+          dot={drawn ? { r: 3, fill: "var(--c-violet)", strokeWidth: 0, className: landing } : false}
           activeDot={{ r: 5 }}
           {...anim}
         />
