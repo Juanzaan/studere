@@ -28,6 +28,8 @@ CI corre `--project=setup --project=chromium` con las claves como secrets del re
 
 ## Tests disponibles (9 spec files, 93 tests en Chromium)
 
+Leyenda: ✅ corrió y pasa en Chromium · ⏳ escrito pero todavía sin correr (falta el usuario de test de Clerk en este entorno).
+
 ### `critical-flows.spec.ts`
 **Flujos críticos del usuario:**
 - ✅ Navegación completa por sidebar (Inicio, Biblioteca, Próximos, Destacadas, Estadísticas, Integraciones)
@@ -47,13 +49,13 @@ CI corre `--project=setup --project=chromium` con las claves como secrets del re
 **Flujo completo de creación de sesión:**
 - ✅ Crear sesión → Ver en biblioteca → Abrir detalle
 - ✅ Estado vacío cuando no hay sesiones
-- ✅ Persistencia de sesiones en el almacenamiento del navegador (IndexedDB de la cuenta)
-- ✅ Una clase creada sin materia guarda "Sin materia" de forma explícita
-- ✅ "Grabar clase" de una materia abre el compositor con esa materia elegida
+- ⏳ Persistencia de sesiones en el almacenamiento del navegador (IndexedDB de la cuenta)
+- ⏳ Una clase creada sin materia guarda "Sin materia" de forma explícita
+- ⏳ "Grabar clase" de una materia abre el compositor con esa materia elegida
 
 ### `materias.spec.ts`
 Materias:
-- ✅ Crear una materia, armar su programa a mano, verla en el sidebar y borrarla conservando las clases
+- ⏳ Crear una materia, armar su programa a mano, verla en el sidebar y borrarla conservando las clases
 
 ### `audio-transcription-flow.spec.ts`
 Flujo de transcripción de audio:
