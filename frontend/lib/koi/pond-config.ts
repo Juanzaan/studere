@@ -67,6 +67,8 @@ export const POND_VARIANTS: Record<string, PondVariant | null> = {
 export const POND_ROUTES: Array<[prefix: string, variant: keyof typeof POND_VARIANTS]> = [
   ["/dashboard", "inicio"],
   ["/library", "biblioteca"],
+  // A materia is a shelf of the library: same list pond, no variant of its own.
+  ["/materias", "biblioteca"],
   ["/starred", "destacadas"],
   ["/upcoming", "proximos"],
   ["/analytics", "estadisticas"],

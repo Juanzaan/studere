@@ -516,3 +516,56 @@ dato de aplicación → **segmento** TCP → **paquete** IP → **trama** Ethern
     ],
   },
 ];
+
+/**
+ * Programmes for two of the demo subjects, so the materia pages have weeks,
+ * topics, statuses and a bibliography to show. Weeks are placed relative to
+ * the current week (`week: 0` starts this Monday) when seeding; each class
+ * listed under `classes` is dated in its week and tagged with its topics.
+ */
+export type SeedMateria = {
+  course: SeedTopic["course"];
+  weeks: { week: number; label?: string; topics: string[]; noClass?: boolean }[];
+  classes: { title: string; week: number; topics: string[] }[];
+  bibliography: string[];
+};
+
+export const SEED_MATERIAS: SeedMateria[] = [
+  {
+    course: "Álgebra Lineal",
+    weeks: [
+      { week: -5, topics: ["Matrices y operaciones"] },
+      { week: -4, topics: ["Sistemas de ecuaciones lineales", "Eliminación gaussiana"] },
+      { week: -3, label: "Feriado", topics: ["Determinantes"], noClass: true },
+      { week: -2, topics: ["Espacios vectoriales", "Bases y dimensión"] },
+      { week: -1, topics: ["Transformaciones lineales", "Núcleo e imagen"] },
+      { week: 0, topics: ["Autovalores y autovectores"] },
+      { week: 1, topics: ["Diagonalización"] },
+      { week: 2, label: "Repaso para el parcial", topics: ["Producto interno"] },
+    ],
+    classes: [
+      { title: "Vectores y espacios vectoriales", week: -2, topics: ["Espacios vectoriales", "Bases y dimensión"] },
+      { title: "Transformaciones lineales", week: -1, topics: ["Transformaciones lineales", "Núcleo e imagen"] },
+      { title: "Autovalores y autovectores", week: 0, topics: ["Autovalores y autovectores"] },
+    ],
+    bibliography: [
+      "Grossman, S. Álgebra lineal. McGraw-Hill, 2012.",
+      "Strang, G. Introduction to Linear Algebra. Wellesley-Cambridge Press, 2016.",
+    ],
+  },
+  {
+    course: "Base de Datos",
+    weeks: [
+      { week: -3, label: "Modelo relacional", topics: ["Modelo entidad-relación", "Claves y restricciones"] },
+      { week: -2, topics: ["Álgebra relacional"] },
+      { week: -1, topics: ["Dependencias funcionales", "Formas normales"] },
+      { week: 0, topics: ["Joins", "Subconsultas"] },
+      { week: 1, topics: ["Transacciones e índices"] },
+    ],
+    classes: [
+      { title: "Normalización de bases de datos", week: -1, topics: ["Dependencias funcionales", "Formas normales"] },
+      { title: "SQL avanzado: joins y subconsultas", week: 0, topics: ["Joins", "Subconsultas"] },
+    ],
+    bibliography: ["Elmasri, R. y Navathe, S. Fundamentos de sistemas de bases de datos. Pearson, 2007."],
+  },
+];

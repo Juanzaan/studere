@@ -3,9 +3,9 @@
 import { matchesQuery } from "@/lib/search";
 import { StudereMark, StudereWordmark } from "@/components/brand/studere-logo";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Menu, Search, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, FolderOpen, Menu, Plus, Search, X } from "lucide-react";
 import {
   IconHome,
   IconIntegrations,
@@ -15,6 +15,9 @@ import {
   IconUpcoming,
 } from "@/components/brand/icons";
 import { useStoredSessions } from "@/src/shared/hooks/useStoredSessions";
+import { useMaterias } from "@/src/shared/hooks/useMaterias";
+import { isCurrentSemester } from "@/lib/materias";
+import { materiaHref, NewMateriaDialog } from "@/components/materias/new-materia-dialog";
 import { useTutorialContext } from "@/lib/tutorial-context";
 import { TutorialTrigger } from "@/components/tutorial-trigger";
 
@@ -28,6 +31,8 @@ import { TutorialTrigger } from "@/components/tutorial-trigger";
  * Mobile: hamburger button opens a slide-in drawer with backdrop.
  *
  * Nav items: Inicio, Biblioteca, Próximos, Destacadas, Estadísticas.
+ * Materias: this semester's materias, "Ver todas" and "Nueva materia"
+ * (one "Materias" icon in the collapsed rail).
  * Footer: TutorialTrigger and Integrations link.
  */
 
@@ -39,8 +44,19 @@ const NAV_ITEMS = [
   { href: "/analytics", label: "Estadísticas", icon: IconStats },
 ] as const;
 
+/** At most this many materias in the sidebar; "Ver todas" lists the rest. */
+const SIDEBAR_MATERIAS = 6;
+
 /** localStorage key for sidebar collapsed state. */
 const SIDEBAR_STORAGE_KEY = "studere.sidebar.collapsed";
+
+function safeDecode(path: string): string {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
+}
 
 /** Extract the first 2 uppercase characters from a session title for avatar initials. */
 function getInitials(title: string): string {
@@ -60,6 +76,13 @@ export function Sidebar() {
   const pathname = usePathname();
   const [stored] = useStoredSessions();
   const sessions = useMemo(() => stored ?? [], [stored]);
+  const router = useRouter();
+  const materias = useMaterias();
+  const currentMaterias = useMemo(() => {
+    const now = new Date();
+    return (materias ?? []).filter((m) => isCurrentSemester(m.semester, now)).slice(0, SIDEBAR_MATERIAS);
+  }, [materias]);
+  const [creatingMateria, setCreatingMateria] = useState(false);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   // Below lg the sidebar is a drawer: when closed it must not take focus.
@@ -220,6 +243,70 @@ export function Sidebar() {
           })}
         </nav>
 
+        {/* ── MATERIAS ── */}
+        {collapsed ? (
+          <div className="flex shrink-0 flex-col p-[0_8px_6px]">
+            <Link
+              href="/materias"
+              title="Materias"
+              aria-label="Materias"
+              className={`sidebar-nav-item mx-auto flex h-[34px] w-[34px] items-center justify-center rounded-input transition-colors duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-c-ring ${
+                pathname.startsWith("/materias") ? "bg-c-blue-soft text-c-blue" : "text-c-muted hover:bg-c-surface-2"
+              }`}
+            >
+              <FolderOpen className="h-[16px] w-[16px]" />
+            </Link>
+          </div>
+        ) : (
+          <nav aria-label="Materias" className="flex shrink-0 flex-col p-[0_8px_4px]">
+            <div className="flex items-center justify-between px-[2px] pb-[3px] pl-[2px]">
+              <p className="pt-[4px] text-[9px] font-semibold uppercase tracking-widest text-c-muted">Materias</p>
+              <button
+                type="button"
+                onClick={() => setCreatingMateria(true)}
+                aria-label="Nueva materia"
+                title="Nueva materia"
+                className="tap flex h-[22px] w-[22px] items-center justify-center rounded-btn text-c-muted transition-colors hover:bg-c-surface-2 hover:text-c-text focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-c-ring"
+              >
+                <Plus className="h-[13px] w-[13px]" />
+              </button>
+            </div>
+            <ul className="flex flex-col gap-px">
+              {currentMaterias.map((materia) => {
+                const href = materiaHref(materia.id);
+                const isActive = pathname === href || safeDecode(pathname) === `/materias/${materia.id}`;
+                return (
+                  <li key={materia.id}>
+                    <Link
+                      href={href}
+                      onClick={() => setOpen(false)}
+                      aria-current={isActive ? "page" : undefined}
+                      className={`flex min-h-11 items-center gap-[8px] rounded-input px-[10px] py-[8px] transition-colors duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-c-ring lg:min-h-0 lg:py-[5px] ${
+                        isActive ? "bg-c-blue-soft text-c-blue" : "text-c-text hover:bg-c-surface-2"
+                      }`}
+                    >
+                      <span aria-hidden="true" className={`h-[6px] w-[6px] shrink-0 rounded-full ${isActive ? "bg-c-blue" : "bg-c-border"}`} />
+                      <span className="truncate text-[13px] font-medium lg:text-[12px]">{materia.name}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+              <li>
+                <Link
+                  href="/materias"
+                  onClick={() => setOpen(false)}
+                  aria-current={pathname === "/materias" ? "page" : undefined}
+                  className={`flex min-h-11 items-center rounded-input px-[10px] py-[8px] text-[12px] transition-colors duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-c-ring lg:min-h-0 lg:py-[5px] lg:text-[11px] ${
+                    pathname === "/materias" ? "bg-c-blue-soft text-c-blue" : "text-c-muted hover:bg-c-surface-2 hover:text-c-text"
+                  }`}
+                >
+                  Ver todas
+                </Link>
+              </li>
+            </ul>
+          </nav>
+        )}
+
         {/* ── RECIENTES label ── */}
         {!collapsed && (
           <p className="shrink-0 px-[10px] pb-[3px] pt-[8px] text-[9px] font-semibold uppercase tracking-widest text-c-muted">
@@ -314,6 +401,16 @@ export function Sidebar() {
           )}
         </div>
       </aside>
+      {creatingMateria && (
+        <NewMateriaDialog
+          onClose={() => setCreatingMateria(false)}
+          onCreated={(id) => {
+            setCreatingMateria(false);
+            setOpen(false);
+            router.push(materiaHref(id));
+          }}
+        />
+      )}
     </>
   );
 }

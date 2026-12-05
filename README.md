@@ -147,8 +147,9 @@ once billing is on, needs the 7-day trial or a subscription (402 `plan_required`
 
 ```
 frontend/
-  app/           (app)/ dashboard, library, sessions/[id], analytics, upcoming,
-                 integrations, starred; api/ (AI routes); sign-in/, sign-up/,
+  app/           (app)/ dashboard, library, materias, materias/[id], sessions/[id],
+                 analytics, upcoming, integrations, starred, billing; api/ (AI
+                 routes); sign-in/, sign-up/,
                  sso-callback/, dev/; terms/, privacy/ (public, ES + EN)
   components/    UI, session panels, auth screens, mind-map-graph.tsx
   lib/           API client, browser storage (IndexedDB), audio chunking, types

@@ -12,9 +12,12 @@
  */
 
 import type { StudySession, QuizAttempt, FlashcardAttempt, MindMapNode, TranscriptSegment } from "@/lib/types";
-import { saveSessions } from "@/lib/storage";
+import { getCachedMaterias, removeMateria, saveSessions, writeMaterias } from "@/lib/storage";
+import { localDayKey, shiftLocalDay } from "@/lib/local-date";
+import { currentSemester } from "@/lib/materias";
+import { virtualMateriaId, type Materia } from "@/lib/materia-types";
 import { replaceAggregateAttempts } from "@/lib/analytics-storage";
-import { SEED_TOPICS, type SeedTopic } from "@/lib/seed-content";
+import { SEED_MATERIAS, SEED_TOPICS, type SeedTopic } from "@/lib/seed-content";
 
 function daysAgo(n: number): string {
   const d = new Date();
@@ -61,8 +64,71 @@ function buildMindMap(topic: SeedTopic): MindMapNode {
  */
 export function seedMockData(): void {
   const { sessions, quizAttempts, flashcardAttempts } = buildSeed();
+  const materias = buildSeedMaterias(sessions);
+  clearMaterias();
   saveSessions(sessions);
+  writeMaterias(materias);
   replaceAggregateAttempts(quizAttempts, flashcardAttempts);
+}
+
+/** Drop the stored materias: the seed replaces everything this account keeps. */
+function clearMaterias(): void {
+  for (const materia of getCachedMaterias()) {
+    if (!materia.deletedAt) removeMateria(materia.id);
+  }
+}
+
+/** Monday of the current week, as a local day key. */
+function thisMonday(): string {
+  const today = localDayKey(new Date());
+  const weekday = (new Date().getDay() + 6) % 7;
+  return shiftLocalDay(today, -weekday);
+}
+
+/**
+ * The demo programmes (`SEED_MATERIAS`), dated around this week, stored under
+ * the id their classes already derive from their subject. Dates each listed
+ * class inside its week (never after today) and tags it with its topics.
+ */
+function buildSeedMaterias(sessions: StudySession[]): Materia[] {
+  const monday = thisMonday();
+  const today = localDayKey(new Date());
+  const now = new Date().toISOString();
+  return SEED_MATERIAS.map((seed, m) => {
+    const id = virtualMateriaId(seed.course);
+    const slug = `seed-m${m + 1}`;
+    const topicId = new Map<string, string>();
+    const topics = seed.weeks.flatMap((week) => week.topics).map((title, i) => {
+      topicId.set(title, `${slug}-t${i + 1}`);
+      return { id: `${slug}-t${i + 1}`, title, order: i };
+    });
+    const weeks = seed.weeks.map((week, i) => ({
+      id: `${slug}-w${i + 1}`,
+      index: i + 1,
+      label: week.label ?? `Semana ${i + 1}`,
+      startDate: shiftLocalDay(monday, week.week * 7),
+      topicIds: week.topics.map((title) => topicId.get(title)!),
+      ...(week.noClass ? { noClass: true } : {}),
+    }));
+    for (const placed of seed.classes) {
+      const session = sessions.find((s) => s.title === placed.title && s.course === seed.course);
+      if (!session) continue;
+      const day = shiftLocalDay(monday, placed.week * 7 + 1);
+      session.materiaId = id;
+      session.classDate = day > today ? today : day;
+      session.topicIds = placed.topics.map((title) => topicId.get(title)!).filter(Boolean);
+    }
+    return {
+      id,
+      name: seed.course,
+      semester: currentSemester(),
+      createdAt: now,
+      updatedAt: now,
+      topics,
+      weeks,
+      bibliography: seed.bibliography.map((raw, i) => ({ id: `${slug}-b${i + 1}`, raw })),
+    };
+  });
 }
 
 function buildSeed(): { sessions: StudySession[]; quizAttempts: QuizAttempt[]; flashcardAttempts: FlashcardAttempt[] } {
@@ -172,6 +238,7 @@ export function seedVariant(variant: SeedVariant): void {
   if (variant === "huge") {
     sessions = Array.from({ length: 1000 }, (_, i) => ({ ...all[i % all.length], id: `seed-huge-${i}`, title: `${all[i % all.length].title} (${i + 1})`, starred: i % 50 === 0 }));
   }
+  clearMaterias();
   saveSessions(sessions);
   replaceAggregateAttempts(quizAttempts, flashcardAttempts);
 }

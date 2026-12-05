@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+  classWeek,
+  createMateria,
   currentSemester,
   deleteMateria,
+  isCurrentSemester,
+  materiaChip,
+  moveClass,
+  semesterLabel,
+  setWeekNoClass,
   getMateria,
   getMaterias,
   MATERIAS_UPDATED_EVENT,
@@ -144,7 +151,7 @@ describe('materias', () => {
 
   it('deleteMateria without deleteClasses keeps every class, in Sin materia', () => {
     seed([
-      session('a', 'Física', { materiaId: 'm1', weekId: 'w1', topicIds: ['t1'] }),
+      session('a', 'Física', { materiaId: 'm1', weekId: 'w1', topicIds: ['t1'], weekPlacement: 'user', topicsPlacement: 'user' }),
       session('b', 'Física', { materiaId: 'm1' }),
       session('c', 'Química'),
     ]);
@@ -156,6 +163,9 @@ describe('materias', () => {
       expect(byId(id)!.course).toBe('');
       expect(byId(id)!.weekId).toBeUndefined();
       expect(byId(id)!.topicIds).toBeUndefined();
+      // Like merge: nothing placed by hand survives the move to Sin materia.
+      expect(byId(id)!.weekPlacement).toBe('ai');
+      expect(byId(id)!.topicsPlacement).toBe('ai');
     }
     expect(getMateria('m1')).toBeNull();
     expect(getMaterias().map((m) => m.id)).toEqual(['course:quimica']);
@@ -259,5 +269,113 @@ describe('materias', () => {
     });
     const sessions = [session('a', 'Física I', { materiaId: 'm1', topicIds: ['t2'] })];
     expect(topicStatus(m, sessions, '2026-12-05')).toEqual({ t1: 'pendiente', t2: 'visto', t3: 'pendiente' });
+  });
+});
+
+describe('materias for the pages', () => {
+  beforeEach(() => {
+    resetStorageForTests();
+    localStorage.clear();
+  });
+
+  it('isCurrentSemester: the semester of the date, anual of the year, verano in January and February', () => {
+    const march = new Date(2027, 2, 10);
+    const january = new Date(2027, 0, 20);
+    const october = new Date(2027, 9, 1);
+    expect(isCurrentSemester({ year: 2027, period: '1' }, march)).toBe(true);
+    expect(isCurrentSemester({ year: 2027, period: '2' }, march)).toBe(false);
+    expect(isCurrentSemester({ year: 2027, period: 'anual' }, october)).toBe(true);
+    expect(isCurrentSemester({ year: 2026, period: 'anual' }, october)).toBe(false);
+    expect(isCurrentSemester({ year: 2027, period: 'verano' }, january)).toBe(true);
+    expect(isCurrentSemester({ year: 2027, period: 'verano' }, march)).toBe(false);
+    expect(isCurrentSemester({ year: 2026, period: '1' }, march)).toBe(false);
+  });
+
+  it('orders anual materias of this year with the current semester', () => {
+    const year = new Date().getFullYear();
+    saveMateria(materia({ id: 'old', name: 'A vieja', semester: { year: year - 1, period: '1' } }));
+    saveMateria(materia({ id: 'anual', name: 'Z anual', semester: { year, period: 'anual' } }));
+    expect(getMaterias().map((m) => m.id)).toEqual(['anual', 'old']);
+  });
+
+  it('semesterLabel reads like the spec', () => {
+    expect(semesterLabel({ year: 2027, period: '1' })).toBe('1er semestre 2027');
+    expect(semesterLabel({ year: 2027, period: '2' })).toBe('2do semestre 2027');
+    expect(semesterLabel({ year: 2027, period: 'anual' })).toBe('Anual 2027');
+    expect(semesterLabel({ year: 2027, period: 'verano' })).toBe('Verano 2027');
+  });
+
+  it('createMateria stores a new materia, materializes a virtual one and refuses a duplicate', () => {
+    seed([session('a', 'Física I')]);
+    const semester = { year: 2027, period: '1' as const };
+    const fromVirtual = createMateria('física i', semester);
+    expect(fromVirtual).toEqual({ ok: true, id: 'course:fisica i' });
+    expect(getCachedMaterias().map((m) => m.id)).toEqual(['course:fisica i']);
+    expect(getMateria('course:fisica i')!.semester).toEqual(semester);
+    expect(getMaterias()).toHaveLength(1);
+
+    expect(createMateria('  Física I ', semester)).toEqual({ ok: false, error: 'duplicate', id: 'course:fisica i' });
+    expect(createMateria('   ', semester)).toEqual({ ok: false, error: 'empty' });
+
+    const fresh = createMateria('Química', semester);
+    expect(fresh.ok && getMateria(fresh.id)!.name).toBe('Química');
+  });
+
+  it('createMateria after a rename does not reuse the renamed materia id', () => {
+    const semester = { year: 2027, period: '1' as const };
+    const first = createMateria('Física I', semester);
+    renameMateria(first.ok ? first.id : '', 'Física General');
+    const second = createMateria('Física I', semester);
+    expect(second.ok).toBe(true);
+    expect(second.ok && second.id).not.toBe(first.ok && first.id);
+    expect(getMaterias().map((m) => m.name).sort()).toEqual(['Física General', 'Física I']);
+  });
+
+  it('moveClass places week and topics by hand', () => {
+    seed([session('a', 'Física', { materiaId: 'm1', weekPlacement: 'ai', topicsPlacement: 'ai' })]);
+    moveClass('a', { materiaId: 'm1', weekId: 'w2', topicIds: ['t1', 't2'] });
+    const moved = byId('a')!;
+    expect(moved.weekId).toBe('w2');
+    expect(moved.topicIds).toEqual(['t1', 't2']);
+    expect(moved.weekPlacement).toBe('user');
+    expect(moved.topicsPlacement).toBe('user');
+  });
+
+  it('classWeek uses the stored week first, then the class date', () => {
+    const m = materia({
+      weeks: [
+        { id: 'w1', index: 1, label: 'Semana 1', startDate: '2026-03-02', topicIds: [] },
+        { id: 'w2', index: 2, label: 'Semana 2', startDate: '2026-03-09', topicIds: [] },
+      ],
+    });
+    expect(classWeek(m, session('a', 'Física', { classDate: '2026-03-10' }))?.id).toBe('w2');
+    expect(classWeek(m, session('a', 'Física', { classDate: '2026-03-10', weekId: 'w1' }))?.id).toBe('w1');
+    expect(classWeek(m, session('a', 'Física', { classDate: '2026-03-10', weekId: 'gone' }))).toBeNull();
+    expect(classWeek(m, session('a', 'Física', { classDate: '2026-02-01' }))).toBeNull();
+  });
+
+  it('setWeekNoClass toggles the override and materializes a virtual materia', () => {
+    seed([session('a', 'Física')]);
+    const m = getMateria('course:fisica')!;
+    saveMateria({ ...m, weeks: [{ id: 'w1', index: 1, label: 'Semana 1', topicIds: [] }] });
+    setWeekNoClass('course:fisica', 'w1', true);
+    expect(getMateria('course:fisica')!.weeks[0].noClass).toBe(true);
+    setWeekNoClass('course:fisica', 'w1', false);
+    expect(getMateria('course:fisica')!.weeks[0].noClass).toBeFalsy();
+  });
+
+  it('materiaChip names the materia and the week, linking to the week', () => {
+    const m = materia({
+      weeks: [{ id: 'w4', index: 4, label: 'Semana 4', startDate: '2026-03-23', topicIds: [] }],
+    });
+    saveMateria(m);
+    seed([session('a', 'Física I', { materiaId: 'm1', classDate: '2026-03-24' })]);
+    expect(materiaChip(byId('a')!)).toEqual({ label: 'Física I · Semana 4', href: '/materias/m1#semana-4' });
+    seed([session('b', 'Física I', { materiaId: 'm1', classDate: '2026-01-01' })]);
+    expect(materiaChip(byId('b')!)).toEqual({ label: 'Física I', href: '/materias/m1' });
+    seed([session('c', 'Química')]);
+    expect(materiaChip(byId('c')!)).toEqual({ label: 'Química', href: '/materias/course%3Aquimica' });
+    seed([session('d', '')]);
+    expect(materiaChip(byId('d')!)).toBeNull();
   });
 });

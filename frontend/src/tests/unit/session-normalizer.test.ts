@@ -541,7 +541,8 @@ describe('materia fields', () => {
       const s = normalizeSession(makeMinimalSession({ createdAt: '2026-03-10T23:30:00-03:00' }));
       expect(s.classDate).toBe('2026-03-10');
     } finally {
-      process.env.TZ = previous;
+      if (previous === undefined) delete process.env.TZ;
+      else process.env.TZ = previous;
     }
   });
 

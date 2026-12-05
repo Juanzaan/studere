@@ -39,8 +39,22 @@ export function currentSemester(now: Date = new Date()): Materia["semester"] {
   return { year: now.getFullYear(), period: now.getMonth() <= 6 ? "1" : "2" };
 }
 
-function sameSemester(a: Materia["semester"], b: Materia["semester"]): boolean {
-  return a.year === b.year && a.period === b.period;
+/**
+ * Whether a materia's semester is running on `now`: the semester of the date
+ * ({@link currentSemester}), `anual` of this year, and `verano` of this year in
+ * January and February (the southern-hemisphere summer, as in Uruguay).
+ */
+export function isCurrentSemester(semester: Materia["semester"], now: Date = new Date()): boolean {
+  if (semester.year !== now.getFullYear()) return false;
+  if (semester.period === "anual") return true;
+  if (semester.period === "verano") return now.getMonth() <= 1;
+  return semester.period === currentSemester(now).period;
+}
+
+/** "1er semestre 2027", "2do semestre 2027", "Anual 2027", "Verano 2027". */
+export function semesterLabel(semester: Materia["semester"]): string {
+  const name = { "1": "1er semestre", "2": "2do semestre", anual: "Anual", verano: "Verano" }[semester.period];
+  return `${name} ${semester.year}`;
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object";
@@ -124,10 +138,10 @@ export function getMaterias(): Materia[] {
   }
   for (const [id, classes] of orphans) list.push(virtualMateria(id, classes));
 
-  const current = currentSemester();
+  const now = new Date();
   return list.sort(
     (a, b) =>
-      Number(sameSemester(b.semester, current)) - Number(sameSemester(a.semester, current)) ||
+      Number(isCurrentSemester(b.semester, now)) - Number(isCurrentSemester(a.semester, now)) ||
       a.name.localeCompare(b.name, "es"),
   );
 }
@@ -156,16 +170,99 @@ export function renameMateria(id: string, name: string): void {
 
 /**
  * Delete a materia. Its classes move to "Sin materia" (`materiaId: ""`,
- * `course: ""`, week and topics cleared), or are deleted with
+ * `course: ""`, week and topics cleared, placements back to `"ai"`), or are deleted with
  * `deleteClasses`.
  */
 export function deleteMateria(id: string, opts: { deleteClasses: boolean }): void {
   if (!id) return;
   for (const session of classesOf(id)) {
     if (opts.deleteClasses) deleteSession(session.id);
-    else patchSession(session.id, { materiaId: "", course: "", weekId: undefined, topicIds: undefined });
+    else {
+      patchSession(session.id, {
+        materiaId: "",
+        course: "",
+        weekId: undefined,
+        topicIds: undefined,
+        weekPlacement: "ai",
+        topicsPlacement: "ai",
+      });
+    }
   }
   if (getCachedMaterias().some((materia) => materia.id === id)) removeMateria(id);
+}
+
+function isStored(id: string): boolean {
+  return getCachedMaterias().some((materia) => materia.id === id && !materia.deletedAt);
+}
+
+function newId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return `m_${crypto.randomUUID()}`;
+  return `m_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export type CreateMateriaResult =
+  | { ok: true; id: string }
+  | { ok: false; error: "empty" }
+  | { ok: false; error: "duplicate"; id: string };
+
+/**
+ * Create a materia by name. Its id is the one its classes would derive from
+ * the name ({@link virtualMateriaId}), so a subject that already has classes
+ * (a virtual materia) is stored under that id with its classes, instead of
+ * appearing twice. A stored materia whose name folds to the same text is a
+ * duplicate. When the id is taken by a stored materia with another name (it
+ * was renamed), the new one gets a fresh id.
+ */
+export function createMateria(name: string, semester: Materia["semester"]): CreateMateriaResult {
+  const nextName = name.trim().replace(/\s+/g, " ");
+  const key = virtualMateriaId(nextName);
+  if (!nextName || !key) return { ok: false, error: "empty" };
+  const existing = storedMaterias().find((materia) => virtualMateriaId(materia.name) === key);
+  if (existing) return { ok: false, error: "duplicate", id: existing.id };
+
+  const virtual = isStored(key) ? null : getMateria(key);
+  if (virtual) {
+    saveMateria({ ...virtual, semester });
+    renameMateria(key, nextName);
+    return { ok: true, id: key };
+  }
+  const id = isStored(key) ? newId() : key;
+  const createdAt = new Date().toISOString();
+  saveMateria({ id, name: nextName, semester, createdAt, updatedAt: createdAt, topics: [], weeks: [], bibliography: [] });
+  return { ok: true, id };
+}
+
+/**
+ * Place a class by hand ("Mover a…"): materia, week and topics. Both
+ * placements become `"user"`, so the AI never moves it again.
+ */
+export function moveClass(
+  sessionId: string,
+  target: { materiaId: string; weekId?: string; topicIds: string[] },
+): void {
+  const materia = target.materiaId ? getMateria(target.materiaId) : null;
+  patchSession(sessionId, {
+    materiaId: target.materiaId,
+    ...(materia ? { course: materia.name } : target.materiaId ? {} : { course: "" }),
+    weekId: target.weekId || undefined,
+    topicIds: target.topicIds,
+    weekPlacement: "user",
+    topicsPlacement: "user",
+  });
+}
+
+/** Mark a week "No hubo clase" (or undo it). Saving stores a virtual materia. */
+export function setWeekNoClass(materiaId: string, weekId: string, noClass: boolean): void {
+  const materia = getMateria(materiaId);
+  if (!materia) return;
+  saveMateria({
+    ...materia,
+    weeks: materia.weeks.map((week) => {
+      if (week.id !== weekId) return week;
+      const { noClass: _previous, ...rest } = week;
+      return noClass ? { ...rest, noClass: true } : rest;
+    }),
+  });
 }
 
 /**
@@ -204,6 +301,31 @@ export function weekForDate(materia: Materia, classDate: string): Week | null {
     if (week.startDate <= classDate) found = week;
   }
   return found;
+}
+
+/**
+ * The week a class sits in: its stored `weekId` when that week exists (a
+ * stored id of a removed week gives null), else the week of its class date.
+ */
+export function classWeek(materia: Materia, session: Pick<StudySession, "weekId" | "classDate">): Week | null {
+  if (session.weekId) return materia.weeks.find((week) => week.id === session.weekId) ?? null;
+  return weekForDate(materia, session.classDate ?? "");
+}
+
+/**
+ * The chip on a class's header: "Física I · Semana 4" linking to that week on
+ * the materia page (`#semana-4`), or just the materia; null in "Sin materia".
+ */
+export function materiaChip(
+  session: Pick<StudySession, "materiaId" | "weekId" | "classDate">,
+): { label: string; href: string } | null {
+  const materia = session.materiaId ? getMateria(session.materiaId) : null;
+  if (!materia) return null;
+  const href = `/materias/${encodeURIComponent(materia.id)}`;
+  const week = classWeek(materia, session);
+  return week
+    ? { label: `${materia.name} · Semana ${week.index}`, href: `${href}#semana-${week.index}` }
+    : { label: materia.name, href };
 }
 
 /**
