@@ -521,4 +521,12 @@ describe("hydrateStorage", () => {
     expect(storageMode()).toBe("indexeddb");
     expect(hydratedUserId()).toBe(other);
   });
+
+  it("keeps every quiz attempt in IndexedDB (no fallback cap)", async () => {
+    await hydrateStorage(newUser());
+    for (let i = 0; i < 210; i++) {
+      saveQuizAttempt({ sessionId: "a", timestamp: new Date(i).toISOString(), correct: 1, total: 1 });
+    }
+    expect(getQuizAttempts()).toHaveLength(210);
+  });
 });

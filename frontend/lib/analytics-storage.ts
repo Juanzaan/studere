@@ -5,7 +5,9 @@
  * After hydration the attempts live in the user's IndexedDB "attempts" store,
  * one {@link AttemptRecord} per attempt (read from the in-memory cache, written
  * through). Before hydration, or when IndexedDB cannot open, they stay in
- * localStorage under the keys below, as before. No cap on history.
+ * localStorage under the keys below, as before. No cap on history in
+ * IndexedDB; in localStorage the newest {@link FALLBACK_CAPS} attempts are
+ * kept, so quiz use cannot fill the ~5 MB shared with the classes.
  *
  * Dispatches {@link ANALYTICS_UPDATED_EVENT} on writes for reactive UI updates.
  */
@@ -36,6 +38,13 @@ export type AttemptRecord<K extends AttemptType = AttemptType> = {
   attempt: AttemptOf[K];
   updatedAt?: string;
 };
+
+/**
+ * How many attempts of each type localStorage fallback mode keeps (newest
+ * last). Quiz and flashcard history used the 200 cap before IndexedDB; item
+ * attempts were uncapped then, and get a larger cap here (~250 KB).
+ */
+export const FALLBACK_CAPS: Record<AttemptType, number> = { quiz: 200, flashcard: 200, item: 2000 };
 
 export const LEGACY_ATTEMPT_KEYS: Record<AttemptType, string> = {
   quiz: QUIZ_KEY,
@@ -140,7 +149,7 @@ function appendAttempt<K extends AttemptType>(type: K, attempt: AttemptOf[K]) {
   if (!canUseStorage()) return;
   const attempts = readAttempts(type);
   attempts.push(attempt);
-  if (safeSetItem(LEGACY_ATTEMPT_KEYS[type], JSON.stringify(attempts))) {
+  if (safeSetItem(LEGACY_ATTEMPT_KEYS[type], JSON.stringify(attempts.slice(-FALLBACK_CAPS[type])))) {
     emitAnalyticsUpdated();
   }
 }
@@ -175,7 +184,7 @@ export function mergeAttemptRecords(records: AttemptRecord[]): number {
       const add = fresh.filter((record) => record.type === type).sort((a, b) => a.seq - b.seq);
       if (add.length === 0) continue;
       const list = [...readAttempts(type), ...add.map((record) => record.attempt)];
-      safeSetItem(LEGACY_ATTEMPT_KEYS[type], JSON.stringify(list));
+      safeSetItem(LEGACY_ATTEMPT_KEYS[type], JSON.stringify(list.slice(-FALLBACK_CAPS[type])));
     }
   }
   emitAnalyticsUpdated();
@@ -237,7 +246,7 @@ export function getItemAttempts(sessionId?: string): ItemAttempt[] {
   return sessionId === undefined ? all : all.filter((a) => a.sessionId === sessionId);
 }
 
-/** Append a per-item attempt. Not capped: item history feeds per-item stats. */
+/** Append a per-item attempt. Not capped in IndexedDB: item history feeds per-item stats. */
 export function saveItemAttempt(attempt: ItemAttempt) {
   appendAttempt("item", attempt);
 }
