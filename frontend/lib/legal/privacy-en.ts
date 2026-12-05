@@ -4,7 +4,7 @@ export const privacyEn: LegalDoc = {
   lang: "en",
   title: "Privacy Policy",
   updatedLabel: "Last updated",
-  updated: "2026-12-04",
+  updated: "2026-12-05",
   intro:
     "This policy explains what data is processed when you use Studere, where it is stored, who it is shared with and what rights you have. It is governed by Uruguay's Law N.º 18.331 on Personal Data Protection, its implementing Decree 414/009 and complementary rules.",
   sections: [
@@ -34,7 +34,7 @@ export const privacyEn: LegalDoc = {
       id: "storage",
       heading: "3. Where data is stored",
       paragraphs: [
-        "The application is local-first: study data is stored in the User's browser local storage (localStorage) and is not uploaded to Studere servers, except as needed for AI processing.",
+        "The application is local-first: study data is stored in your browser's storage, on the User's device, and is not uploaded to Studere servers, except as needed for AI processing.",
         "Audio, transcripts and images are sent transiently to third-party AI providers (a language model and, when audio is uploaded, a transcription service) for processing and are not persistently stored as part of the Service.",
         "Account data is managed by Clerk, which acts as a data processor.",
       ],
@@ -54,7 +54,7 @@ export const privacyEn: LegalDoc = {
       id: "cookies",
       heading: "5. Cookies and similar technologies",
       paragraphs: [
-        "The application does not use tracking or third-party cookies. Clerk may issue the technical cookies required to maintain the authentication session. Local storage is not used to track the User off-site.",
+        "The application does not use tracking or third-party cookies. Clerk may issue the technical cookies required to maintain the authentication session. Your browser's storage is not used to track the User off-site.",
       ],
     },
     {

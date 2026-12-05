@@ -10,7 +10,8 @@ import { patchSession } from "@/lib/storage";
 import { useStoredSessions } from "@/src/shared/hooks/useStoredSessions";
 import { SessionRecordsTable } from "@/components/session-records-table";
 import { PageHeader } from "@/src/shared/components/PageHeader";
-import { formatStorageSize, storageUsage, STORAGE_WARN_RATIO, type StorageUsage } from "@/lib/storage-usage";
+import { formatStorageSize, measureStorageUsage, STORAGE_WARN_RATIO, type StorageUsage } from "@/lib/storage-usage";
+import { BackupControls } from "@/components/backup-controls";
 
 /** How full this browser's storage is, with what to do when it is getting there. */
 function StorageMeter({ usage, count }: { usage: StorageUsage; count: number }) {
@@ -82,7 +83,17 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
 
   usePageEntrance(rootRef);
   // Measured after the sessions load (and again whenever they change).
-  const usage = useMemo(() => (stored === null ? null : storageUsage()), [stored]);
+  const [usage, setUsage] = useState<StorageUsage | null>(null);
+  useEffect(() => {
+    if (stored === null) return;
+    let active = true;
+    void measureStorageUsage().then((next) => {
+      if (active) setUsage(next);
+    });
+    return () => {
+      active = false;
+    };
+  }, [stored]);
   const query = localQuery.trim().toLowerCase();
 
   // Sync when the URL search param changes while already on this page
@@ -163,6 +174,7 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
       </div>
 
       {usage && sessions.length > 0 && <StorageMeter usage={usage} count={sessions.length} />}
+      {stored !== null && <BackupControls />}
 
       <SessionRecordsTable
         sessions={stored === null ? null : filtered}

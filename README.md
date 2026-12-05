@@ -38,10 +38,13 @@ back weak get a targeted second pass before anything is cached. A quiz whose ans
 explanations are one line each is technically a quiz and practically useless, and the
 model produces those often enough that trusting the first response is not an option.
 
-**Sessions live in the browser first.** Study data is persisted client-side and the
-API stays stateless, which keeps hosting free and makes the app usable while the AI
-provider is down. The tradeoff is real and known: a library does not follow you to
-another device yet.
+**Sessions live in the browser first.** Study data is persisted client-side, in one
+IndexedDB database per signed-in account (`studere-<userId>`, loaded into memory at
+start; localStorage only where IndexedDB cannot open), and the API stays stateless,
+which keeps hosting free and makes the app usable while the AI provider is down. Data
+from before IndexedDB is moved into the first account that signs in on that browser.
+The tradeoff is real and known: a library does not follow you to another device on its
+own; "Exportar copia" / "Importar copia" in the library carry it over as a file.
 
 **A public demo that calls a paid model needs a ceiling.** Every AI call is charged
 against three daily counters: the Clerk user, the client IP, and a global total. One
@@ -148,7 +151,7 @@ frontend/
                  integrations, starred; api/ (AI routes); sign-in/, sign-up/,
                  sso-callback/, dev/; terms/, privacy/ (public, ES + EN)
   components/    UI, session panels, auth screens, mind-map-graph.tsx
-  lib/           API client, local storage, audio chunking, types
+  lib/           API client, browser storage (IndexedDB), audio chunking, types
   lib/server/    model client, prompts, quality gate, quotas, cache (server-only)
   src/tests/     Vitest unit suites (unit/server/ covers the API)
   e2e/           Playwright specs plus the Clerk sign-in setup project

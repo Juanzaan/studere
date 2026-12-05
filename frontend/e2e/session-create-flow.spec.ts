@@ -93,7 +93,7 @@ test.describe('Creación de sesión', () => {
     await submitButton(card).click();
     await expect(page).toHaveURL(/\/sessions\/[^/]+$/, { timeout: 60_000 });
 
-    // A reload re-reads localStorage from scratch, so this is the check that the
+    // A reload re-reads the browser's storage from scratch, so this is the check that the
     // session was written and not merely held in React state.
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Sesión persistida', level: 1 })).toBeVisible({

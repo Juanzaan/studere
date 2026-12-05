@@ -89,7 +89,7 @@ function canFileFeedAI(file: File | null): boolean {
   );
 }
 
-/** Text files larger than this are skipped (localStorage quota + AI payload). */
+/** Text files larger than this are skipped (storage size + AI payload). */
 const MAX_TEXT_FILE_BYTES = 2 * 1024 * 1024;
 
 /**

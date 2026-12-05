@@ -1,5 +1,5 @@
 /**
- * Throttled persistence hook — debounces session writes to localStorage.
+ * Throttled persistence hook — debounces session writes to storage.
  *
  * Accumulates rapid state changes and writes the latest snapshot after
  * `delay` ms of inactivity. Flushes pending writes on unmount to avoid

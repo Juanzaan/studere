@@ -4,7 +4,7 @@ export const privacyEs: LegalDoc = {
   lang: "es",
   title: "Política de Privacidad",
   updatedLabel: "Última actualización",
-  updated: "2026-12-04",
+  updated: "2026-12-05",
   intro:
     "Esta Política explica qué datos se tratan al usar Studere, dónde se guardan, con quién se comparten y qué derechos tenés. Se rige por la Ley N.º 18.331 de Protección de Datos Personales de Uruguay, su Decreto Reglamentario 414/009 y las normas complementarias.",
   sections: [
@@ -34,7 +34,7 @@ export const privacyEs: LegalDoc = {
       id: "storage",
       heading: "3. Dónde se guardan los datos",
       paragraphs: [
-        "La aplicación es local-first: los datos de estudio se guardan en el almacenamiento local del navegador del Usuario (localStorage) y no se suben a servidores de Studere, salvo lo necesario para el procesamiento con IA.",
+        "La aplicación es local-first: los datos de estudio se guardan en el almacenamiento de tu navegador, en el dispositivo del Usuario, y no se suben a servidores de Studere, salvo lo necesario para el procesamiento con IA.",
         "El audio, la transcripción y las imágenes se envían de forma transitoria a proveedores de IA de terceros (un modelo de lenguaje y, si se sube audio, un servicio de transcripción) para su procesamiento y no se almacenan de forma persistente como parte del Servicio.",
         "Los datos de la cuenta se gestionan por Clerk, que actúa como encargado del tratamiento.",
       ],
@@ -54,7 +54,7 @@ export const privacyEs: LegalDoc = {
       id: "cookies",
       heading: "5. Cookies y tecnologías similares",
       paragraphs: [
-        "La aplicación no utiliza cookies de seguimiento ni de terceros. Clerk puede emitir cookies técnicas necesarias para mantener la sesión de autenticación. El almacenamiento local (localStorage) no se utiliza para rastrear al Usuario fuera del sitio.",
+        "La aplicación no utiliza cookies de seguimiento ni de terceros. Clerk puede emitir cookies técnicas necesarias para mantener la sesión de autenticación. El almacenamiento de tu navegador no se utiliza para rastrear al Usuario fuera del sitio.",
       ],
     },
     {

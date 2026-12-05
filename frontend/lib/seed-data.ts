@@ -12,8 +12,8 @@
  */
 
 import type { StudySession, QuizAttempt, FlashcardAttempt, MindMapNode, TranscriptSegment } from "@/lib/types";
-import { STORAGE_KEY } from "@/lib/storage";
-import { QUIZ_KEY, FLASHCARD_KEY } from "@/lib/analytics-storage";
+import { saveSessions } from "@/lib/storage";
+import { replaceAggregateAttempts } from "@/lib/analytics-storage";
 import { SEED_TOPICS, type SeedTopic } from "@/lib/seed-content";
 
 function daysAgo(n: number): string {
@@ -48,16 +48,24 @@ function buildMindMap(topic: SeedTopic): MindMapNode {
 }
 
 /**
- * Seed localStorage with the demo sessions plus quiz/flashcard history.
+ * Replace this account's classes with the demo sessions plus quiz/flashcard
+ * history, through the storage API (IndexedDB once hydrated, localStorage in
+ * fallback mode).
  *
  * Call this from the browser console or the /dev/seed page.
  *
  * @example
  * ```ts
- * seedMockData(); // Adds data, dispatches update events
+ * seedMockData(); // Replaces the classes, dispatches update events
  * ```
  */
 export function seedMockData(): void {
+  const { sessions, quizAttempts, flashcardAttempts } = buildSeed();
+  saveSessions(sessions);
+  replaceAggregateAttempts(quizAttempts, flashcardAttempts);
+}
+
+function buildSeed(): { sessions: StudySession[]; quizAttempts: QuizAttempt[]; flashcardAttempts: FlashcardAttempt[] } {
   const sessions: StudySession[] = SEED_TOPICS.map((t, i) => {
     const createdAt = daysAgo(i);
     const transcript = buildTranscript(t.transcript);
@@ -132,19 +140,7 @@ export function seedMockData(): void {
     { sessionId: "seed-session-7", timestamp: daysAgo(0), reviewed: 3 },
   ];
 
-  // Write to localStorage
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
-    window.localStorage.setItem(QUIZ_KEY, JSON.stringify(quizAttempts));
-    window.localStorage.setItem(FLASHCARD_KEY, JSON.stringify(flashcardAttempts));
-
-    // Dispatch update events so the UI reactively refreshes
-    window.dispatchEvent(new Event("studere:sessions-updated"));
-    window.dispatchEvent(new Event("studere:analytics-updated"));
-
-  } catch (e) {
-    console.error("Seed data failed:", e);
-  }
+  return { sessions, quizAttempts, flashcardAttempts };
 }
 
 export type SeedVariant = "demo" | "worst" | "empty" | "one" | "huge";
@@ -156,8 +152,7 @@ export type SeedVariant = "demo" | "worst" | "empty" | "one" | "huge";
  */
 export function seedVariant(variant: SeedVariant): void {
   if (variant === "demo") return seedMockData();
-  seedMockData();
-  const all: StudySession[] = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "[]");
+  const { sessions: all, quizAttempts, flashcardAttempts } = buildSeed();
   let sessions: StudySession[] = all;
   if (variant === "empty") sessions = [];
   if (variant === "one") {
@@ -177,6 +172,6 @@ export function seedVariant(variant: SeedVariant): void {
   if (variant === "huge") {
     sessions = Array.from({ length: 1000 }, (_, i) => ({ ...all[i % all.length], id: `seed-huge-${i}`, title: `${all[i % all.length].title} (${i + 1})`, starred: i % 50 === 0 }));
   }
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
-  window.dispatchEvent(new Event("studere:sessions-updated"));
+  saveSessions(sessions);
+  replaceAggregateAttempts(quizAttempts, flashcardAttempts);
 }

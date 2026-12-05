@@ -1,0 +1,299 @@
+/**
+ * In-memory cache over the signed-in user's IndexedDB (see `lib/db.ts`).
+ *
+ * After {@link hydrateStorage} loads a user's records, reads are synchronous
+ * (straight from this cache) and every write updates the cache first and then
+ * goes to the database in the background ("write-through"). Before hydration,
+ * or when IndexedDB cannot open, `mode` stays "localstorage" and the storage
+ * modules keep using localStorage exactly as before.
+ *
+ * Deletions keep a tombstone `{id, deletedAt, updatedAt}` in the database so a
+ * backup import can tell "deleted here later" from "never had it"; tombstones
+ * are never shown.
+ */
+
+import type { StoreName, UserDb } from "@/lib/db";
+import { STORAGE_FULL_EVENT } from "@/lib/local-storage-guard";
+
+export type StorageMode = "localstorage" | "indexeddb";
+export type Collection = Extract<StoreName, "sessions" | "materias" | "attempts">;
+export type Tombstone = { id: string; deletedAt: string; updatedAt: string };
+export type StoredRecord = { id: string; updatedAt?: string; deletedAt?: string };
+
+/** Dispatched on `window` whenever sessions change (re-exported by `lib/storage.ts`). */
+export const SESSIONS_UPDATED_EVENT = "studere:sessions-updated";
+/** Dispatched on `window` whenever materias change (re-exported by `lib/storage.ts`). */
+export const MATERIAS_UPDATED_EVENT = "studere:materias-updated";
+/** Dispatched on `window` on attempt writes (re-exported by `lib/analytics-storage.ts`). */
+export const ANALYTICS_UPDATED_EVENT = "studere:analytics-updated";
+
+const COLLECTION_EVENTS: Record<"sessions" | "materias" | "attempts", string> = {
+  sessions: SESSIONS_UPDATED_EVENT,
+  materias: MATERIAS_UPDATED_EVENT,
+  attempts: ANALYTICS_UPDATED_EVENT,
+};
+
+/** Dispatched on `window` when a background write to IndexedDB fails. */
+export const STORAGE_WRITE_FAILED_EVENT = "studere:storage-write-failed";
+
+const COLLECTIONS: Collection[] = ["sessions", "materias", "attempts"];
+
+type State = {
+  mode: StorageMode;
+  /** True once hydration finished (in either mode). */
+  ready: boolean;
+  /** True while a hydration is running: reads return nothing until it ends. */
+  pending: boolean;
+  userId: string | null;
+  db: UserDb | null;
+  live: Record<Collection, Map<string, StoredRecord>>;
+  dead: Record<Collection, Map<string, Tombstone>>;
+  version: number;
+  writes: Set<Promise<void>>;
+  /** Tells this account's other tabs about each write, and hears theirs. */
+  channel: BroadcastChannel | null;
+};
+
+type TabMessage = { userId: string; collection: Collection; records: StoredRecord[] };
+
+function emptyMaps<T>(): Record<Collection, Map<string, T>> {
+  return { sessions: new Map(), materias: new Map(), attempts: new Map() };
+}
+
+const state: State = {
+  mode: "localstorage",
+  ready: false,
+  pending: false,
+  userId: null,
+  db: null,
+  live: emptyMaps(),
+  dead: emptyMaps(),
+  version: 0,
+  writes: new Set(),
+  channel: null,
+};
+
+export function storageMode(): StorageMode {
+  return state.mode;
+}
+
+/** True when reads and writes go to the in-memory cache over IndexedDB. */
+export function usingIndexedDb(): boolean {
+  return state.mode === "indexeddb" && state.db !== null;
+}
+
+/** True while a hydration is loading the user's data. */
+export function isHydrating(): boolean {
+  return state.pending;
+}
+
+/** True once {@link hydrateStorage} has finished for the current user. */
+export function isStorageReady(): boolean {
+  return state.ready;
+}
+
+export function hydratedUserId(): string | null {
+  return state.userId;
+}
+
+/** Bumps on every cache change; readers memoize derived views on it. */
+export function cacheVersion(): number {
+  return state.version;
+}
+
+export function now(): string {
+  return new Date().toISOString();
+}
+
+/** Strict "a was written after b" on `updatedAt` (missing counts as oldest). */
+export function isNewer(a: { updatedAt?: string } | undefined, b: { updatedAt?: string } | undefined): boolean {
+  return (a?.updatedAt ?? "") > (b?.updatedAt ?? "");
+}
+
+export function isTombstone(record: StoredRecord): record is Tombstone {
+  return typeof record.deletedAt === "string";
+}
+
+/** Live records of a collection (no tombstones), in insertion order. */
+export function cacheValues<T extends StoredRecord>(collection: Collection): T[] {
+  return Array.from(state.live[collection].values()) as T[];
+}
+
+export function cacheGet<T extends StoredRecord>(collection: Collection, id: string): T | undefined {
+  return state.live[collection].get(id) as T | undefined;
+}
+
+export function cacheTombstone(collection: Collection, id: string): Tombstone | undefined {
+  return state.dead[collection].get(id);
+}
+
+export function cacheTombstones(collection: Collection): Tombstone[] {
+  return Array.from(state.dead[collection].values());
+}
+
+function reportFailure(error: unknown) {
+  console.error("[Storage] IndexedDB write failed", error);
+  if (typeof window === "undefined") return;
+  const quota = error instanceof DOMException && error.name === "QuotaExceededError";
+  window.dispatchEvent(new Event(quota ? STORAGE_FULL_EVENT : STORAGE_WRITE_FAILED_EVENT));
+}
+
+function track(write: Promise<void>): Promise<void> {
+  const tracked = write.catch(reportFailure);
+  state.writes.add(tracked);
+  void tracked.finally(() => state.writes.delete(tracked));
+  return tracked;
+}
+
+/** Resolves once every write started so far has settled (tests, export). */
+export async function flushStorageWrites(): Promise<void> {
+  while (state.writes.size > 0) {
+    await Promise.all(Array.from(state.writes));
+  }
+}
+
+function closeChannel() {
+  state.channel?.close();
+  state.channel = null;
+}
+
+/**
+ * Another tab of the same account wrote records: take the ones newer than
+ * ours, so this tab's next write does not put back a stale copy.
+ */
+function onTabMessage(event: MessageEvent<TabMessage>) {
+  const { userId, collection, records } = event.data ?? ({} as TabMessage);
+  if (!usingIndexedDb() || userId !== state.userId || !COLLECTION_EVENTS[collection] || !Array.isArray(records)) return;
+  const newer = records.filter((record) => {
+    if (!record || typeof record.id !== "string") return false;
+    const ours = state.live[collection].get(record.id) ?? state.dead[collection].get(record.id);
+    return !ours || isNewer(record, ours);
+  });
+  if (newer.length === 0) return;
+  cacheAdopt(collection, newer);
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(COLLECTION_EVENTS[collection]));
+}
+
+function openChannel(userId: string) {
+  closeChannel();
+  if (typeof BroadcastChannel === "undefined") return;
+  try {
+    state.channel = new BroadcastChannel(`studere-storage-${userId}`);
+    state.channel.onmessage = onTabMessage;
+  } catch {
+    state.channel = null;
+  }
+}
+
+function persist(collection: Collection, records: StoredRecord[]) {
+  const db = state.db;
+  if (!db || records.length === 0) return;
+  if (state.channel && state.userId) {
+    try {
+      state.channel.postMessage({ userId: state.userId, collection, records } satisfies TabMessage);
+    } catch {
+      // Other tabs pick the change up on their next load.
+    }
+  }
+  // putMany can throw synchronously in odd browsers; keep it inside the promise.
+  track(Promise.resolve().then(() => db.putMany(collection, records)));
+}
+
+/**
+ * Store records as given (callers stamp `updatedAt`). A record with
+ * `deletedAt` becomes a tombstone; any other record replaces a tombstone.
+ */
+export function cachePut(collection: Collection, records: StoredRecord[]): void {
+  cacheAdopt(collection, records);
+  persist(collection, records);
+}
+
+/**
+ * Put records into the cache WITHOUT writing them to the database (the
+ * caller writes and awaits them itself, as the migration does).
+ */
+export function cacheAdopt(collection: Collection, records: StoredRecord[]): void {
+  for (const record of records) {
+    if (isTombstone(record)) {
+      state.live[collection].delete(record.id);
+      state.dead[collection].set(record.id, record);
+    } else {
+      state.dead[collection].delete(record.id);
+      // Re-inserting keeps the map's order meaningful for "newest last".
+      state.live[collection].delete(record.id);
+      state.live[collection].set(record.id, record);
+    }
+  }
+  state.version += 1;
+}
+
+/** Delete live records, leaving tombstones. Returns the removed records. */
+export function cacheDelete<T extends StoredRecord>(collection: Collection, ids: string[]): T[] {
+  const at = now();
+  const removed: T[] = [];
+  const tombstones: Tombstone[] = [];
+  for (const id of ids) {
+    const record = state.live[collection].get(id);
+    if (!record) continue;
+    removed.push(record as T);
+    tombstones.push({ id, deletedAt: at, updatedAt: at });
+  }
+  if (tombstones.length > 0) cachePut(collection, tombstones);
+  return removed;
+}
+
+/** Called by hydration: begin loading for `userId`, reads return nothing until done. */
+export function beginHydration(userId: string): void {
+  closeChannel();
+  state.pending = true;
+  state.ready = false;
+  state.userId = userId;
+  state.db = null;
+  state.live = emptyMaps();
+  state.dead = emptyMaps();
+  state.version += 1;
+}
+
+/** Called by hydration with the user's records (tombstones included). */
+export function installCache(db: UserDb, records: Record<Collection, StoredRecord[]>): void {
+  state.db = db;
+  state.mode = "indexeddb";
+  if (state.userId) openChannel(state.userId);
+  state.live = emptyMaps();
+  state.dead = emptyMaps();
+  for (const collection of COLLECTIONS) {
+    for (const record of records[collection]) {
+      if (isTombstone(record)) state.dead[collection].set(record.id, record);
+      else state.live[collection].set(record.id, record);
+    }
+  }
+  state.version += 1;
+}
+
+/** Called by hydration when it ends, in whichever mode it settled on. */
+export function finishHydration(mode: StorageMode): void {
+  if (mode === "localstorage") {
+    closeChannel();
+    state.db = null;
+    state.live = emptyMaps();
+    state.dead = emptyMaps();
+  }
+  state.mode = mode;
+  state.pending = false;
+  state.ready = true;
+  state.version += 1;
+}
+
+/** Back to the pre-hydration state (localStorage mode, empty cache). Tests only. */
+export function resetStorageForTests(): void {
+  closeChannel();
+  state.mode = "localstorage";
+  state.ready = false;
+  state.pending = false;
+  state.userId = null;
+  state.db = null;
+  state.live = emptyMaps();
+  state.dead = emptyMaps();
+  state.version += 1;
+  state.writes.clear();
+}

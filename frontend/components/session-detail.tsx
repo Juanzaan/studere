@@ -164,13 +164,13 @@ export function SessionDetail({ session }: { session: StudySession }) {
   const filteredConcepts = current.keyConcepts;
 
   /**
-   * Optimistic update — updates UI immediately, persists to localStorage via throttled write.
+   * Optimistic update — updates UI immediately, persists to storage via throttled write.
    * Does NOT recompute derived fields (completionRate, insights).
    */
   function persist(nextSession: StudySession) {
     lastWriteRef.current = Date.now();
     setCurrent(nextSession); // UI update inmediato (optimistic)
-    throttledPersist(nextSession); // localStorage throttled
+    throttledPersist(nextSession); // throttled write
   }
 
   /**

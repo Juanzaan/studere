@@ -154,6 +154,8 @@ export type StudySession = {
     reviewCount: number;
     lastReviewedAt?: string;
   };
+  /** Set on every write (ISO); a backup import keeps whichever copy is newer. */
+  updatedAt?: string;
 };
 
 export type SessionDraftInput = {

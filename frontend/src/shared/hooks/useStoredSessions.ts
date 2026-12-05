@@ -5,10 +5,10 @@ import { getSessions, SESSIONS_UPDATED_EVENT } from "@/lib/storage";
 import type { StudySession } from "@/lib/types";
 
 /**
- * Sessions from localStorage, kept in sync with {@link SESSIONS_UPDATED_EVENT}.
+ * Stored sessions (see `lib/storage.ts`), kept in sync with {@link SESSIONS_UPDATED_EVENT}.
  *
  * Returns `null` until the first read. The server and the first client render
- * cannot see localStorage, so callers must not treat that first pass as "no
+ * cannot see the browser's storage, so callers must not treat that first pass as "no
  * sessions": showing the empty state and then swapping in the list made every
  * page jump on load. Render a placeholder the size of the content instead.
  */

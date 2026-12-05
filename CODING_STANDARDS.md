@@ -94,7 +94,7 @@ frontend/app/api/
 - **Limits:** 30 minutes of audio, 200 MB file
 
 ### State Management
-- **Storage:** localStorage (lib/storage.ts)
+- **Storage:** IndexedDB per Clerk user (`lib/db.ts`), loaded into an in-memory cache by `hydrateStorage` (`lib/storage-hydrate.ts`, run by `components/storage-gate.tsx`) so `lib/storage.ts` stays synchronous and writes through; localStorage fallback when IndexedDB cannot open. Backups in `lib/backup.ts`
 - **Auth:** Clerk (custom UI in components/auth/, sign-in/sign-up public routes; API routes call `auth()` from `@clerk/nextjs/server`)
 - **Emit SESSIONS_UPDATED_EVENT / INTEGRATIONS_UPDATED_EVENT** after storage changes
 
@@ -244,7 +244,7 @@ const { scope, enter } = useFadeInStagger({
 - **SessionComposerCard:** 16 tests — form validation, AI toggle, submit flows, error handling, callbacks
 - **Integrations:** 18 tests — connect/disconnect, persistence, SSR without storage
 - **Legal content:** 4 tests — ES/EN parity, required disclosures present
-- **Storage:** localStorage quota, read/write, error recovery
+- **Storage:** read/write, IndexedDB hydration and legacy migration, localStorage fallback, backup merge
 - **Audio chunker:** Chunk size, format, edge cases
 - **Session normalizer:** Data transformation, version migration, field defaults
 - **API client:** Request building, error handling, timeout
@@ -301,7 +301,7 @@ const { scope, enter } = useFadeInStagger({
 - Exercise evaluation with AI feedback
 - Export to PDF/Markdown/CSV
 - Dark mode with system preference
-- localStorage persistence with quota handling
+- Browser persistence (IndexedDB per account, localStorage fallback) with backup export/import
 - **Unified GSAP animation system** (Phases 1-5)
 - **Interactive tutorial overlay** with spotlight + keyboard
 - **Skeleton loading screens** for AI generation
