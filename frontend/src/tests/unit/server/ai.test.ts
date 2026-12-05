@@ -68,6 +68,32 @@ describe('chatCompletion', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it('retries an empty reply instead of failing at once', async () => {
+    const empty = new Response(JSON.stringify({ choices: [{ message: { content: '' }, finish_reason: 'stop' }] }), { status: 200 });
+    const fetchMock = vi.fn().mockResolvedValueOnce(empty).mockResolvedValueOnce(ok('hola'));
+    vi.stubGlobal('fetch', fetchMock);
+    const reply = await chatCompletion([{ role: 'user', content: 'hi' }], { maxTokens: 10, temperature: 0 });
+    expect(reply).toBe('hola');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives a thinking model more room when its reasoning used the whole budget', async () => {
+    const thinking = new Response(
+      JSON.stringify({ choices: [{ message: { content: '', reasoning_content: 'pensando...' }, finish_reason: 'length' }] }),
+      { status: 200 },
+    );
+    const fetchMock = vi.fn().mockResolvedValueOnce(thinking).mockResolvedValueOnce(ok('hola'));
+    vi.stubGlobal('fetch', fetchMock);
+    await chatCompletion([{ role: 'user', content: 'hi' }], { maxTokens: 100, temperature: 0 });
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).max_tokens).toBe(200);
+  });
+
+  it('names the finish reason when every reply comes back empty', async () => {
+    const empty = () => new Response(JSON.stringify({ choices: [{ message: { content: '' }, finish_reason: 'content_filter' }] }), { status: 200 });
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => empty()));
+    await expect(chatCompletion([{ role: 'user', content: 'hi' }], { maxTokens: 10, temperature: 0 })).rejects.toThrow(/empty response.*content_filter/);
+  });
+
   it('retries server errors', async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(new Response('oops', { status: 502 })).mockResolvedValueOnce(ok('ok'));
     vi.stubGlobal('fetch', fetchMock);
