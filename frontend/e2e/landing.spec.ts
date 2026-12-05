@@ -40,11 +40,14 @@ test('reduced motion shows no pond', async ({ page }) => {
 test('koi do not jump back on scroll', async ({ page }) => {
   await open(page);
   await restAfterHero(page);
-  const before = await page.evaluate(() => (window as any).__pond.fish[1].y as number);
+  const at = () => page.evaluate(() => ({ y: (window as any).__pond.fish[1].y as number, t: performance.now() }));
+  const before = await at();
   await page.mouse.wheel(0, 400);
   await page.waitForTimeout(40);
-  const after = await page.evaluate(() => (window as any).__pond.fish[1].y as number);
-  expect(Math.abs(after - before)).toBeLessThan(12);
+  const after = await at();
+  // A jump back would be the whole 400 px. A swimming koi covers at most ~200 px/s, and a busy main thread
+  // (el profe inflating right then) can stretch the 40 ms gap, so the bound follows the time that passed.
+  expect(Math.abs(after.y - before.y)).toBeLessThan(Math.max(12, (after.t - before.t) * 0.2));
 });
 
 test('feeding shows no toast and brings a gold companion', async ({ page }) => {
@@ -57,17 +60,49 @@ test('feeding shows no toast and brings a gold companion', async ({ page }) => {
   expect(gold).toBe(1);
 });
 
-test('profe inflates where he is and floats when you stop', async ({ page }) => {
+test('profe inflates and floats when you stop', async ({ page }) => {
   await open(page);
   await restAfterHero(page);
-  await expect(page.locator('html')).toHaveAttribute('data-profe', 'float', { timeout: 2500 });
+  await expect(page.locator('html')).toHaveAttribute('data-profe', 'float', { timeout: 4000 });
   expect(await page.locator('.profe-say').count()).toBe(0);
+});
+
+/** Largest distance a floating head moves within one stay (from inflate to the next deflate). */
+async function maxGlide(page: Page, ms: number) {
+  let max = 0, from: { x: number; y: number } | null = null;
+  for (let t = 0; t < ms; t += 50) {
+    const p = await page.evaluate(() => (window as any).__pond.profe);
+    if (p.mode === 'float' && !p.hidden) { if (!from) from = p; max = Math.max(max, Math.hypot(p.x - from!.x, p.y - from!.y)); }
+    else from = null;
+    await page.waitForTimeout(50);
+  }
+  return max;
+}
+
+test('profe talks from where he is or swims there as a koi, never glides as a head', async ({ page }) => {
+  for (const vp of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(vp);
+    await open(page);
+    await restAfterHero(page);
+    // The cursor stays far away: the head only drifts aside for a cursor within 110 px.
+    await page.mouse.move(vp.width - 5, 5);
+    expect(await maxGlide(page, 4000), `${vp.width}px`).toBeLessThan(12);
+  }
+});
+
+test('in the tour the head swims between stops instead of gliding', async ({ page }) => {
+  await open(page);
+  await fastScroll(page);
+  await page.getByRole('button', { name: 'Mostrame' }).click();
+  await page.mouse.move(1275, 5);
+  expect(await maxGlide(page, 9000)).toBeLessThan(12);
+  await expect(page.locator('html')).toHaveAttribute('data-tour', 'on');
 });
 
 test('profe deflates where the head is when you scroll', async ({ page }) => {
   await open(page);
   await restAfterHero(page);
-  await expect(page.locator('html')).toHaveAttribute('data-profe', 'float', { timeout: 2500 });
+  await expect(page.locator('html')).toHaveAttribute('data-profe', 'float', { timeout: 4000 });
   await page.waitForTimeout(1500);
   const head = await page.evaluate(() => (window as any).__pond.profe);
   await page.mouse.wheel(0, 150);
@@ -88,7 +123,8 @@ test('head never overlaps a button, a link or the price', async ({ page }) => {
       await page.evaluate((s) => { const el = document.querySelector(s)!; scrollTo({ top: scrollY + el.getBoundingClientRect().top - 100, behavior: 'instant' }); }, sel);
       // The scroll event lands a frame later: wait for the old head to go before waiting for the new one.
       await expect(page.locator('html')).not.toHaveAttribute('data-profe', 'float', { timeout: 1000 });
-      await expect(page.locator('html')).toHaveAttribute('data-profe', 'float', { timeout: 3000 });
+      // With no room where he is, he swims to the perch before inflating.
+      await expect(page.locator('html')).toHaveAttribute('data-profe', 'float', { timeout: 5000 });
       await page.waitForTimeout(1500);
       const bad = await page.evaluate(() => {
         const p = (window as any).__pond.profe;
@@ -168,7 +204,7 @@ test.describe('koi and the content', () => {
     await page.mouse.move(5, 5);
     await page.evaluate(() => { const el = document.querySelector('#precio .plan')!; scrollTo({ top: scrollY + el.getBoundingClientRect().top + el.getBoundingClientRect().height / 2 - innerHeight / 2, behavior: 'instant' }); });
     // Let the profe finish inflating first: a frozen morph is neither koi nor head.
-    await expect(page.locator('html')).toHaveAttribute('data-profe', 'float', { timeout: 3000 });
+    await expect(page.locator('html')).toHaveAttribute('data-profe', 'float', { timeout: 5000 });
     await page.waitForTimeout(400);
     await page.evaluate((surface) => {
       const p = (window as any).__pond, r = document.querySelector('#precio .plan')!.getBoundingClientRect();
