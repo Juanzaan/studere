@@ -71,7 +71,9 @@ export function Sidebar() {
     mq.addEventListener("change", sync);
     return () => mq.removeEventListener("change", sync);
   }, []);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsedPref, setCollapsed] = useState(false);
+  // The drawer on phones is always full width; collapsing is a desktop choice.
+  const collapsed = collapsedPref && !isDrawer;
 
   const { restartTutorial } = useTutorialContext();
 
@@ -83,7 +85,7 @@ export function Sidebar() {
   }, []);
 
   function toggleCollapsed() {
-    const next = !collapsed;
+    const next = !collapsedPref;
     setCollapsed(next);
     try { localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next)); } catch {}
   }
@@ -143,17 +145,29 @@ export function Sidebar() {
           </Link>
 
           {!collapsed && (
-            <>
-              <button
-                onClick={toggleCollapsed}
-                aria-label="Colapsar menú"
-                className="flex h-[24px] w-[24px] shrink-0 items-center justify-center rounded-btn border border-c-border text-c-muted transition-colors hover:bg-c-surface-2"
-              >
-                <ChevronLeft className="h-[14px] w-[14px]" />
-              </button>
-            </>
+            <button
+              onClick={toggleCollapsed}
+              aria-label="Colapsar menú"
+              title="Colapsar menú"
+              className="hidden h-[24px] w-[24px] shrink-0 items-center justify-center rounded-btn border border-c-border text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-c-ring lg:flex"
+            >
+              <ChevronLeft className="h-[14px] w-[14px]" />
+            </button>
           )}
         </div>
+
+        {collapsed && (
+          <div className="shrink-0 px-[8px] pt-[8px]">
+            <button
+              onClick={toggleCollapsed}
+              aria-label="Expandir menú"
+              title="Expandir menú"
+              className="mx-auto flex h-[30px] w-[30px] items-center justify-center rounded-input border border-c-border text-c-muted transition-colors hover:bg-c-surface-2 hover:text-c-text focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-c-ring"
+            >
+              <ChevronRight className="h-[14px] w-[14px]" />
+            </button>
+          </div>
+        )}
 
         {/* ── SEARCH ── */}
         <div className="shrink-0 p-[8px] pb-0">
