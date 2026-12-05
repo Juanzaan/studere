@@ -15,6 +15,7 @@ import {
   mergeMaterias,
   renameMateria,
   saveMateria,
+  topicIdsWithClasses,
   topicStatus,
   virtualMateriaId,
   weekForDate,
@@ -201,6 +202,16 @@ describe('materias', () => {
     expect(getSessions()).toHaveLength(3);
     expect(getMaterias().map((m) => m.id)).toEqual(['m1']);
     expect(getMateria('src')).toBeNull();
+  });
+
+  it('topicIdsWithClasses lists the topics the materia classes are tagged with', () => {
+    seed([
+      session('a', 'Física I', { materiaId: 'm1', topicIds: ['t1', 't2'] }),
+      session('b', 'Física I', { materiaId: 'm1', topicIds: ['t2'] }),
+      session('c', 'Química', { materiaId: 'm2', topicIds: ['t9'] }),
+    ]);
+    expect([...topicIdsWithClasses('m1')].sort()).toEqual(['t1', 't2']);
+    expect(topicIdsWithClasses('m3').size).toBe(0);
   });
 
   it('weekForDate picks the last week started by the date, null when undated', () => {

@@ -21,7 +21,7 @@ import { SessionSkeleton } from "@/components/session-skeleton";
 import { ClassPlacementFields, useClassPlacement } from "@/components/materias/class-placement-fields";
 import { talkedAboutFrom } from "@/lib/sentences";
 import { localDayKey } from "@/lib/local-date";
-import { getMateria } from "@/lib/materias";
+import { getMateria, topicIdsWithClasses } from "@/lib/materias";
 import { applyTopicPlacement, topicPlacementRequest } from "@/lib/topic-placement";
 
 /**
@@ -191,7 +191,7 @@ export function AudioRecorderWidget({ initialMateriaId = "" }: { initialMateriaI
         try {
           const token = await sessionToken(getToken);
           const materia = session.materiaId ? getMateria(session.materiaId) : null;
-          const placementAsk = topicPlacementRequest(materia, session);
+          const placementAsk = topicPlacementRequest(materia, session, materia ? topicIdsWithClasses(materia.id) : undefined);
           const ai = await generateStudySession({ transcript: rawText, language: "auto", ...placementAsk }, token || undefined);
           if (ai.summary?.trim()) session.summary = ai.summary;
           if (ai.keyConcepts.length > 0) session.keyConcepts = ai.keyConcepts;

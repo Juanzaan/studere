@@ -18,7 +18,7 @@ import { useToastContext } from "@/components/toast-provider";
 import { SessionSkeleton } from "@/components/session-skeleton";
 import { ClassPlacementFields, useClassPlacement } from "@/components/materias/class-placement-fields";
 import { talkedAboutFrom } from "@/lib/sentences";
-import { getMateria } from "@/lib/materias";
+import { getMateria, topicIdsWithClasses } from "@/lib/materias";
 import { applyTopicPlacement, topicPlacementRequest } from "@/lib/topic-placement";
 
 
@@ -271,7 +271,7 @@ export function SessionComposerCard({ mode, onCreated, initialMateriaId = "", au
         try {
           const token = await sessionToken(getToken);
           const materia = session.materiaId ? getMateria(session.materiaId) : null;
-          const placementAsk = topicPlacementRequest(materia, session);
+          const placementAsk = topicPlacementRequest(materia, session, materia ? topicIdsWithClasses(materia.id) : undefined);
           const ai = await generateStudySession({
             transcript: rawText,
             language: "auto",
