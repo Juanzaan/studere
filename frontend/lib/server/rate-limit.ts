@@ -153,8 +153,8 @@ function keysFor(kind: UsageKind, userId: string, ip: string, day: string) {
 /**
  * Charge `units` of `kind` to this user and IP. Counters are incremented
  * first and compared after, so two simultaneous requests cannot both slip
- * under the limit. A refused request stays counted, which only costs the
- * caller who was already over.
+ * under the limit. A refused request is given back right away, so it never
+ * eats into the IP or global quota that other people share.
  */
 export async function consumeQuota(
   kind: UsageKind,
@@ -178,9 +178,17 @@ export async function consumeQuota(
   }
 
   const [userTotal, ipTotal, globalTotal] = totals;
-  if (globalTotal > globalLimit()) return { ok: false, scope: "global", retryAfterSeconds: ttl };
-  if (userTotal > limits.user) return { ok: false, scope: "user", retryAfterSeconds: ttl };
-  if (ipTotal > limits.ip) return { ok: false, scope: "ip", retryAfterSeconds: ttl };
+  const scope: "user" | "ip" | "global" | null =
+    globalTotal > globalLimit() ? "global" : userTotal > limits.user ? "user" : ipTotal > limits.ip ? "ip" : null;
+  if (scope) {
+    // Give the units back: a refused call must not drain the IP and global
+    // counters that other people share (one user spamming 429s would
+    // otherwise shut the demo for a whole campus, or for everyone).
+    await store()
+      .incr(keys, [-units, -units, -units * GLOBAL_WEIGHT[kind]], ttl)
+      .catch((error) => console.error("[rate-limit] rollback failed", error));
+    return { ok: false, scope, retryAfterSeconds: ttl };
+  }
 
   return { ok: true, remaining: Math.max(0, Math.min(limits.user - userTotal, limits.ip - ipTotal)) };
 }

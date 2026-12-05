@@ -226,6 +226,41 @@ describe("pond simulation", () => {
     expect(broken / shown).toBeLessThan(0.01);
   });
 
+  it("measures how much of a koi is cut by its own cells, each counted once", () => {
+    const C = 6, W = 600, H = 400, cols = Math.ceil(W / C);
+    const sim = new PondSim({ width: W, height: H, cell: C, phone: false, dark: false, seed: 12 });
+    sim.setVariant(pondVariantFor("/integrations")!);
+    sim.setClips([]);
+    sim.put(0, 300, 200, 0);
+    run(sim, 0.5);
+    const body = new Set(sim.cells().map((c) => c.index));
+    // Cover the koi's tail end: a strip a few cells wide.
+    const xs = [...body].map((q) => q % cols);
+    const tail = Math.min(...xs);
+    const rect = { l: 0, t: 0, r: (tail + 2) * C, b: H, card: true };
+    const i1 = Math.ceil(rect.r / C) - 1;
+    const covered = [...body].filter((q) => q % cols <= i1).length;
+    sim.setClips([rect]);
+    sim.cells();
+    expect(sim.fish[0].cut).toBeCloseTo(covered / body.size, 1);
+    expect(sim.fish[0].cut).toBeGreaterThan(0.02);
+  });
+
+  it("a hidden koi stuck in a narrow gap still finds the open water", () => {
+    for (const seed of [2, 15, 27]) {
+    const sim = new PondSim({ width: 800, height: 600, cell: 6, phone: false, dark: false, seed });
+    sim.setVariant(pondVariantFor("/billing")!);
+    // A 36 px gutter between two cards (too narrow for a koi), open room below.
+    sim.setClips([
+      { l: 0, t: 0, r: 800, b: 100, card: true },
+      { l: 0, t: 136, r: 800, b: 300, card: true },
+    ]);
+    sim.put(0, 400, 118, 0);
+    run(sim, 15);
+    expect(sim.fish[0].vis, `seed ${seed}`).toBeGreaterThan(0.5);
+    }
+  });
+
   it("steers koi into the open water", () => {
     const sim = new PondSim({ width: 800, height: 600, cell: 6, phone: false, dark: false, seed: 8 });
     sim.setVariant(pondVariantFor("/billing")!);

@@ -39,6 +39,19 @@ describe('rate-limit (in-memory store)', () => {
     expect(await consumeQuota('chat', 'c', '3', 1, NOON)).toMatchObject({ ok: false, scope: 'global' });
   });
 
+  it('a refused call does not use up the shared IP or global quota', async () => {
+    vi.stubEnv('RATE_LIMIT_CHAT_USER', '1');
+    vi.stubEnv('RATE_LIMIT_CHAT_IP', '5');
+    vi.stubEnv('RATE_LIMIT_GLOBAL_DAILY', '5');
+    expect((await consumeQuota('chat', 'spammer', '9.9.9.9', 1, NOON)).ok).toBe(true);
+    for (let i = 0; i < 20; i++) {
+      expect((await consumeQuota('chat', 'spammer', '9.9.9.9', 1, NOON)).ok).toBe(false);
+    }
+    // A classmate on the same network, and anyone else, can still use the demo.
+    expect((await consumeQuota('chat', 'classmate', '9.9.9.9', 1, NOON)).ok).toBe(true);
+    expect((await consumeQuota('chat', 'other', '8.8.8.8', 1, NOON)).ok).toBe(true);
+  });
+
   it('weighs a generation as several calls against the global ceiling', async () => {
     vi.stubEnv('RATE_LIMIT_GLOBAL_DAILY', '5');
     expect((await consumeQuota('generate', 'a', '1', 1, NOON)).ok).toBe(true);

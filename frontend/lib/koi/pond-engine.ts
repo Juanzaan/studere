@@ -234,6 +234,7 @@ export class PondSim {
   private touched: number[] = [];
   private stamped = 0;
   private cutCells = 0;
+  private seen = new Set<number>();
 
   constructor(o: SimOptions) {
     this.rand = rng(o.seed ?? (Math.random() * 1e9) | 0);
@@ -445,8 +446,14 @@ export class PondSim {
         }
         if (sx || sy) desired = Math.atan2(Math.sin(desired) + sy * 0.02, Math.cos(desired) + sx * 0.02);
         const here = this.waterAt(f.x, f.y);
-        if (here < need && (f.vis > 0 || here > 0)) {
-          // Drifting out of open water (or near it): head back to the deepest
+        if (f.vis <= 0 && here < need + ROOM) {
+          // Hidden and not yet where it may show: swim to a home in open water.
+          // (Climbing to the deepest water nearby could strand it in a gap
+          // too narrow to ever show in.)
+          if (!f.home || Math.hypot(f.home.x - f.x, f.home.y - f.y) < C * 2) f.home = this.pickHome(f);
+          if (f.home) desired = Math.atan2(f.home.y - f.y, f.home.x - f.x);
+        } else if (here < need) {
+          // Visible and drifting out of open water: head back to the deepest
           // water close by, never straight across the page.
           f.home = null;
           let best = desired, bw = -1;
@@ -457,10 +464,6 @@ export class PondSim {
           }
           desired = best;
           speed *= 0.8;
-        } else if (here < need) {
-          // Hidden and under the page: swim to a home in open water.
-          if (!f.home || Math.hypot(f.home.x - f.x, f.home.y - f.y) < C * 2) f.home = this.pickHome(f);
-          if (f.home) desired = Math.atan2(f.home.y - f.y, f.home.x - f.x);
         } else {
           f.home = null;
           // In open water: if the way ahead gets shallow, turn toward deeper water.
@@ -538,17 +541,22 @@ export class PondSim {
       for (let i = (ci | 0) - R; i <= (ci | 0) + R; i++) {
         const dx = i + 0.5 - ci, dy = j + 0.5 - cj;
         if (dx * dx + dy * dy > r * r) continue;
-        this.stamped++;
+        // Each cell of this koi counts once, however many of its body
+        // circles overlap it, so `cut` is a true share of the body.
+        const id = (j + 4096) * 16384 + (i + 4096);
+        const first = !this.seen.has(id);
+        if (first) {
+          this.seen.add(id);
+          this.stamped++;
+        }
         // Off the pond counts as cut, like a cell under the page.
         if (j < 0 || j >= rows || i < 0 || i >= cols) {
-          this.cutCells++;
+          if (first) this.cutCells++;
           continue;
         }
         const q = j * cols + i;
-        if (this.val[q] === 0) {
-          this.touched.push(q);
-          if (this.mask[q] !== CELL_FREE) this.cutCells++;
-        }
+        if (first && this.mask[q] !== CELL_FREE) this.cutCells++;
+        if (this.val[q] === 0) this.touched.push(q);
         if (this.val[q] < v) {
           this.val[q] = v;
           this.col[q] = c;
@@ -602,6 +610,7 @@ export class PondSim {
     const colors: string[] = [];
     for (const f of this.fish) {
       this.stamped = this.cutCells = 0;
+      this.seen.clear();
       this.drawFish(f, colors);
       f.cut = this.stamped ? this.cutCells / this.stamped : 1;
       f.clear = this.stamped > 0 && this.cutCells === 0;

@@ -14,6 +14,12 @@ const OPUS_CHUNK_SECONDS = 300; // 5 min of 24 kbps Opus ≈ 0.9 MB: fewer, smal
 /** Files up to this size are sent untouched, without decoding. */
 const PASSTHROUGH_MAX_BYTES = AUDIO_LIMITS.PASSTHROUGH_MAX_MB * 1024 * 1024;
 const MAX_AUDIO_DURATION_SECONDS = AUDIO_LIMITS.MAX_DURATION_MIN * 60;
+/**
+ * Audio up to this much over the limit is trimmed to the limit instead of
+ * refused: the recorder's own auto-stop can overshoot when the browser
+ * throttles timers (phone screen off, tab in the background).
+ */
+const OVERSHOOT_GRACE_SECONDS = 120;
 
 /** Decode an audio/video file into an AudioBuffer. */
 async function decodeFile(file: File): Promise<AudioBuffer> {
@@ -108,14 +114,15 @@ export async function chunkAudioFile(
     throw new Error(`No se pudo decodificar el audio. El archivo puede estar corrupto o en un formato no soportado. Error: ${error instanceof Error ? error.message : 'Unknown'}`);
   }
   
-  const durationSec = audioBuffer.duration;
-  
+  const fullDurationSec = audioBuffer.duration;
+
   // Check duration limit
-  if (durationSec > MAX_AUDIO_DURATION_SECONDS) {
+  if (fullDurationSec > MAX_AUDIO_DURATION_SECONDS + OVERSHOOT_GRACE_SECONDS) {
     const maxMinutes = Math.floor(MAX_AUDIO_DURATION_SECONDS / 60);
-    const actualMinutes = Math.floor(durationSec / 60);
+    const actualMinutes = Math.floor(fullDurationSec / 60);
     throw new Error(`El audio dura ${actualMinutes} min y en la demo el máximo es ${maxMinutes} min. Recortalo o subí una parte.`);
   }
+  const durationSec = Math.min(fullDurationSec, MAX_AUDIO_DURATION_SECONDS);
 
   onProgress?.(`Audio: ${Math.round(durationSec / 60)} minutos. Preparando las partes...`);
   const opus = await supportedOpusConfig(TARGET_SAMPLE_RATE);

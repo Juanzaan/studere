@@ -89,8 +89,12 @@ export function AudioRecorderWidget() {
       setElapsed(0);
       await startAudioCapture();
 
+      // Wall-clock time, not a tick count: browsers throttle intervals in
+      // background tabs and on a locked phone, and counting ticks would let
+      // the recording run past the limit.
+      const startedAt = Date.now();
       intervalRef.current = setInterval(() => {
-        setElapsed((prev) => prev + 1);
+        setElapsed(Math.floor((Date.now() - startedAt) / 1000));
       }, 1000);
       setSavedAudio((prev) => {
         if (prev) URL.revokeObjectURL(prev.url);

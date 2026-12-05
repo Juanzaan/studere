@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { SESSIONS_UPDATED_EVENT } from "@/lib/storage";
 
 type UsageEntry = { limit: number; used: number; remaining: number };
@@ -84,8 +84,20 @@ function resetTime() {
   return `${reset.toLocaleTimeString("es-UY", { hour: "2-digit", minute: "2-digit", hour12: false })} (tu hora)`;
 }
 
+const noSubscribe = () => () => {};
+
+/**
+ * The reset hour in the visitor's time zone. The server does not know that
+ * zone, so it renders midnight UTC and the browser swaps in local time after
+ * hydration (rendering local time on both sides would not match).
+ */
+function useResetTime() {
+  return useSyncExternalStore(noSubscribe, resetTime, () => "00:00 UTC");
+}
+
 /** Dashboard card: what is left of today's demo quota, per feature. */
 export function UsageCard({ className = "" }: { className?: string }) {
+  const resetAt = useResetTime();
   const data = useUsage();
 
   return (
@@ -120,7 +132,7 @@ export function UsageCard({ className = "" }: { className?: string }) {
         </ul>
       )}
       <p className="mt-3 text-[10px] leading-relaxed text-c-muted">
-        La demo usa un modelo real con límite diario por cuenta y por red. Se renueva todos los días a las {resetTime()}.
+        La demo usa un modelo real con límite diario por cuenta y por red. Se renueva todos los días a las {resetAt}.
       </p>
     </section>
   );

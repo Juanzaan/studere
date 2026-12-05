@@ -52,6 +52,8 @@ export function BillingPage() {
   usePageEntrance(rootRef);
   const params = useSearchParams();
   const paid = params.get("paid") === "1";
+  // Back from Polar's portal (or right after paying): skip the plan cache.
+  const fresh = paid || params.get("from") === "portal";
   const error = params.get("error");
   const [status, setStatus] = useState<Status | null>(null);
   const [failed, setFailed] = useState(false);
@@ -61,7 +63,7 @@ export function BillingPage() {
     let tries = 0;
     const load = async () => {
       try {
-        const res = await fetch(`/api/billing/status${paid ? "?fresh=1" : ""}`, { cache: "no-store" });
+        const res = await fetch(`/api/billing/status${fresh ? "?fresh=1" : ""}`, { cache: "no-store" });
         if (!res.ok) throw new Error(String(res.status));
         const data = (await res.json()) as Status;
         if (!alive) return;
@@ -74,7 +76,7 @@ export function BillingPage() {
     };
     load();
     return () => { alive = false; };
-  }, [paid]);
+  }, [paid, fresh]);
 
   const offer = status?.offer;
   const priceLine = offer ? `${money(offer.amount, offer.currency)} ${INTERVAL[offer.interval ?? ""] ?? ""}`.trim() : null;

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { chatCompletion, isAIConfigured, isVisionConfigured, maxTokensFor, parseModelJson, type ChatMessage } from "@/lib/server/ai";
+import { chatCompletion, isAIConfigured, isVisionConfigured, maxTokensFor, parseModelJson, type ChatMessage, routeDeadline } from "@/lib/server/ai";
 import { chargeQuota, jsonError, readJson, requireCaller } from "@/lib/server/http";
 import { EVALUATE_EXERCISE_PROMPT } from "@/lib/server/prompts";
 import { normalizeGrade } from "@/lib/server/grade";
@@ -75,6 +75,7 @@ export async function POST(request: Request) {
       json: true,
       vision: isImage,
       timeoutMs: 50_000,
+      deadline: routeDeadline(maxDuration),
     });
     const parsed = parseModelJson<{ grade?: unknown; explanation?: unknown }>(raw);
     const explanation =

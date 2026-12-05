@@ -73,4 +73,37 @@ describe('chatCompletion', () => {
     vi.stubGlobal('fetch', fetchMock);
     expect(await chatCompletion([{ role: 'user', content: 'hi' }], { maxTokens: 10, temperature: 0 })).toBe('ok');
   });
+
+  it('never starts a retry past its deadline', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => new Response('oops', { status: 502 }));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(
+      chatCompletion([{ role: 'user', content: 'hi' }], { maxTokens: 10, temperature: 0, deadline: Date.now() + 1000 }),
+    ).rejects.toThrow();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('cuts each attempt short so it ends by the deadline', async () => {
+    let signal: AbortSignal | undefined;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(
+        (_url: string, init: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            signal = init.signal ?? undefined;
+            signal?.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })));
+          }),
+      ),
+    );
+    const started = Date.now();
+    await expect(
+      chatCompletion([{ role: 'user', content: 'hi' }], {
+        maxTokens: 10,
+        temperature: 0,
+        timeoutMs: 60_000,
+        deadline: Date.now() + 300,
+      }),
+    ).rejects.toThrow(/timed out/);
+    expect(Date.now() - started).toBeLessThan(2000);
+  });
 });

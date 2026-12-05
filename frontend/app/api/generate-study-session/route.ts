@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isAIConfigured } from "@/lib/server/ai";
+import { isAIConfigured, routeDeadline } from "@/lib/server/ai";
 import { cacheGet, cacheKey, cacheSet } from "@/lib/server/cache";
 import { MAX_TRANSCRIPT_LENGTH, generateStudyPack } from "@/lib/server/generate";
 import { chargeQuota, jsonError, readJson, requireCaller } from "@/lib/server/http";
@@ -45,7 +45,7 @@ export async function POST(request: Request) {
   if (refused) return refused;
 
   try {
-    const output = await generateStudyPack({ transcript, language, summaryFocus, generateMore, existingItems, target });
+    const output = await generateStudyPack({ transcript, language, summaryFocus, generateMore, existingItems, target, deadline: routeDeadline(maxDuration) });
     cacheSet(key, output, 2 * 3600);
     return NextResponse.json({ output, cached: false });
   } catch (error) {

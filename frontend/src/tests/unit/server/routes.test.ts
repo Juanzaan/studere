@@ -123,6 +123,23 @@ describe('POST /api/stude-chat', () => {
     expect(sent.messages.filter((m: { role: string }) => m.role === 'system')).toHaveLength(1);
   });
 
+  it('answers a repeated follow-up fresh when the conversation changed', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(modelReply('Ejemplo sobre autovalores'))
+      .mockResolvedValueOnce(modelReply('Ejemplo sobre bases'));
+    vi.stubGlobal('fetch', fetchMock);
+    const first = await chat(
+      post('/api/stude-chat', { message: 'Explicame más', chatHistory: [{ role: 'user', content: 'autovalores' }] }),
+    );
+    expect((await first.json()).reply).toBe('Ejemplo sobre autovalores');
+    const second = await chat(
+      post('/api/stude-chat', { message: 'Explicame más', chatHistory: [{ role: 'user', content: 'bases' }] }),
+    );
+    expect(await second.json()).toMatchObject({ reply: 'Ejemplo sobre bases', cached: false });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('counts quota per IP across accounts', async () => {
     vi.stubEnv('RATE_LIMIT_CHAT_IP', '1');
     vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => modelReply('ok')));
