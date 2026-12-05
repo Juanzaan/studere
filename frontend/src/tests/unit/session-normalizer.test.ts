@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { normalizeSession } from '@/lib/session-utils';
+import { itemId } from '@/lib/item-ids';
 import { StudySession } from '@/lib/types';
 
 // ---------------------------------------------------------------------------
@@ -552,5 +553,37 @@ describe('materia fields', () => {
     expect(s.classDate).toBe('2026-04-02');
     // An explicit "" (moved to Sin materia) is respected, not backfilled.
     expect(normalizeSession(makeMinimalSession({ course: 'Física', materiaId: '' })).materiaId).toBe('');
+  });
+});
+
+describe('normalizeSession — item ids within one pack', () => {
+  it('gives a repeated quiz question its own id, keeping the first one stable', () => {
+    const question = { options: ['A', 'B'], correct: 0, explanation: '' };
+    const normalized = normalizeSession(makeMinimalSession({
+      quiz: [
+        { question: '¿Qué es un AVL?', ...question },
+        { question: '¿Qué es un AVL?', ...question, options: ['C', 'D'] },
+        { question: '¿qué es un avl', ...question, options: ['E', 'F'] },
+      ],
+    }));
+    const ids = normalized.quiz.map((q) => q.id);
+    expect(ids[0]).toBe(itemId('quiz', '¿Qué es un AVL?'));
+    expect(new Set(ids).size).toBe(3);
+    expect(ids[1]).toBe(`${ids[0]}_2`);
+    expect(ids[2]).toBe(`${ids[0]}_3`);
+    // Stable across reads.
+    expect(normalizeSession(makeMinimalSession({ quiz: normalized.quiz })).quiz.map((q) => q.id)).toEqual(ids);
+  });
+
+  it('gives a card with a repeated question but another answer its own id', () => {
+    const normalized = normalizeSession(makeMinimalSession({
+      flashcards: [
+        { question: 'AVL', answer: 'Árbol balanceado.' },
+        { question: 'AVL', answer: 'Adelson-Velsky y Landis.' },
+      ],
+    }));
+    const ids = normalized.flashcards.map((f) => f.id);
+    expect(ids[0]).toBe(itemId('card', 'AVL'));
+    expect(ids[1]).toBe(`${ids[0]}_2`);
   });
 });
