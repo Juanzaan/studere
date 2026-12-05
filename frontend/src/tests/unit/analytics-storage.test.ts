@@ -64,4 +64,22 @@ describe('attempt history in localStorage fallback mode', () => {
     expect(quiz).toHaveLength(200);
     expect(quiz.at(-1)!.correct).toBe(249);
   });
+
+  it('never trims a longer list already stored: it only stops it from growing', () => {
+    const old = Array.from({ length: 300 }, (_, i) => ({ sessionId: 's', timestamp: new Date(i).toISOString(), correct: i, total: 300 }));
+    localStorage.setItem('studere.quiz-attempts.v1', JSON.stringify(old));
+    saveQuizAttempt({ sessionId: 's', timestamp: new Date(300).toISOString(), correct: 300, total: 300 });
+    const quiz = getQuizAttempts();
+    expect(quiz).toHaveLength(300);
+    expect(quiz.at(-1)!.correct).toBe(300);
+    expect(quiz[0].correct).toBe(1);
+  });
+
+  it('a backup merge reports how many attempts it actually kept', () => {
+    const records = Array.from({ length: 250 }, (_, i) => ({
+      id: `quiz:y${i}`, type: 'quiz' as const, seq: i,
+      attempt: { sessionId: 's', timestamp: new Date(i).toISOString(), correct: i, total: 300 },
+    }));
+    expect(mergeAttemptRecords(records)).toBe(200);
+  });
 });
