@@ -58,7 +58,7 @@ npm run build            # build de producción
 3. **Los agentes no generan ni rotan keys.** `CLERK_SECRET_KEY` la rota el owner desde el dashboard de Clerk. Un agente nunca inventa una key, nunca la commitea y no imprime su valor completo en logs ni en respuestas.
 4. **Commits estilo Conventional Commits** (`fix(frontend): ...`, `feat(api): ...`). Sin amend, sin force-push.
 5. **Antes de usar una librería nueva, verificar que no exista ya en `package.json`.** Seguir los patrones existentes (contexts, hooks, componentes).
-6. **Landing cerrada:** el swap ya está hecho (commit `88263fe`) — `/` sirve `public/landing-prototype.html` vía rewrite en `frontend/proxy.ts`; `app/page.tsx` solo redirige. El viejo `components/landing-page.tsx` se borró.
+6. **Landing:** `/` sirve `public/landing.html` (HTML estático, sin framework ni GSAP) vía rewrite en `frontend/proxy.ts`; `app/page.tsx` solo redirige y `/landing-prototype.html` redirige 301 a `/`. Reglas de diseño y de copy en `frontend/docs/LANDING.md`: todo lo que afirma tiene que coincidir con la política de privacidad y las cuotas.
 7. **Presupuesto:** las sesiones de desarrollo tienen presupuesto en USD. Parar y reportar al llegar al límite, no seguir silenciosamente.
 8. **Docs a fecha en el mismo commit:** todo cambio de comportamiento o estructura actualiza en el MISMO commit los docs que lo referencian (`README.md`, `CHANGELOG.md`, `AGENTS.md`, `CODING_STANDARDS.md`, `frontend/README.md`, `frontend/e2e/README.md`). Antes de dar una tarea por terminada, grepear `*.md` por el archivo/feature tocada y verificar que nada quedó desactualizado — no copiar texto de docs viejos sin contrastarlo contra el código actual.
 

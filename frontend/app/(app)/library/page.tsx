@@ -1,5 +1,6 @@
 import { LibraryPage } from "@/components/library-page";
 
-export default function Page({ searchParams }: { searchParams?: { q?: string } }) {
-  return <LibraryPage initialQuery={searchParams?.q || ""} />;
+export default async function Page({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const { q } = await searchParams;
+  return <LibraryPage initialQuery={q || ""} />;
 }

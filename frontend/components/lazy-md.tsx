@@ -9,9 +9,17 @@ type MdProps = { children: string; className?: string; compact?: boolean };
 let Loaded: ComponentType<MdProps> | null = null;
 let pending: Promise<void> | null = null;
 function load() {
-  pending ??= import("@/components/md-renderer").then((m) => {
-    Loaded = m.default;
-  });
+  pending ??= import("@/components/md-renderer").then(
+    (m) => {
+      Loaded = m.default;
+    },
+    (error) => {
+      // Forget a failed load (offline moment, chunk gone after a deploy) so
+      // the next panel that mounts tries again instead of staying plain.
+      pending = null;
+      throw error;
+    },
+  );
   return pending;
 }
 
@@ -27,7 +35,12 @@ export default function LazyMd(props: MdProps) {
   useEffect(() => {
     if (Md) return;
     let alive = true;
-    load().then(() => alive && setMd(() => Loaded));
+    load().then(
+      () => alive && setMd(() => Loaded),
+      () => {
+        // Keep the plain layout; a later mount retries the load.
+      },
+    );
     return () => {
       alive = false;
     };

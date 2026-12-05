@@ -45,7 +45,7 @@ setup('authenticate and save storage state', async ({ page }) => {
   await setupClerkTestingToken({ page });
 
   // Not '/': for anonymous visitors the middleware rewrites the root to the
-  // static landing-prototype.html, which never mounts ClerkProvider, so
+  // static landing.html, which never mounts ClerkProvider, so
   // clerk.signIn() would have no window.Clerk to talk to. /sign-in is the
   // unprotected route that does load clerk-js.
   await gotoThroughHandshake(page, '/sign-in');

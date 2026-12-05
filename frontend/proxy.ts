@@ -9,11 +9,11 @@ export default clerkMiddleware(async (auth, request) => {
     // No Clerk session cookie -> anonymous visitor: serve the standalone
     // landing (self-contained HTML in public/) without a Clerk handshake.
     if (!request.cookies.has("__session")) {
-      return NextResponse.rewrite(new URL("/landing-prototype.html", request.url));
+      return NextResponse.rewrite(new URL("/landing.html", request.url));
     }
     const { userId } = await auth();
     if (!userId) {
-      return NextResponse.rewrite(new URL("/landing-prototype.html", request.url));
+      return NextResponse.rewrite(new URL("/landing.html", request.url));
     }
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }

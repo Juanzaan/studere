@@ -30,8 +30,23 @@ export type ChatOptions = {
   json?: boolean;
   /** Use AI_VISION_MODEL instead of AI_MODEL. */
   vision?: boolean;
+  /** Longest a single attempt may take. */
   timeoutMs?: number;
+  /**
+   * Epoch ms by which the whole call, retries included, must be over. Set it
+   * from the route's maxDuration so the platform never kills the function
+   * before it can answer with a JSON error.
+   */
+  deadline?: number;
 };
+
+/** A retry needs at least this much time left to be worth starting. */
+const MIN_RETRY_MS = 5_000;
+
+/** Deadline for a route: its maxDuration minus a margin to send the reply. */
+export function routeDeadline(maxDurationSeconds: number, marginMs = 5_000): number {
+  return Date.now() + maxDurationSeconds * 1000 - marginMs;
+}
 
 export class AIError extends Error {
   constructor(message: string, readonly status?: number) {
@@ -83,7 +98,8 @@ async function postChat(body: Record<string, unknown>, timeoutMs: number): Promi
 }
 
 /**
- * One chat completion. Retries 5xx and network errors once; 4xx are the
+ * One chat completion. Retries 5xx, 429 and network errors (up to three
+ * attempts in all, never past `options.deadline`); other 4xx are the
  * caller's fault and fail fast. If the provider rejects `response_format`
  * (a 400 some OpenAI-compatible routers return), the call is repeated once
  * without it — the prompts already demand JSON, so parsing still works.
@@ -108,10 +124,15 @@ export async function chatCompletion(messages: ChatMessage[], options: ChatOptio
   let withJson = wantJson;
   let lastError: AIError | null = null;
 
+  const deadline = options.deadline ?? Infinity;
+
   for (let attempt = 0; attempt < 3; attempt++) {
+    const left = deadline - Date.now();
+    if (attempt > 0 && left < MIN_RETRY_MS) break;
+    if (left <= 0) throw new AIError("AI request timed out");
     let res: Response;
     try {
-      res = await postChat(buildBody(withJson), timeoutMs);
+      res = await postChat(buildBody(withJson), Math.min(timeoutMs, left));
     } catch (error) {
       lastError = error instanceof AIError ? error : new AIError(String(error));
       continue;
@@ -134,7 +155,9 @@ export async function chatCompletion(messages: ChatMessage[], options: ChatOptio
       continue;
     }
     if (res.status < 500 && res.status !== 429) throw lastError;
-    await new Promise((resolve) => setTimeout(resolve, 800 * (attempt + 1)));
+    const backoff = 800 * (attempt + 1);
+    if (deadline - Date.now() - backoff < MIN_RETRY_MS) break;
+    await new Promise((resolve) => setTimeout(resolve, backoff));
   }
 
   throw lastError ?? new AIError("AI request failed");

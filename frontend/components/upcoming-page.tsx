@@ -53,19 +53,19 @@ export function UpcomingPage() {
         ) : groups.length === 0 ? (
           <div className="rounded-panel border border-dashed border-c-border bg-c-surface p-6 text-center">
             <p className="font-serif text-[18px] font-medium text-c-text">Nada pendiente</p>
-            <p className="mt-1 text-[12px] text-c-muted">Cuando generes una sesión, sus tareas de repaso aparecen acá.</p>
+            <p className="mt-1 text-[12px] text-c-muted">Cuando subas una clase, sus tareas de repaso aparecen acá.</p>
           </div>
         ) : (
           groups.map(({ session, pending }) => (
             <section key={session.id} className="rounded-panel border border-c-border bg-c-surface p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-mono text-[10px] uppercase tracking-[0.08em] text-c-muted">{session.course || "Sin materia"}</p>
-                  <h2 className="mt-1 truncate text-[14px] font-semibold text-c-text">{session.title}</h2>
+                  <h2 className="truncate text-[14px] font-semibold text-c-text">{session.title}</h2>
+                  <p className="mt-0.5 truncate text-[12px] text-c-muted">{session.course || "Sin materia"}</p>
                 </div>
                 <Link
                   href={`/sessions/${session.id}`}
-                  className="inline-flex shrink-0 items-center gap-1 text-[11px] text-c-muted transition-colors hover:text-c-text"
+                  className="tap -mr-1 inline-flex shrink-0 items-center justify-center gap-1 rounded-btn px-1 text-[12px] text-c-muted transition-colors hover:text-c-text"
                 >
                   Abrir clase
                   <ArrowRight className="h-3 w-3" aria-hidden="true" />
@@ -77,7 +77,7 @@ export function UpcomingPage() {
                     <CircleDashed className="mt-[2px] h-3.5 w-3.5 shrink-0 text-c-muted" aria-hidden="true" />
                     <span className="min-w-0 flex-1">{item.title}</span>
                     {item.dueLabel && (
-                      <span className="shrink-0 rounded-pill bg-c-surface-2 px-2 py-0.5 text-[10px] text-c-muted">{item.dueLabel}</span>
+                      <span className="shrink-0 rounded-pill bg-c-surface-2 px-2 py-0.5 text-[11px] text-c-muted">{item.dueLabel}</span>
                     )}
                   </li>
                 ))}

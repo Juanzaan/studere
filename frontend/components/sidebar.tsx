@@ -27,7 +27,7 @@ import { TutorialTrigger } from "@/components/tutorial-trigger";
  *
  * Mobile: hamburger button opens a slide-in drawer with backdrop.
  *
- * Nav items: Inicio, Biblioteca, Próximos, Destacados, Estadísticas.
+ * Nav items: Inicio, Biblioteca, Próximos, Destacadas, Estadísticas.
  * Footer: TutorialTrigger and Integrations link.
  */
 
@@ -35,7 +35,7 @@ const NAV_ITEMS = [
   { href: "/dashboard", label: "Inicio", icon: IconHome },
   { href: "/library", label: "Biblioteca", icon: IconLibrary },
   { href: "/upcoming", label: "Próximos", icon: IconUpcoming },
-  { href: "/starred", label: "Destacados", icon: IconStarred },
+  { href: "/starred", label: "Destacadas", icon: IconStarred },
   { href: "/analytics", label: "Estadísticas", icon: IconStats },
 ] as const;
 
@@ -109,7 +109,7 @@ export function Sidebar() {
       {/* Mobile hamburger */}
       <button
         onClick={() => setOpen((v) => !v)}
-        className={`fixed top-[6px] z-50 flex h-10 w-10 items-center justify-center rounded-input border border-c-border bg-c-surface text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-c-blue lg:hidden ${open ? "left-[292px]" : "left-4"}`}
+        className={`fixed top-[4px] z-50 flex h-11 w-11 items-center justify-center rounded-input border border-c-border bg-c-surface text-c-muted transition-colors hover:bg-c-surface-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-c-blue lg:hidden ${open ? "left-[292px]" : "left-3"}`}
         aria-label={open ? "Cerrar menú de navegación" : "Abrir menú de navegación"}
         aria-expanded={open}
       >
@@ -167,14 +167,14 @@ export function Sidebar() {
             </Link>
           ) : (
             <div className="relative">
-              <label htmlFor="sidebar-search" className="sr-only">Buscar sesiones</label>
+              <label htmlFor="sidebar-search" className="sr-only">Buscar clases</label>
               <Search className="pointer-events-none absolute left-[9px] top-1/2 h-[13px] w-[13px] -translate-y-1/2 text-c-muted" />
               <input
                 id="sidebar-search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Filtrar recientes"
-                className="h-[30px] w-full rounded-input bg-c-surface-2 pl-[28px] pr-[10px] text-[12px] text-c-text outline-hidden placeholder:text-c-muted focus-visible:ring-2 focus-visible:ring-c-ring"
+                className="h-10 w-full rounded-input bg-c-surface-2 pl-[28px] lg:h-[30px] pr-[10px] text-[12px] text-c-text outline-hidden placeholder:text-c-muted focus-visible:ring-2 focus-visible:ring-c-ring"
               />
             </div>
           )}
@@ -194,7 +194,7 @@ export function Sidebar() {
                 className={`sidebar-nav-item flex items-center rounded-input transition-colors duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-c-ring ${
                   collapsed
                     ? "mx-auto h-[34px] w-[34px] justify-center"
-                    : "gap-[9px] px-[10px] py-[10px] lg:py-[7px]"
+                    : "min-h-11 gap-[9px] px-[10px] py-[10px] lg:min-h-0 lg:py-[7px]"
                 } ${isActive ? "bg-c-blue-soft text-c-blue" : "text-c-muted hover:bg-c-surface-2"}`}
               >
                 <Icon className={`h-[18px] w-[18px] lg:h-[16px] lg:w-[16px] shrink-0 ${isActive ? "text-c-blue" : "text-c-muted"}`} />
@@ -237,7 +237,7 @@ export function Sidebar() {
               })
             ) : stored !== null && recentSessions.length === 0 ? (
               <div className="sidebar-recent-item rounded-input border border-dashed border-c-border px-3 py-5 text-center text-[11px] text-c-muted">
-                Sin sesiones todavía
+                Sin clases todavía
               </div>
             ) : (
               recentSessions.map((session) => {
@@ -283,7 +283,7 @@ export function Sidebar() {
             className={`flex items-center rounded-input text-c-muted transition-colors hover:bg-c-surface-2 ${
               collapsed
                 ? "mx-auto h-[34px] w-[34px] justify-center"
-                : "gap-[9px] px-[10px] py-[8px] lg:py-[6px]"
+                : "min-h-11 gap-[9px] px-[10px] py-[8px] lg:min-h-0 lg:py-[6px]"
             }`}
           >
             <IconIntegrations className="h-[16px] w-[16px] lg:h-[14px] lg:w-[14px] shrink-0" />
@@ -291,11 +291,11 @@ export function Sidebar() {
           </Link>
           {!collapsed && (
             <p className="px-[10px] pb-[4px] pt-[6px] text-[11px] text-c-muted">
-              <Link href="/billing" className="underline-offset-2 hover:text-c-text hover:underline">Tu plan</Link>
+              <Link href="/billing" className="tap inline-flex items-center underline-offset-2 hover:text-c-text hover:underline">Tu plan</Link>
               <span aria-hidden="true"> · </span>
-              <Link href="/privacy" className="underline-offset-2 hover:text-c-text hover:underline">Privacidad</Link>
+              <Link href="/privacy" className="tap inline-flex items-center underline-offset-2 hover:text-c-text hover:underline">Privacidad</Link>
               <span aria-hidden="true"> · </span>
-              <Link href="/terms" className="underline-offset-2 hover:text-c-text hover:underline">Términos</Link>
+              <Link href="/terms" className="tap inline-flex items-center underline-offset-2 hover:text-c-text hover:underline">Términos</Link>
             </p>
           )}
         </div>

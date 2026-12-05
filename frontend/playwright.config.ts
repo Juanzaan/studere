@@ -37,6 +37,18 @@ export default defineConfig({
   },
 
   projects: [
+    // The static landing (public/landing.html) needs no sign-in. Run it alone with
+    // LANDING_BASE_URL pointing at any static server to skip `next dev`.
+    {
+      name: 'landing',
+      testMatch: /landing\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: process.env.LANDING_BASE_URL ?? 'http://127.0.0.1:3000',
+        // Optional: a Chromium already on the machine (PW_CHROMIUM=/path/to/chrome).
+        launchOptions: process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {},
+      },
+    },
     {
       name: 'setup',
       testMatch: /auth\.setup\.ts/,
@@ -48,6 +60,7 @@ export default defineConfig({
         storageState: 'playwright/.clerk/user.json',
       },
       dependencies: ['setup'],
+      testIgnore: /landing\.spec\.ts/,
     },
     {
       name: 'firefox',
@@ -56,6 +69,7 @@ export default defineConfig({
         storageState: 'playwright/.clerk/user.json',
       },
       dependencies: ['setup'],
+      testIgnore: /landing\.spec\.ts/,
     },
     {
       name: 'webkit',
@@ -64,6 +78,7 @@ export default defineConfig({
         storageState: 'playwright/.clerk/user.json',
       },
       dependencies: ['setup'],
+      testIgnore: /landing\.spec\.ts/,
     },
     // Mobile viewports
     {
@@ -73,6 +88,7 @@ export default defineConfig({
         storageState: 'playwright/.clerk/user.json',
       },
       dependencies: ['setup'],
+      testIgnore: /landing\.spec\.ts/,
     },
     {
       name: 'Mobile Safari',
@@ -81,6 +97,7 @@ export default defineConfig({
         storageState: 'playwright/.clerk/user.json',
       },
       dependencies: ['setup'],
+      testIgnore: /landing\.spec\.ts/,
     },
   ],
 
@@ -89,7 +106,7 @@ export default defineConfig({
   // because the middleware's dev-browser handshake aborts the response upstream.
   // Under `next dev` the page streams fine and Clerk's testing helpers handle the
   // handshake tokens.
-  webServer: {
+  webServer: process.env.LANDING_BASE_URL ? undefined : {
     command: 'npm run dev',
     url: 'http://127.0.0.1:3000',
     reuseExistingServer: !process.env.CI,

@@ -226,6 +226,18 @@ describe('chunkAudioFile', () => {
       const result = await chunkAudioFile(file);
       expect(result.length).toBeGreaterThanOrEqual(1);
     });
+    it('keeps the first 30 minutes of a recording that ran a little over', async () => {
+      // A phone with the screen off throttles the recorder's timer, so a
+      // recording auto-stopped "at 30 min" can really be a bit longer.
+      decodeAudioDataImpl = async () => mockAudioBufferInstance;
+      const samples = createSineSamples(MAX_CHUNK_SAMPLES);
+      mockAudioBufferInstance = createMockAudioBuffer(31.5 * 60, samples);
+      mockOfflineRenderResult = createMockAudioBuffer(31.5 * 60, samples);
+
+      const result = await chunkAudioFile(createFile(15 * 1024 * 1024));
+      expect(result.length).toBeGreaterThanOrEqual(1);
+      expect(result.every((chunk) => chunk.startSec < 30 * 60)).toBe(true);
+    });
   });
 
   describe('Successful chunking paths', () => {

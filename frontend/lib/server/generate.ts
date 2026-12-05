@@ -21,6 +21,8 @@ export type GenerateInput = {
   generateMore?: boolean;
   existingItems?: unknown;
   target?: string;
+  /** Epoch ms by which every model call must be over (see routeDeadline). */
+  deadline?: number;
 };
 
 export function buildUserPrompt(input: GenerateInput): string {
@@ -44,6 +46,18 @@ export function buildUserPrompt(input: GenerateInput): string {
  * uses the shorter fallback prompt with the schema inlined. The quality gate
  * then decides whether any section needs a targeted second pass.
  */
+/**
+ * Fill `{name}` placeholders in one pass. Values are model output, so they
+ * must never be read as replacement patterns ("$$", "$&") or as further
+ * placeholders.
+ */
+export function fillPrompt(template: string, values: Record<string, string>): string {
+  return template.replace(/\{(\w+)\}/g, (match, name: string) => (name in values ? values[name] : match));
+}
+
+/** An enrichment pass needs at least this much time left. */
+const MIN_ENRICH_MS = 15_000;
+
 export async function generateStudyPack(input: GenerateInput): Promise<any> {
   const userPrompt = buildUserPrompt(input);
   const maxTokens = maxTokensFor(input.transcript, 4000);
@@ -53,7 +67,7 @@ export async function generateStudyPack(input: GenerateInput): Promise<any> {
       { role: "system", content: SYSTEM_PROMPT },
       { role: "user", content: userPrompt },
     ],
-    { maxTokens, temperature: 0.2, json: true },
+    { maxTokens, temperature: 0.2, json: true, deadline: input.deadline },
   );
 
   let parsed = parseModelJson<any>(first);
@@ -66,7 +80,7 @@ export async function generateStudyPack(input: GenerateInput): Promise<any> {
           content: `Return the study package as JSON using this schema:\n${JSON.stringify(OUTPUT_SCHEMA, null, 2)}\n\nTranscript:\n${input.transcript}`,
         },
       ],
-      { maxTokens, temperature: 0.2, json: true },
+      { maxTokens, temperature: 0.2, json: true, deadline: input.deadline },
     );
     parsed = parseModelJson<any>(fallback);
   }
@@ -75,7 +89,7 @@ export async function generateStudyPack(input: GenerateInput): Promise<any> {
     throw new Error("Model did not return a parseable study pack");
   }
 
-  return enrichIfNeeded(normalizeOutput(parsed), input.transcript);
+  return enrichIfNeeded(normalizeOutput(parsed), input.transcript, input.deadline);
 }
 
 /**
@@ -83,9 +97,11 @@ export async function generateStudyPack(input: GenerateInput): Promise<any> {
  * is independent and best-effort: a failed enrichment keeps the original
  * section rather than failing the whole pack.
  */
-export async function enrichIfNeeded(output: any, transcript: string): Promise<any> {
+export async function enrichIfNeeded(output: any, transcript: string, deadline?: number): Promise<any> {
   const quality = evaluateOutputQuality(output);
   if (quality.passed) return output;
+  // Not enough time left for a useful second pass: keep what we have.
+  if (deadline !== undefined && deadline - Date.now() < MIN_ENRICH_MS) return output;
 
   const enriched = { ...output };
   const issues: { type: string }[] = quality.issues;
@@ -96,14 +112,15 @@ export async function enrichIfNeeded(output: any, transcript: string): Promise<a
   if (has("summary_too_short", "summary_too_listy")) {
     tasks.push(
       (async () => {
-        const prompt = ENRICH_SUMMARY_PROMPT.replace("{summary}", output.summary || "").replace(
-          "{transcriptExcerpt}",
-          transcript.slice(0, 3000),
-        );
+        const prompt = fillPrompt(ENRICH_SUMMARY_PROMPT, {
+          summary: output.summary || "",
+          transcriptExcerpt: transcript.slice(0, 3000),
+        });
         const improved = await chatCompletion([{ role: "user", content: prompt }], {
           maxTokens: 2000,
           temperature: 0.4,
           timeoutMs: 45_000,
+          deadline,
         });
         if (improved.length > 200) enriched.summary = improved;
       })(),
@@ -115,13 +132,16 @@ export async function enrichIfNeeded(output: any, transcript: string): Promise<a
   if (has("concepts_insufficient") && neededConcepts > 0) {
     tasks.push(
       (async () => {
-        const prompt = ENRICH_CONCEPTS_PROMPT.replace("{existingConcepts}", JSON.stringify(existingConcepts))
-          .replace("{summary}", (output.summary || "").slice(0, 1000))
-          .replace("{needed}", String(neededConcepts));
+        const prompt = fillPrompt(ENRICH_CONCEPTS_PROMPT, {
+          existingConcepts: JSON.stringify(existingConcepts),
+          summary: (output.summary || "").slice(0, 1000),
+          needed: String(neededConcepts),
+        });
         const raw = await chatCompletion([{ role: "user", content: prompt }], {
           maxTokens: 800,
           temperature: 0.3,
           timeoutMs: 45_000,
+          deadline,
         });
         const extra = parseModelJson<any>(raw);
         const list = Array.isArray(extra) ? extra : Array.isArray(extra?.concepts) ? extra.concepts : [];
@@ -138,8 +158,8 @@ export async function enrichIfNeeded(output: any, transcript: string): Promise<a
     tasks.push(
       (async () => {
         const raw = await chatCompletion(
-          [{ role: "user", content: ENRICH_QUIZ_PROMPT.replace("{weakQuestions}", JSON.stringify(weakQuestions)) }],
-          { maxTokens: 1000, temperature: 0.3, timeoutMs: 45_000 },
+          [{ role: "user", content: fillPrompt(ENRICH_QUIZ_PROMPT, { weakQuestions: JSON.stringify(weakQuestions) }) }],
+          { maxTokens: 1000, temperature: 0.3, timeoutMs: 45_000, deadline },
         );
         const parsed = parseModelJson<any>(raw);
         const improvements: any[] = Array.isArray(parsed) ? parsed : Array.isArray(parsed?.questions) ? parsed.questions : [];

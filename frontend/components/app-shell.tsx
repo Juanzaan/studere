@@ -6,6 +6,7 @@ import { AppTopbar } from "@/components/app-topbar";
 import { Sidebar } from "@/components/sidebar";
 import { ErrorBoundary } from "@/components/error-boundary";
 import { SkipLinks } from "@/components/skip-links";
+import { KoiPond } from "@/components/koi-pond";
 import { ToastProvider, useToastContext } from "@/components/toast-provider";
 import { STORAGE_FULL_EVENT } from "@/lib/local-storage-guard";
 import { SESSIONS_UPDATED_EVENT } from "@/lib/storage";
@@ -40,6 +41,8 @@ function NormalLayout({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
+      {/* Koi swim in the page's background, under every card and line of text. */}
+      <KoiPond regionId="main-content" />
     </div>
   );
 }

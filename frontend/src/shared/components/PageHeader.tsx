@@ -23,7 +23,7 @@ export const PageHeader = forwardRef<HTMLDivElement, PageHeaderProps>(function P
           {title}
         </h1>
         {description && (
-          <p data-enter="support" className="mt-1 max-w-[70ch] text-[12px] leading-relaxed text-c-muted">{description}</p>
+          <p data-enter="support" className="mt-1 max-w-[70ch] text-[13px] leading-relaxed text-c-muted">{description}</p>
         )}
       </div>
       {actions && <div data-enter="support" className="flex shrink-0 items-center gap-2">{actions}</div>}

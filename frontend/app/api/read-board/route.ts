@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { chatCompletion, isVisionConfigured } from "@/lib/server/ai";
+import { chatCompletion, isVisionConfigured, routeDeadline } from "@/lib/server/ai";
 import { chargeQuota, jsonError, readJson, requireCaller } from "@/lib/server/http";
 import { READ_BOARD_PROMPT } from "@/lib/server/prompts";
 
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
           ],
         },
       ],
-      { maxTokens: 3000, temperature: 0, vision: true, timeoutMs: 50_000 },
+      { maxTokens: 3000, temperature: 0, vision: true, timeoutMs: 50_000, deadline: routeDeadline(maxDuration) },
     );
     if (raw.trim() === "NO_CONTENT") {
       return jsonError(422, "No encontramos texto de clase en la foto. Probá con una foto más cerca y con luz.");

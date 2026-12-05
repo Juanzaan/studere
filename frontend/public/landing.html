@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="es" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studere · Tu clase, lista para estudiar</title>
+<meta name="description" content="Subí la grabación de tu clase, tus apuntes o una foto del pizarrón. Studere arma el resumen, las flashcards, el mapa mental y el quiz, y Stude te responde citando el minuto de la clase. 7 días gratis, sin tarjeta.">
+<link rel="canonical" href="https://studere.vercel.app/">
+<meta name="theme-color" content="#F4EFE6">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://studere.vercel.app/">
+<meta property="og:site_name" content="Studere">
+<meta property="og:locale" content="es_UY">
+<meta property="og:title" content="Studere · Tu clase, lista para estudiar">
+<meta property="og:description" content="Resumen, flashcards, mapa mental y quiz de tu clase, y un tutor que cita el minuto exacto. 7 días gratis, sin tarjeta.">
+<meta property="og:image" content="https://studere.vercel.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-icon.png">
+<link rel="preload" href="/fonts/Fraunces-normal-latin-3.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/PublicSans-normal-latin-1.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+/* Tokens copied from app/globals.css (light theme) so the page and the app are one world. */
+:root{
+  --paper:#F4EFE6; --sheet:#FBF8F2; --sheet-2:#EFE8DC;
+  --ink:#1F1A15; --ink-soft:#6E6357; --rule:#E1D7C7; --rule-strong:#CFC2AE;
+  --marker:#EFC75F; --cited:#F6E9C4; --ring:#9A6B10;
+  --ok:#3F6B4A; --ok-soft:#E8F0E6; --bad:#B23A3A; --bad-soft:#F9E6E3;
+  --amber:#8A590B; --amber-soft:#FBF0D6;
+  --serif:'Fraunces', Georgia, serif; --sans:'Public Sans', system-ui, sans-serif; --mono:'Space Mono', ui-monospace, monospace;
+  --ease:cubic-bezier(.22,1,.36,1);
+  --wrap:1120px; --gut:32px;
+}
+*{box-sizing:border-box}
+html{background:var(--paper);-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:80px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;color:var(--ink);font:400 18px/1.6 var(--sans);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+::selection{background:var(--marker);color:var(--ink)}
+a{color:inherit;text-underline-offset:.2em;text-decoration-thickness:1px}
+:focus-visible{outline:2px solid var(--ring);outline-offset:3px;border-radius:4px}
+img,svg{display:block}
+h1,h2,h3{font-family:var(--serif);font-weight:400;letter-spacing:-.02em;margin:0;text-wrap:balance}
+p{margin:0}
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 var(--gut)}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:var(--sheet);padding:8px 14px;border-radius:8px;z-index:60}
+.skip:focus{left:8px}
+.mono{font-family:var(--mono);font-size:13px;letter-spacing:0;font-variant-numeric:tabular-nums}
+
+/* Highlighter: the one ornament. Fill only, never text colour. */
+.hl{position:relative;white-space:nowrap;font-style:italic;font-weight:500}
+.hl::before{content:"";position:absolute;z-index:-1;left:-.08em;right:-.1em;bottom:.06em;height:.52em;background:var(--marker);border-radius:.06em;transform:skew(-6deg)}
+.hl-wrap{position:relative;z-index:0}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 22px;border-radius:10px;font:500 16px/1 var(--sans);text-decoration:none;border:1px solid transparent;cursor:pointer;transition:background-color .16s ease,transform .16s var(--ease),border-color .16s ease}
+.btn:active{transform:scale(.97)}
+.btn-ink{background:var(--ink);color:var(--sheet)}
+.btn-ghost{background:transparent;color:var(--ink);border-color:var(--rule-strong)}
+@media (hover:hover) and (pointer:fine){.btn-ink:hover{background:#3A322A}.btn-ghost:hover{background:var(--sheet)}}
+.btn svg{width:16px;height:16px;transition:transform .16s var(--ease)}
+@media (hover:hover) and (pointer:fine){.btn:hover svg{transform:translateX(2px)}}
+
+/* Nav */
+.nav{position:sticky;top:0;z-index:50;background:rgba(244,239,230,.94);border-bottom:1px solid transparent;transition:border-color .2s ease}
+.nav.scrolled{border-bottom-color:var(--rule)}
+.nav .wrap{display:flex;align-items:center;height:68px;gap:28px}
+.wordmark{font:italic 600 24px/1 var(--serif);text-decoration:none;letter-spacing:-.01em;display:inline-flex;align-items:center;gap:8px}
+.wordmark .w{position:relative;z-index:0}
+.wordmark .w::before{content:"";position:absolute;z-index:-1;left:-.1em;right:-.12em;bottom:.02em;height:.5em;background:var(--marker);border-radius:.06em;transform:skew(-8deg)}
+.nav-links{display:flex;gap:24px;margin-left:auto;font-size:15px}
+.nav-links a{text-decoration:none;color:var(--ink-soft);transition:color .16s ease}
+.nav-links a:hover{color:var(--ink)}
+.nav-cta{display:flex;align-items:center;gap:20px}
+.nav-cta .signin{font-size:15px;text-decoration:none;white-space:nowrap}
+.nav .btn{white-space:nowrap}
+.nav-cta .signin:hover{text-decoration:underline}
+.nav .btn{height:40px;padding:0 16px;font-size:15px}
+
+/* Hero */
+.hero{padding:72px 0 112px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:56px;align-items:center}
+.hero h1{font-size:clamp(42px,5vw,66px);line-height:1.03;letter-spacing:-.03em}
+.hero .lede{margin-top:24px;max-width:33em;color:var(--ink-soft);font-size:19px}
+.hero .lede strong{color:var(--ink);font-weight:500}
+.hero-actions{margin-top:36px;display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px}
+.fine{font-size:14px;color:var(--ink-soft)}
+.hero .fine{flex-basis:100%}
+
+/* Product frame: built like the app, not a picture of it. */
+.hero-frame{margin:0}
+
+/* Living board: the hero is a dark board covered by the class transcript, drifting line by line. The cursor is a highlighter; key terms become flashcards. */
+.hero{position:relative;overflow:hidden;background-color:#1A1714;background-image:radial-gradient(rgba(242,230,212,.07) 1px,transparent 1.2px);background-size:24px 24px;color:#F2E6D4;min-height:min(860px,calc(100svh - 68px));display:flex;align-items:center}
+.hero > .wrap{position:relative;z-index:1;width:100%}
+.field{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0}
+/* The dark pool behind the hero copy, in CSS so the board canvas does not redraw it every frame. */
+.field-veil{position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(var(--vrx,0) var(--vry,0) at var(--vx,50%) var(--vy,50%),rgba(26,23,20,.94) 0,rgba(26,23,20,.82) 70%,rgba(26,23,20,0) 100%)}
+.hero h1{color:#F7EEDF}
+.hero .lede{color:#C9BEAF}
+.hero .lede strong{color:#F7EEDF}
+.hero .hl{color:var(--ink);padding:0 .08em}
+.hero .hl::before{bottom:.02em;height:.98em;left:-.04em;right:-.06em;border-radius:.12em;transform:skew(-6deg)}
+.hero .btn-ink{background:var(--marker);color:var(--ink)}
+@media (hover:hover) and (pointer:fine){.hero .btn-ink:hover{background:#F5D57A}}
+.hero .btn-ghost{color:#F2E6D4;border-color:rgba(242,230,212,.3)}
+@media (hover:hover) and (pointer:fine){.hero .btn-ghost:hover{background:rgba(242,230,212,.08)}}
+.hero .fine{color:#A89B8C}
+.hero .frame{color:var(--ink);box-shadow:0 1px 0 rgba(0,0,0,.2),0 40px 80px -30px rgba(0,0,0,.7)}
+.deck{margin-top:32px;display:flex;align-items:center;gap:18px}
+.no-js .deck{display:none}
+.deck-card{position:relative;width:176px;height:104px;flex:none;border:0;padding:0;background:none;cursor:pointer;perspective:900px;font:inherit;color:var(--ink)}
+.deck-card::before,.deck-card::after{content:"";position:absolute;inset:0;border-radius:12px;background:#E9DFCF;transform:translate(6px,6px) rotate(0deg);opacity:0;transition:opacity .2s ease}
+.deck-card::after{transform:translate(12px,12px);background:#D8CCB8}
+.deck[data-n="2"] .deck-card::before,.deck[data-n="3"] .deck-card::before,.deck[data-many] .deck-card::before{opacity:1}
+.deck[data-many] .deck-card::after{opacity:1}
+.deck-in{position:relative;z-index:1;display:block;width:100%;height:100%;transition:transform .45s var(--ease);transform-style:preserve-3d}
+.deck-card.flipped .deck-in{transform:rotateY(180deg)}
+.deck-face{position:absolute;inset:0;border-radius:12px;background:var(--sheet);display:flex;flex-direction:column;justify-content:center;padding:12px 16px;text-align:left;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 18px 30px -18px rgba(0,0,0,.8)}
+.deck-face.back{transform:rotateY(180deg);background:var(--paper)}
+.deck-term{font:italic 500 22px/1.15 var(--serif)}
+.deck-empty .deck-term{font:400 14px/1.4 var(--sans);font-style:normal;color:var(--ink-soft)}
+.deck-def{font-size:14px;line-height:1.4}
+.deck-min{margin-top:6px;font:700 12px/1 var(--mono);color:var(--amber)}
+.deck-meta{font-size:14px;line-height:1.5;color:#A89B8C;max-width:17em}
+.deck-meta b{display:block;color:#F7EEDF;font-weight:500;font-size:15px}
+.deck.pop .deck-in{animation:deckpop .35s var(--ease)}
+@keyframes deckpop{40%{transform:translateY(-6px) scale(1.04)}}
+.fly{position:absolute;z-index:3;pointer-events:none;padding:6px 12px;border-radius:8px;background:var(--marker);color:var(--ink);font:italic 500 18px/1.1 var(--serif);white-space:nowrap;box-shadow:0 12px 24px -12px rgba(0,0,0,.7)}
+.mate{position:absolute;z-index:3;right:28px;bottom:24px;display:flex;align-items:flex-end;gap:12px;color:#F7EEDF;font-size:14px;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .3s ease,transform .3s var(--ease)}
+.mate.on{opacity:1;transform:none}
+.mate svg{width:64px;height:84px}
+.mate .steam path{stroke:#C9BEAF;stroke-width:2;fill:none;stroke-linecap:round;opacity:.0}
+@media (prefers-reduced-motion:no-preference){.mate.on .steam path{animation:steam 2.4s ease-in-out infinite}.mate.on .steam path:nth-child(2){animation-delay:.8s}}
+@keyframes steam{0%{opacity:0;transform:translateY(6px)}40%{opacity:.8}100%{opacity:0;transform:translateY(-10px)}}
+
+.frame{background:var(--sheet);border:1px solid var(--rule);border-radius:16px;box-shadow:0 1px 0 rgba(31,26,21,.04),0 24px 48px -28px rgba(31,26,21,.28)}
+.frame-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;padding:18px 22px;border-bottom:1px solid var(--rule)}
+.frame-title{font:400 20px/1.3 var(--serif);letter-spacing:-.01em}
+.frame-head .mono{color:var(--ink-soft);white-space:nowrap}
+.tx{list-style:none;margin:0;padding:10px 0}
+.tx li{display:grid;grid-template-columns:52px 1fr;gap:12px;padding:8px 22px;font-size:15px;line-height:1.55;color:var(--ink-soft)}
+.tx li .mono{padding-top:2px;color:var(--ink-soft)}
+.tx li.cited{color:var(--ink);background:var(--cited)}
+.tx li.cited .mono{color:var(--amber);font-weight:700}
+.ask{border-top:1px solid var(--rule);padding:18px 22px 22px;display:grid;gap:12px}
+.q{justify-self:end;max-width:85%;background:var(--sheet-2);border-radius:14px 14px 4px 14px;padding:10px 14px;font-size:15px}
+.a{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start}
+.a .who{width:28px;height:28px;border-radius:8px;background:var(--ink);color:var(--sheet);display:grid;place-items:center;font:italic 600 15px/1 var(--serif)}
+.a p{font-size:15px;line-height:1.55}
+.a p b{font-weight:500;background:linear-gradient(var(--marker),var(--marker)) no-repeat 0 85%/100% .45em}
+.cite{display:inline-flex;align-items:center;gap:6px;margin-top:8px;height:28px;padding:0 10px;border:1px solid #E6CF8F;background:var(--amber-soft);border-radius:999px;color:var(--amber);font:700 12px/1 var(--mono);text-decoration:none}
+.cite svg{width:12px;height:12px}
+.who-name{font-size:13px;color:var(--ink-soft);margin-bottom:2px}
+/* One authored moment: the answer lands, then the cited line and the answer light up together. */
+@media (prefers-reduced-motion:no-preference){
+  .hero .a{animation:land .24s var(--ease) .35s backwards}
+  .hero .tx li.cited{animation:cite .5s var(--ease) .65s backwards}
+  .hero .a p b{animation:sweep .5s var(--ease) .65s backwards}
+  .hero .cite{animation:land .24s var(--ease) .75s backwards}
+}
+.tx li.cited.replay{animation:cite .5s var(--ease)}
+@keyframes land{from{opacity:0;transform:translateY(6px)}}
+@keyframes cite{from{background-color:transparent}}
+@keyframes sweep{from{background-size:0 .45em}}
+
+/* Inputs line */
+.inputs{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);background:var(--sheet)}
+.inputs .wrap{display:grid;grid-template-columns:auto 1fr;gap:40px;align-items:center;padding-top:28px;padding-bottom:28px}
+.inputs h2{font-size:22px;letter-spacing:-.01em}
+.inputs ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:flex-end}
+.inputs li{display:flex;align-items:center;gap:10px;font-size:16px}
+.ico{width:22px;height:22px;flex:none;stroke:var(--ink);stroke-width:1.5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+
+/* Sections */
+section.block{padding:128px 0}
+.head{max-width:40em;margin-bottom:56px}
+.head h2{font-size:clamp(32px,3.6vw,46px);line-height:1.08}
+.head p{margin-top:16px;color:var(--ink-soft)}
+
+/* Materials: one real-UI frame, tabs like the app */
+.study{overflow:hidden}
+.tabs{display:flex;gap:8px;padding:14px 18px;border-bottom:1px solid var(--rule);overflow-x:auto}
+.tab{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:999px;border:0;background:var(--sheet-2);color:var(--ink);font:500 15px/1 var(--sans);cursor:pointer;white-space:nowrap;transition:background-color .16s ease}
+.tab svg{width:16px;height:16px}
+.tab[aria-selected="true"]{background:var(--cited)}
+@media (hover:hover) and (pointer:fine){.tab:hover{background:#E8E0D2}.tab[aria-selected="true"]:hover{background:var(--cited)}}
+.panel{padding:32px;min-height:400px}
+.panel[hidden]{display:none}
+.panel-title{display:none}
+@media (prefers-reduced-motion:no-preference){.panel.enter{animation:fade .2s ease}}
+@keyframes fade{from{opacity:0}}
+
+.summary{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:40px}
+.summary h4,.panel h4{font:400 24px/1.2 var(--serif);margin:0 0 12px;letter-spacing:-.01em}
+.summary p{font-size:17px;max-width:38em}
+.summary ul{margin:18px 0 0;padding-left:20px;display:grid;gap:8px;font-size:17px}
+.summary .mark{background:linear-gradient(var(--marker),var(--marker)) no-repeat 0 85%/100% .45em}
+.summary .exam{margin-top:22px;padding:14px 18px;border:1px solid #E6CF8F;background:var(--amber-soft);border-radius:10px;font-size:16px}
+.summary .exam b{font-weight:600}
+.margin{border-left:1px dashed var(--rule-strong);padding-left:20px;display:grid;align-content:start;gap:18px}
+.margin dt{font:700 13px/1 var(--mono);color:var(--amber)}
+.margin dd{margin:4px 0 0;font-size:14px;color:var(--ink-soft);line-height:1.4}
+
+.cards{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:20px}
+.card{width:min(520px,100%);height:220px;perspective:1200px;cursor:pointer;border:0;background:none;padding:0;font:inherit;color:inherit}
+.card-in{display:block;position:relative;width:100%;height:100%;transition:transform .5s var(--ease);transform-style:preserve-3d}
+.card.flipped .card-in{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border:1px solid var(--rule);border-radius:14px;background:var(--sheet);display:grid;place-items:center;padding:28px;text-align:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 12px 28px -22px rgba(31,26,21,.4)}
+.face.back{transform:rotateY(180deg);background:var(--paper)}
+.face .k{font:500 13px/1 var(--sans);color:var(--ink-soft);position:absolute;top:18px;left:20px}
+.face .t{font:400 26px/1.25 var(--serif);letter-spacing:-.01em}
+.face.back .t{font:400 19px/1.5 var(--sans)}
+@media (prefers-reduced-motion:reduce){.card-in{transition:none}}
+.rate{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.rate button{height:40px;padding:0 16px;border-radius:10px;font:500 15px/1 var(--sans);cursor:pointer;border:1px solid}
+.r-again{background:var(--bad-soft);border-color:#ECC0BA!important;color:var(--bad)}
+.r-hard{background:var(--amber-soft);border-color:#ECD08F!important;color:var(--amber)}
+.r-good{background:var(--cited);border-color:#E6CF8F!important;color:var(--ink)}
+.r-easy{background:var(--ok-soft);border-color:#BCD3BD!important;color:var(--ok)}
+.rate[hidden]{display:none}
+.hint{font-size:14px;color:var(--ink-soft);text-align:center}
+
+.map{width:100%;height:auto;max-width:760px;margin:0 auto}
+.map .edge{stroke:var(--rule-strong);stroke-width:1.5;fill:none}
+.map rect{fill:var(--sheet);stroke:var(--rule-strong)}
+.map .root rect{fill:var(--ink);stroke:var(--ink)}
+.map text{font:400 15px var(--sans);fill:var(--ink)}
+.map .root text{fill:var(--sheet);font:italic 500 17px var(--serif)}
+.map .leaf text{fill:var(--ink-soft);font-size:13.5px}
+.map-list{display:none;list-style:none;margin:0;padding:0}
+.map-list > li{padding-left:18px;border-left:1.5px solid var(--rule-strong);margin-left:10px;padding-bottom:14px}
+.map-list > li:last-child{padding-bottom:0}
+.map-list b{display:inline-block;font-weight:500;padding:6px 12px;border:1px solid var(--rule-strong);border-radius:8px;background:var(--sheet);font-size:15px}
+.map-list span{display:block;margin-top:6px;font-size:14px;color:var(--ink-soft)}
+.map-root{display:none;font:italic 500 17px/1 var(--serif);background:var(--ink);color:var(--sheet);padding:10px 14px;border-radius:10px;margin-bottom:14px;width:max-content}
+
+.quiz{max-width:640px;margin:0 auto}
+.quiz .qn{font:400 22px/1.35 var(--serif);margin-bottom:18px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:12px 16px;border:1px solid var(--rule);border-radius:10px;background:var(--sheet);font:400 16px/1.4 var(--sans);color:var(--ink);text-align:left;cursor:pointer;transition:border-color .16s ease,background-color .16s ease}
+.opt .l{font:600 14px/1 var(--sans);color:var(--ink-soft);width:16px}
+@media (hover:hover) and (pointer:fine){.opt:hover:not(:disabled){border-color:var(--rule-strong);background:#FFFDF8}}
+.opt:disabled{cursor:default}
+.opt.right{border-color:#BCD3BD;background:var(--ok-soft)}
+.opt.wrong{border-color:#ECC0BA;background:var(--bad-soft)}
+.opt .tag{margin-left:auto;font-size:13px;font-weight:500}
+.opt.right .tag{color:var(--ok)} .opt.wrong .tag{color:var(--bad)}
+.why{margin-top:16px;font-size:16px;color:var(--ink-soft);min-height:1.6em}
+
+/* Stude */
+section.stude{padding-top:0}
+.ask-first{border-top:0}
+.price{background:var(--sheet);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.plan h2{font-size:30px}
+.ico-cur,.ico-fill{stroke:currentColor}
+.ico-fill{fill:currentColor}
+.stude .wrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:72px;align-items:center}
+.stude .head{margin:0}
+.stude ul{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:14px}
+.stude li{display:grid;grid-template-columns:22px 1fr;gap:12px;font-size:17px}
+.stude li svg{margin-top:4px}
+.note{margin-top:22px;font-size:15px;color:var(--ink-soft)}
+
+/* Price */
+.price .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:72px;align-items:start}
+.plan{padding:36px}
+.plan .amount{display:flex;align-items:baseline;gap:10px;margin:18px 0 6px}
+.plan .amount b{font:400 64px/1 var(--serif);letter-spacing:-.03em}
+.plan .amount span{color:var(--ink-soft)}
+.plan ul{list-style:none;padding:0;margin:26px 0 30px;display:grid}
+.plan li{display:grid;grid-template-columns:20px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--rule);font-size:16px}
+.plan li:last-child{border-bottom:1px solid var(--rule)}
+.plan li svg{width:18px;height:18px;margin-top:3px;stroke:var(--ok);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.plan .btn{width:100%}
+.plan .btn + .fine{text-align:center;margin-top:14px}
+.why-paid{display:grid;gap:36px;padding-top:8px}
+.why-paid h3{font-size:24px;letter-spacing:-.01em;margin-bottom:10px}
+.why-paid p{color:var(--ink-soft);font-size:17px}
+
+/* FAQ */
+.faq{max-width:780px}
+.faq details{border-top:1px solid var(--rule)}
+.faq details:last-child{border-bottom:1px solid var(--rule)}
+.faq summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:24px;padding:22px 0;font:400 21px/1.35 var(--serif);cursor:pointer}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary svg{width:18px;height:18px;flex:none;stroke:var(--ink);stroke-width:1.6;fill:none;transition:transform .2s var(--ease)}
+.faq details[open] summary svg{transform:rotate(45deg)}
+.faq details p{padding:0 0 24px;color:var(--ink-soft);max-width:40em;font-size:17px}
+
+/* Close + footer */
+.close{background:var(--ink);color:var(--paper);padding:112px 0;text-align:center}
+.close h2{font-size:clamp(34px,4.4vw,56px);line-height:1.08;color:var(--paper)}
+.close .hl::before{background:#6B5221}
+.close p{margin-top:16px;color:#C9BEAF}
+.close .btn{margin-top:36px;background:var(--paper);color:var(--ink)}
+@media (hover:hover) and (pointer:fine){.close .btn:hover{background:#FFFFFF}}
+.close .fine{color:#A89B8C;margin-top:14px}
+.finale-tag{margin-top:20px;font:400 13px/1.4 var(--mono);color:#A89B8C;opacity:0;transition:opacity .4s ease}
+.finale-tag.on{opacity:1}
+footer{background:var(--ink);color:#A89B8C;border-top:1px solid #3A3229;font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;padding-top:28px;padding-bottom:28px}
+footer nav{display:flex;flex-wrap:wrap;gap:8px 24px}
+footer a{text-decoration:none}
+footer a:hover{color:var(--paper);text-decoration:underline}
+footer .wordmark{color:var(--paper);font-size:20px}
+footer .wordmark .w::before{background:#6B5221}
+
+/* Tablet */
+@media (max-width:1000px){
+  .hero .wrap,.stude .wrap,.price .wrap{grid-template-columns:1fr;gap:48px}
+  .inputs .wrap{grid-template-columns:1fr;gap:16px}
+  .inputs ul{justify-content:flex-start}
+  .nav-links{display:none}
+  .nav-cta{margin-left:auto}
+  .summary{grid-template-columns:1fr}
+  .margin{border-left:0;border-top:1px dashed var(--rule-strong);padding:18px 0 0;grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+/* Phone: copy first, every material stacked instead of clipped tabs */
+@media (max-width:700px){
+  :root{--gut:20px}
+  body{font-size:16px}
+  .nav .wrap{height:60px;gap:12px}
+  .nav-cta{gap:14px}
+  .nav-cta .signin{font-size:14px}
+  .nav .btn{height:38px;padding:0 12px;font-size:14px}
+  .hero{padding:32px 0 56px;min-height:0}
+  .hero h1{font-size:40px}
+  .hero .lede{font-size:17px;margin-top:16px}
+  .hero-actions{margin-top:24px}
+  .hero-actions .btn{width:100%}
+  .hero-actions .ghostlink{display:none}
+  section.block{padding:80px 0}
+  .head{margin-bottom:36px}
+  .tabs{display:none}
+  .panel,.panel[hidden]{display:block;min-height:0;padding:24px 20px;border-top:1px solid var(--rule)}
+  .panel:first-of-type{border-top:0}
+  .panel-title{display:flex;align-items:center;gap:8px;font:500 14px/1 var(--sans);color:var(--ink-soft);margin-bottom:16px}
+  .panel-title svg{width:16px;height:16px}
+  .margin{grid-template-columns:1fr 1fr}
+  .card{height:200px}
+  .map{display:none}
+  .map-list,.map-root{display:block}
+  .face .t{font-size:22px}
+  .plan{padding:24px}
+  .plan .amount b{font-size:52px}
+  .faq summary{font-size:19px}
+  .close{padding:80px 0}
+  .tx li{grid-template-columns:44px 1fr;padding:8px 16px;font-size:14px}
+  .frame-head,.ask{padding-left:16px;padding-right:16px}
+}
+@media (max-width:700px){.nav-cta .signin,footer nav a,.close .fine a{display:inline-block;padding:11px 4px}}
+.no-js .tabs{display:none}
+.no-js .panel{border-top:1px solid var(--rule)}
+.no-js .panel:first-of-type{border-top:0}
+.no-js .panel-title{display:flex;align-items:center;gap:8px;font:500 14px/1 var(--sans);color:var(--ink-soft);margin-bottom:16px}
+.no-js .panel-title svg{width:16px;height:16px}
+.no-js .rate{display:none}
+@media (max-width:380px){.nav-cta .signin{display:none}}
+/* Pond: once the hero is gone, a few pixel koi follow you down the page. They live on a fixed canvas that never takes clicks. */
+.pond{position:fixed;inset:0;width:100%;height:100%;z-index:40;pointer-events:none;display:none}
+.js .pond{display:block}
+.pond-toggle{position:fixed;right:16px;bottom:16px;z-index:45;display:none;align-items:center;gap:8px;padding:8px 12px 8px 10px;border-radius:999px;border:1px solid var(--rule);background:rgba(251,248,242,.92);color:var(--ink-soft);font:500 13px/1 var(--sans);cursor:pointer;transition:transform .25s var(--ease),color .15s ease}
+.pond-toggle:hover{color:var(--ink)}
+.pond-toggle:active{transform:scale(.97)}
+.pond-toggle svg{width:22px;height:12px;display:block}
+@media (max-width:700px){.pond-toggle{width:44px;height:44px;padding:0;justify-content:center;right:12px;bottom:12px}.pond-toggle span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
+.js .pond-toggle{display:inline-flex}
+.js footer .wrap{padding-bottom:76px}
+@media (prefers-reduced-motion:reduce){.pond,.js .pond,.js .pond-toggle{display:none}}
+/* The pause switch also freezes the CSS loops (recording dot, caret, typing dots). */
+html[data-motion=paused] *,html[data-motion=paused] *::before,html[data-motion=paused] *::after{animation-play-state:paused!important}
+/* Story: the hero frame plays itself, sections rise in, materials pin while their tabs advance, then the page sinks into the aquarium. */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.js .rv{opacity:0;transform:translateY(28px);transition:opacity .7s var(--ease),transform .7s var(--ease);transition-delay:var(--d,0s)}
+.js .rv.in{opacity:1;transform:none}
+.demo .q,.demo .a,.demo .cite{transition:opacity .3s ease,transform .3s var(--ease)}
+.demo .off{opacity:0;transform:translateY(6px)}
+.demo .a,.demo .cite,.demo .tx li.cited{animation:none}
+.demo .tx li{transition:background-color .45s ease,color .45s ease}
+.demo .tx li .mono{transition:color .45s ease}
+.demo .tx li.playing{color:var(--ink)}
+.demo .tx li.playing .mono{color:var(--amber)}
+.typing::after{content:"";display:inline-block;width:2px;height:1em;background:currentColor;margin-left:2px;vertical-align:-2px;animation:blink 1s steps(1) infinite}
+.dots{display:inline-flex;gap:4px;padding:8px 0}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--ink-soft);animation:dot 1s ease-in-out infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+.cite.playing{background-image:linear-gradient(#F3DC9A,#F3DC9A);background-repeat:no-repeat;background-size:0 100%;animation:play 2.6s linear forwards}
+@keyframes blink{50%{opacity:0}}
+@keyframes dot{50%{transform:translateY(-3px);opacity:.5}}
+@keyframes play{to{background-size:100% 100%}}
+.live{display:inline-flex;align-items:center;gap:6px;font:500 12px/1 var(--sans);color:var(--ink-soft)}
+.live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--bad);animation:dot 1.6s ease-in-out infinite}
+
+/* Pinned materials: 4 screens of scroll, one per tab. */
+section.block.pinned{padding:0;height:400vh}
+.pin-stage{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;justify-content:center;padding-top:60px}
+.pin-stage > .wrap{width:100%}
+.pinned .head{margin-bottom:28px}
+.pinned .panel{min-height:390px}
+.pinned .tabs{position:relative}
+.pin-bar{position:absolute;left:0;bottom:-1px;height:2px;width:0;background:var(--marker)}
+.pin-step{margin-left:auto;align-self:center;font:500 13px/1 var(--sans);color:var(--ink-soft);white-space:nowrap;padding-left:12px}
+
+/* Aquarium: the page sinks into water full of what we know and what we believe. */
+.aqua{position:relative;background:linear-gradient(var(--paper),#0E1B1A 240px);color:#EDE6D8}
+.aqua-stage{position:relative;min-height:100vh;display:flex;align-items:center;overflow:hidden;padding:160px 0 120px}
+.aqua-stage::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(60% 40% at 30% 0%,rgba(239,199,95,.10),transparent 70%),radial-gradient(40% 30% at 75% 10%,rgba(239,199,95,.07),transparent 70%)}
+.aqua-words{position:absolute;inset:0;overflow:hidden;-webkit-mask-image:radial-gradient(46% 34% at 50% 50%,rgba(0,0,0,.12),#000 80%);mask-image:radial-gradient(46% 34% at 50% 50%,rgba(0,0,0,.12),#000 80%)}
+.aw{position:absolute;left:0;top:0;white-space:nowrap;font:400 18px/1 var(--serif);color:#EDE6D8;opacity:.22;will-change:transform;cursor:default;padding:6px 8px;border-radius:6px;transition:opacity .25s ease,color .25s ease}
+.aw.us{font-style:italic;opacity:.34}
+.aw.k{font:400 15px/1 var(--mono)}
+.aw small{display:block;max-width:0;max-height:0;overflow:hidden;font:400 13px/1.3 var(--sans);font-style:normal;color:#C9BEAF;transition:max-height .25s ease}
+.aw.lit{opacity:1;color:var(--marker);z-index:2}
+.aw.lit small{max-width:none;max-height:40px;margin-top:6px}
+.aqua-copy{position:relative;z-index:1;text-align:center;pointer-events:none}
+.aqua-copy a{pointer-events:auto}
+.aqua-kicker{font:500 14px/1 var(--sans);color:var(--marker);letter-spacing:.02em}
+.aqua-lines{list-style:none;margin:28px auto 0;padding:0;max-width:20em;display:grid;gap:28px;font:400 clamp(32px,4.4vw,58px)/1.12 var(--serif);letter-spacing:-.02em;text-wrap:balance}
+.aqua-lines em{font-style:italic;font-weight:500;background:linear-gradient(rgba(239,199,95,.35),rgba(239,199,95,.35)) no-repeat 0 88%/100% .38em}
+.aqua-foot{margin-top:36px;color:#B5A994;font-size:16px}
+.aqua.pinned{height:300vh}
+.aqua.pinned .aqua-stage{position:sticky;top:0;height:100vh;padding:0}
+.aqua.pinned .aqua-lines{display:grid;gap:0}
+.aqua.pinned .aqua-lines li{grid-area:1/1;opacity:0;transform:translateY(18px);filter:blur(4px);transition:opacity .6s var(--ease),transform .6s var(--ease),filter .6s var(--ease)}
+.aqua.pinned .aqua-lines li.on{opacity:1;transform:none;filter:none}
+.aqua-dots{display:none;justify-content:center;gap:8px;margin-top:28px}
+.aqua.pinned .aqua-dots{display:flex}
+.aqua-dots i{width:24px;height:3px;border-radius:2px;background:rgba(237,230,216,.2);transition:background-color .3s ease}
+.aqua-dots i.on{background:var(--marker)}
+.profe-line{position:fixed;z-index:46;max-width:240px;margin:0;font:400 14px/1.45 'Space Mono',monospace;color:var(--ink);text-shadow:0 0 2px var(--sheet),0 0 4px var(--sheet),0 0 8px var(--sheet),0 0 12px var(--paper);opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s linear .3s;pointer-events:none}
+.profe-line.on{opacity:1;visibility:visible;transition:opacity .3s ease;pointer-events:auto}
+.profe-line.dark{color:var(--sheet);text-shadow:0 0 2px #1A1714,0 0 4px #1A1714,0 0 8px #1A1714,0 0 12px #1A1714}
+.profe-line .typed{cursor:pointer}
+.profe-line i{font-style:normal}
+.profe-btns{display:flex;flex-wrap:wrap;gap:14px;margin-top:8px}
+.profe-btns button{padding:4px 0;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.profe-btns button.go{text-decoration-color:var(--amber);text-decoration-thickness:2px}
+@media (max-width:700px){.aqua-words{-webkit-mask-image:radial-gradient(80% 26% at 50% 50%,rgba(0,0,0,.05),#000 90%);mask-image:radial-gradient(80% 26% at 50% 50%,rgba(0,0,0,.05),#000 90%)}.aw{font-size:15px}.aw.k{font-size:13px}.aqua-stage{padding:120px 0 96px}.profe-line{max-width:200px;font-size:13px}}
+@media (prefers-reduced-motion:reduce){.js .rv{opacity:1;transform:none;transition:none}.typing::after,.dots i,.live::before{animation:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Saltar al contenido</a>
+
+<!-- Icons, drawn once in one stroke and reused. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="i-screen" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M10 8.5v5l4-2.5z"/><path d="M8 21h8"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></symbol>
+  <symbol id="i-sum" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 12h6M9 16h6"/></symbol>
+  <symbol id="i-cards" viewBox="0 0 24 24"><rect x="3" y="7" width="14" height="13" rx="2"/><path d="M7 4h12a2 2 0 0 1 2 2v11"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><circle cx="5" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M6.5 6.5l3.7 3.7M17.5 6.5l-3.7 3.7M6.5 17.5l3.7-3.7M17.5 17.5l-3.7-3.7"/></symbol>
+  <symbol id="i-quiz" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5v14l11-7z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+</svg>
+
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="wordmark" href="/" aria-label="Studere, inicio"><span class="w">Studere</span></a>
+    <nav class="nav-links" aria-label="Secciones">
+      <a href="#materiales">Qué te arma</a>
+      <a href="#stude">Stude</a>
+      <a href="#precio">Precio</a>
+      <a href="#preguntas">Preguntas</a>
+    </nav>
+    <div class="nav-cta">
+      <a class="signin" href="/sign-in">Iniciar sesión</a>
+      <a class="btn btn-ink" href="/sign-up">Probar gratis</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" id="hero" aria-labelledby="hero-title" data-dark>
+    <canvas class="field" id="field" aria-hidden="true"></canvas>
+    <div class="field-veil" aria-hidden="true"></div>
+    <div class="wrap">
+      <div class="hero-copy">
+        <h1 id="hero-title">Grabá la clase.<br>Nosotros hacemos <span class="hl-wrap"><span class="hl">los apuntes</span></span>.</h1>
+        <p class="lede">Subí el audio, un video, tus apuntes o una foto del pizarrón. Studere arma el resumen, las flashcards, el mapa mental y el quiz, y <strong>Stude te responde citando el minuto de la clase</strong>.</p>
+        <div class="hero-actions">
+          <a class="btn btn-ink" href="/sign-up">Probar 7 días gratis <svg class="ico ico-cur" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <a class="btn btn-ghost ghostlink" href="#materiales">Ver qué te arma</a>
+          <p class="fine">Sin tarjeta. Después, USD 12 por mes y cancelás cuando quieras.</p>
+        </div>
+        <div class="deck" id="deck" data-n="0">
+          <button class="deck-card deck-empty" id="deckCard" type="button" aria-label="Tu mazo de flashcards">
+            <span class="deck-in"><span class="deck-face"><span class="deck-term" id="deckTerm">Pasá el resaltador por las palabras del fondo</span></span><span class="deck-face back"><span class="deck-def" id="deckDef"></span><span class="deck-min" id="deckMin"></span></span></span>
+          </button>
+          <p class="deck-meta" aria-live="polite"><b id="deckCount">Tu mazo · 0 de 8</b><span id="deckHelp">Las palabras clave de la clase se vuelven flashcards. Tocá la tarjeta para darla vuelta.</span></p>
+        </div>
+      </div>
+
+      <figure class="frame hero-frame" aria-label="Ejemplo: Stude responde con el minuto de la clase">
+        <div class="frame-head">
+          <p class="frame-title">Biología celular</p>
+          <span class="mono">clase-03.m4a · 28 min</span>
+        </div>
+        <ol class="tx" aria-label="Transcripción">
+          <li><span class="mono">12:31</span><span>Antes de seguir, repasemos qué hace cada organela.</span></li>
+          <li class="cited" id="l1240"><span class="mono">12:40</span><span>La mitocondria es la que produce la energía de la célula, el ATP, a partir de la glucosa.</span></li>
+          <li><span class="mono">12:58</span><span>Por eso las células musculares tienen tantas mitocondrias.</span></li>
+        </ol>
+        <div class="ask">
+          <p class="q">¿De dónde saca la energía la célula?</p>
+          <div class="a">
+            <span class="who" aria-hidden="true">S</span>
+            <div>
+              <p class="who-name">Stude</p>
+              <p>De la <b>mitocondria</b>: ahí se produce el ATP a partir de la glucosa. Por eso los músculos tienen tantas.</p>
+              <a class="cite" id="heroCite" href="#l1240"><svg class="ico ico-fill"><use href="#i-play"/></svg>Clase, 12:40</a>
+            </div>
+          </div>
+        </div>
+      </figure>
+    </div>
+    <div class="mate" id="mate" aria-live="polite"><svg viewBox="0 0 64 84" aria-hidden="true"><g class="steam"><path d="M30 18c-4-5 4-8 0-13"/><path d="M38 20c-4-5 4-8 0-13"/></g><path d="M44 4 L34 40" stroke="#C9BEAF" stroke-width="3" stroke-linecap="round"/><path d="M14 34h36c0 0 4 10 2 22c-2 14-10 24-20 24S14 70 12 56c-2-12 2-22 2-22z" fill="#6B5221"/><path d="M14 34h36" stroke="#EFC75F" stroke-width="3" stroke-linecap="round"/><path d="M20 50c2 8 6 14 12 16" stroke="#8A6A2B" stroke-width="2" fill="none" stroke-linecap="round"/></svg><span>Cebate otro.<br>Buen estudio.</span></div>
+  </section>
+
+  <section class="inputs" aria-labelledby="inputs-title" data-spot data-spot-say="Audio, video, apuntes o una foto del pizarrón. Lo que tengas a mano.">
+    <div class="wrap">
+      <h2 id="inputs-title">Le subís lo que tengas</h2>
+      <ul>
+        <li><svg class="ico" aria-hidden="true"><use href="#i-mic"/></svg>Audio de la clase</li>
+        <li><svg class="ico" aria-hidden="true"><use href="#i-screen"/></svg>Grabación de pantalla</li>
+        <li><svg class="ico" aria-hidden="true"><use href="#i-doc"/></svg>Apuntes en texto</li>
+        <li><svg class="ico" aria-hidden="true"><use href="#i-cam"/></svg>Foto del pizarrón</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="block" id="materiales" aria-labelledby="mat-title">
+    <div class="wrap">
+      <div class="head">
+        <h2 id="mat-title">De una clase sale todo esto</h2>
+        <p>Es la misma clase de Biología celular, como la ves en la app. Dá vuelta la flashcard y respondé el quiz.</p>
+      </div>
+
+      <div class="frame study">
+        <div class="tabs" role="tablist" aria-label="Materiales de estudio">
+          <button class="tab" role="tab" id="t-sum" aria-controls="p-sum" aria-selected="true"><svg class="ico" aria-hidden="true"><use href="#i-sum"/></svg>Resumen IA</button>
+          <button class="tab" role="tab" id="t-cards" aria-controls="p-cards" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-cards"/></svg>Flashcards</button>
+          <button class="tab" role="tab" id="t-map" aria-controls="p-map" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-map"/></svg>Mapa Mental</button>
+          <button class="tab" role="tab" id="t-quiz" aria-controls="p-quiz" aria-selected="false" tabindex="-1"><svg class="ico" aria-hidden="true"><use href="#i-quiz"/></svg>Quiz</button>
+        </div>
+
+        <div class="panel" role="tabpanel" id="p-sum" aria-labelledby="t-sum" data-spot data-spot-say="El resumen te marca en qué minuto se dijo cada cosa.">
+          <p class="panel-title"><svg class="ico" aria-hidden="true"><use href="#i-sum"/></svg>Resumen IA</p>
+          <div class="summary">
+            <div>
+              <h4>Organelas y energía</h4>
+              <p>La célula reparte el trabajo entre organelas. La clase se centró en tres, y en cómo la <span class="mark">mitocondria</span> convierte la glucosa en energía utilizable.</p>
+              <ul>
+                <li>La mitocondria produce ATP a partir de la glucosa.</li>
+                <li>El núcleo guarda el ADN y controla la actividad de la célula.</li>
+                <li>La membrana regula qué entra y qué sale.</li>
+              </ul>
+              <p class="exam"><b>Para el parcial:</b> si te piden por qué un músculo tiene más mitocondrias, la respuesta es la demanda de ATP.</p>
+            </div>
+            <dl class="margin" aria-label="Dónde se dijo en la clase">
+              <div><dt>12:40</dt><dd>Mitocondria y ATP</dd></div>
+              <div><dt>18:02</dt><dd>Núcleo y ADN</dd></div>
+              <div><dt>24:15</dt><dd>Membrana</dd></div>
+            </dl>
+          </div>
+        </div>
+
+        <div class="panel" role="tabpanel" id="p-cards" aria-labelledby="t-cards" data-spot data-spot-say="Tocá la tarjeta. Según cómo te fue, vuelve en un rato o en días.">
+          <p class="panel-title"><svg class="ico" aria-hidden="true"><use href="#i-cards"/></svg>Flashcards</p>
+          <div class="cards">
+            <button class="card" id="card" aria-label="Flashcard. Tocá para ver la respuesta" aria-pressed="false">
+              <span class="card-in">
+                <span class="face"><span class="k">1 de 12</span><span class="t">¿Qué organela produce el ATP?</span></span>
+                <span class="face back"><span class="k">Respuesta</span><span class="t">La mitocondria, a partir de la glucosa. Por eso abundan en las células musculares.</span></span>
+              </span>
+            </button>
+            <div class="rate" id="rate" hidden>
+              <button class="r-again" type="button">De nuevo</button>
+              <button class="r-hard" type="button">Difícil</button>
+              <button class="r-good" type="button">Bien</button>
+              <button class="r-easy" type="button">Fácil</button>
+            </div>
+            <p class="hint" id="cardHint">Tocá la tarjeta para ver la respuesta. Según cómo te fue, vuelve antes o después.</p>
+          </div>
+        </div>
+
+        <div class="panel" role="tabpanel" id="p-map" aria-labelledby="t-map" data-spot data-spot-say="El mapa te muestra cómo se conecta todo, de un vistazo.">
+          <p class="panel-title"><svg class="ico" aria-hidden="true"><use href="#i-map"/></svg>Mapa Mental</p>
+          <svg class="map" viewBox="0 0 760 300" role="img" aria-label="Mapa mental: Célula conecta con mitocondria, núcleo y membrana">
+            <path class="edge" d="M300 150 C 340 150, 340 60, 400 60"/>
+            <path class="edge" d="M300 150 L 400 150"/>
+            <path class="edge" d="M300 150 C 340 150, 340 240, 400 240"/>
+            <path class="edge" d="M540 60 L 580 60"/><path class="edge" d="M540 150 L 580 150"/><path class="edge" d="M540 240 L 580 240"/>
+            <g class="root"><rect x="160" y="126" width="140" height="48" rx="10"/><text x="230" y="156" text-anchor="middle">Célula</text></g>
+            <g><rect x="400" y="38" width="140" height="44" rx="10"/><text x="470" y="65" text-anchor="middle">Mitocondria</text></g>
+            <g><rect x="400" y="128" width="140" height="44" rx="10"/><text x="470" y="155" text-anchor="middle">Núcleo</text></g>
+            <g><rect x="400" y="218" width="140" height="44" rx="10"/><text x="470" y="245" text-anchor="middle">Membrana</text></g>
+            <g class="leaf"><rect x="580" y="42" width="150" height="36" rx="8"/><text x="655" y="65" text-anchor="middle">ATP desde glucosa</text></g>
+            <g class="leaf"><rect x="580" y="132" width="150" height="36" rx="8"/><text x="655" y="155" text-anchor="middle">Guarda el ADN</text></g>
+            <g class="leaf"><rect x="580" y="222" width="150" height="36" rx="8"/><text x="655" y="245" text-anchor="middle">Qué entra y sale</text></g>
+          </svg>
+          <p class="map-root" aria-hidden="true">Célula</p>
+          <ul class="map-list" aria-hidden="true">
+            <li><b>Mitocondria</b><span>ATP desde glucosa</span></li>
+            <li><b>Núcleo</b><span>Guarda el ADN</span></li>
+            <li><b>Membrana</b><span>Qué entra y sale</span></li>
+          </ul>
+        </div>
+
+        <div class="panel" role="tabpanel" id="p-quiz" aria-labelledby="t-quiz" data-spot data-spot-say="Probá el quiz. Si le errás, te explica por qué y en qué minuto.">
+          <p class="panel-title"><svg class="ico" aria-hidden="true"><use href="#i-quiz"/></svg>Quiz</p>
+          <div class="quiz">
+            <p class="qn" id="qn">¿Por qué una célula muscular tiene más mitocondrias que otras?</p>
+            <div class="opts" role="group" aria-labelledby="qn">
+              <button class="opt" type="button" data-ok="0"><span class="l">A</span>Porque guarda más ADN<span class="tag"></span></button>
+              <button class="opt" type="button" data-ok="1"><span class="l">B</span>Porque necesita más ATP<span class="tag"></span></button>
+              <button class="opt" type="button" data-ok="0"><span class="l">C</span>Porque su membrana es más gruesa<span class="tag"></span></button>
+            </div>
+            <p class="why" id="why" aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block stude" id="stude" aria-labelledby="stude-title">
+    <div class="wrap">
+      <div class="head">
+        <h2 id="stude-title">Stude te contesta con <span class="hl-wrap"><span class="hl">la fuente</span></span></h2>
+        <p>Preguntale lo que no te quedó claro. Responde con lo que se dijo en tu clase y te marca el minuto, para que lo vuelvas a escuchar y no dependas de su palabra.</p>
+        <ul>
+          <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Usa tu clase, no un banco genérico de preguntas.</li>
+          <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Te arma preguntas de repaso antes del parcial.</li>
+          <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Si algo no se dijo en clase, te lo avisa.</li>
+        </ul>
+        <p class="note">La cita al minuto aparece en las clases que subiste como audio o video. Con apuntes en texto o fotos, Stude responde igual, sin minuto.</p>
+      </div>
+      <figure class="frame hero-frame" aria-label="Ejemplo de conversación con Stude" data-spot data-spot-say="Stude te contesta con tu clase y te dice el minuto. Nada inventado.">
+        <div class="frame-head"><p class="frame-title">Stude</p><span class="mono">Biología celular</span></div>
+        <div class="ask ask-first">
+          <p class="q">No entendí la diferencia entre núcleo y mitocondria.</p>
+          <div class="a">
+            <span class="who" aria-hidden="true">S</span>
+            <div>
+              <p class="who-name">Stude</p>
+              <p>El <b>núcleo</b> guarda el ADN y decide qué hace la célula. La mitocondria produce la energía para hacerlo. Uno da las órdenes; la otra pone el combustible.</p>
+              <span class="cite"><svg class="ico ico-fill"><use href="#i-play"/></svg>Clase, 18:02</span>
+            </div>
+          </div>
+          <p class="q">¿Me hacés dos preguntas para practicar?</p>
+          <div class="a">
+            <span class="who" aria-hidden="true">S</span>
+            <div>
+              <p class="who-name">Stude</p>
+              <p>1. ¿Qué organela tendría más una célula del corazón, y por qué?<br>2. Si la membrana dejara de funcionar, ¿qué le pasaría a la célula?</p>
+            </div>
+          </div>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="aqua" id="acuario" aria-labelledby="aqua-title" data-dark>
+    <div class="aqua-stage">
+      <div class="aqua-words" aria-hidden="true"></div>
+      <div class="wrap aqua-copy">
+        <h2 class="aqua-kicker" id="aqua-title">Por qué existe Studere</h2>
+        <ol class="aqua-lines" data-spot data-spot-say="Esto es lo que nos importa. Pasá por las palabras que flotan.">
+          <li class="on">Estudiar no es juntar información. <em>Es entender.</em></li>
+          <li>Por eso Studere te responde con <em>tu clase</em>, no con internet.</li>
+          <li>Queremos que llegues al parcial <em>sabiendo</em>, no adivinando.</li>
+        </ol>
+        <div class="aqua-dots" aria-hidden="true"></div>
+        <p class="aqua-foot">Hecho en Uruguay, para estudiantes de cualquier lugar.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block price" id="precio" aria-labelledby="price-title">
+    <div class="wrap">
+      <div class="frame plan" data-spot data-spot-say="Un solo plan. Probalo 7 días, sin tarjeta.">
+        <h2 id="price-title">Un solo plan</h2>
+        <p class="amount"><b>USD 12</b><span>por mes</span></p>
+        <p class="fine">Los primeros 7 días son gratis y no te pedimos tarjeta.</p>
+        <ul>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>Audio, video, apuntes o foto del pizarrón</li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>Resumen, flashcards, mapa mental y quiz de cada clase</li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>Stude, con la cita al minuto de la clase</li>
+          <li><svg aria-hidden="true"><use href="#i-check"/></svg>Hasta 5 clases procesadas por día</li>
+        </ul>
+        <a class="btn btn-ink" href="/sign-up">Probar 7 días gratis</a>
+        <p class="fine">Sin tarjeta. Precio en dólares; Polar suma los impuestos de tu país al pagar.</p>
+      </div>
+      <div class="why-paid">
+        <div>
+          <h3>¿Por qué de pago?</h3>
+          <p>Transcribir una clase y armar el material cuesta en cada uso. Preferimos un precio claro antes que un plan gratis que te corta a mitad del cuatrimestre.</p>
+        </div>
+        <div>
+          <h3>Pagás con lo que tengas</h3>
+          <p>Tarjeta de crédito o débito, Apple Pay o Google Pay, desde cualquier país. El cobro lo hace Polar, que emite la factura. Cancelás desde la app y no se te vuelve a cobrar.</p>
+        </div>
+        <div>
+          <h3>Tus clases son tuyas</h3>
+          <p>Studere no usa tus clases para entrenar modelos de IA y no usamos analytics de terceros. El detalle está en la <a href="/privacy">política de privacidad</a>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="preguntas" aria-labelledby="faq-title">
+    <div class="wrap">
+      <div class="head"><h2 id="faq-title">Preguntas</h2></div>
+      <div class="faq" data-spot data-spot-say="Abrí la que quieras. No muerden.">
+        <details><summary>¿Tengo que poner la tarjeta para probar?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>No. Creás la cuenta y tenés 7 días con todo habilitado. Si te sirve, te suscribís desde la app.</p></details>
+        <details><summary>¿Qué pasa cuando terminan los 7 días?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Tus clases y todo lo que armaste siguen ahí. Para generar material nuevo y preguntarle a Stude necesitás la suscripción.</p></details>
+        <details><summary>¿Dónde se guardan mis clases?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>En tu navegador, en el dispositivo donde las subiste. Para procesarlas, el audio y el texto pasan por los proveedores de IA que figuran en la política de privacidad, que los tratan según sus propias condiciones. Si borrás los datos del navegador, se borran tus clases.</p></details>
+        <details><summary>¿Mis clases se usan para entrenar modelos?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Studere no las usa para entrenar modelos de IA. Los proveedores que las procesan y sus condiciones están en la <a href="/privacy">política de privacidad</a>.</p></details>
+        <details><summary>¿Sirve para cualquier materia?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Sí, para cualquier clase hablada o escrita: desde Álgebra hasta Historia. Las fórmulas salen mejor si además subís una foto del pizarrón.</p></details>
+        <details><summary>¿Cómo cancelo?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Desde "Tu plan" en la app. Seguís teniendo acceso hasta el final del mes que pagaste y no se te vuelve a cobrar.</p></details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<section class="close" aria-labelledby="close-title" data-dark>
+  <div class="wrap">
+    <h2 id="close-title">Tu próxima clase, <span class="hl-wrap"><span class="hl">lista para estudiar</span></span>.</h2>
+    <p>Subila esta semana y fijate si te cambia el repaso.</p>
+    <a class="btn" href="/sign-up">Probar 7 días gratis <svg class="ico ico-cur" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    <p class="fine">Sin tarjeta. ¿Ya tenés cuenta? <a href="/sign-in">Iniciá sesión</a>.</p>
+  </div>
+</section>
+<footer>
+  <div class="wrap">
+    <a class="wordmark" href="/"><span class="w">Studere</span></a>
+    <nav aria-label="Legal">
+      <a href="/terms">Términos</a>
+      <a href="/privacy">Privacidad</a>
+      <a href="/en/terms" lang="en">English</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+// One switch pauses every animation on the page (WCAG 2.2.2) and is remembered across visits.
+// State: <html data-motion="paused">; scripts listen for the "studere:motion" event.
+(function(){
+  var root=document.documentElement,paused=false;
+  try{var v=localStorage.getItem('studere-motion');
+    if(v===null&&localStorage.getItem('studere-peces')==='off')v='paused';
+    localStorage.removeItem('studere-peces');paused=v==='paused'}catch(e){}
+  function apply(){if(paused)root.dataset.motion='paused';else delete root.dataset.motion;
+    var b=document.getElementById('pondToggle'),l=document.getElementById('pondLabel');
+    if(b){b.setAttribute('aria-pressed',String(paused));l.textContent=paused?'Reanudar animaciones':'Pausar animaciones'}}
+  apply();
+  document.addEventListener('DOMContentLoaded',function(){apply();var b=document.getElementById('pondToggle');if(!b)return;
+    b.addEventListener('click',function(){paused=!paused;try{localStorage.setItem('studere-motion',paused?'paused':'on')}catch(e){}
+      apply();document.dispatchEvent(new CustomEvent('studere:motion',{detail:{paused:paused}}))})});
+})();
+</script>
+<script>
+(function(){
+  document.documentElement.className='js';
+  ['p-cards','p-map','p-quiz'].forEach(function(id){document.getElementById(id).hidden=true});
+  var nav=document.getElementById('nav');
+  var onScroll=function(){nav.classList.toggle('scrolled',window.scrollY>8)};
+  addEventListener('scroll',onScroll,{passive:true});onScroll();
+
+  // Tabs (desktop); on phones every panel is shown, so this only switches visibility.
+  var tabs=[].slice.call(document.querySelectorAll('[role=tab]'));
+  function select(t,focus){
+    tabs.forEach(function(x){var on=x===t;x.setAttribute('aria-selected',on);x.tabIndex=on?0:-1;
+      var p=document.getElementById(x.getAttribute('aria-controls'));p.hidden=!on;if(on){p.classList.remove('enter');void p.offsetWidth;p.classList.add('enter')}});
+    if(focus)t.focus();
+  }
+  tabs.forEach(function(t,i){
+    t.addEventListener('click',function(){select(t)});
+    t.addEventListener('keydown',function(e){var d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;
+      if(e.key==='Home'){select(tabs[0],1);e.preventDefault()}else if(e.key==='End'){select(tabs[tabs.length-1],1);e.preventDefault()}
+      else if(d){select(tabs[(i+d+tabs.length)%tabs.length],1);e.preventDefault()}});
+  });
+
+  var hc=document.getElementById('heroCite'),hl=document.getElementById('l1240');
+  hc.addEventListener('click',function(e){e.preventDefault();hl.classList.remove('replay');void hl.offsetWidth;hl.classList.add('replay')});
+
+  // Living board: the class transcript drifts across the hero. The cursor highlights words;
+  // key terms lift off into a flashcard deck. Easter eggs: finish the deck, or type "mate".
+  (function(){
+    var cv=document.getElementById('field'),hero=document.getElementById('hero');
+    if(!cv||!cv.getContext)return;
+    var cx=cv.getContext('2d'),copy=hero.querySelector('.hero-copy');
+    var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var TERMS={mitocondria:['Produce el ATP a partir de la glucosa.','12:40'],ATP:['La energía que usa la célula para todo.','12:44'],glucosa:['El azúcar del que sale la energía.','12:41'],'núcleo':['Guarda el ADN y controla la célula.','18:02'],ADN:['La información genética de la célula.','18:20'],ribosomas:['Arman las proteínas.','21:30'],membrana:['Decide qué entra y qué sale.','24:15'],citoplasma:['El medio donde flotan las organelas.','15:10']};
+    var KEYS=Object.keys(TERMS),got={},gotN=0;
+    var LINES=[
+      ['12:31','Antes de seguir, repasemos qué hace cada organela de la célula.'],
+      ['12:40','La mitocondria es la que produce la energía, el ATP, a partir de la glucosa.'],
+      ['12:58','Por eso las células musculares tienen tantas mitocondrias, ¿se entiende?'],
+      ['15:10','Todo eso flota en el citoplasma, que no es agua nomás, tiene estructura.'],
+      ['18:02','El núcleo guarda el ADN y decide qué hace la célula en cada momento.'],
+      ['18:20','Ojo que el ADN no sale del núcleo: lo que sale es una copia.'],
+      ['21:30','Esa copia la leen los ribosomas, que arman las proteínas.'],
+      ['24:15','La membrana decide qué entra y qué sale. Esto entra en el parcial.'],
+      ['26:40','Para el jueves: repasen el esquema de la célula y traigan dudas.']
+    ];
+    var FONT='400 16px "Public Sans", system-ui, sans-serif',MONO='700 12px "Space Mono", monospace',KEYF='500 16px "Public Sans", system-ui, sans-serif';
+    // Paint count, read-only, for tests.
+    var hstat={frames:0};Object.defineProperty(window,'__hero',{get:function(){return {frames:hstat.frames}}});
+    function paused(){return document.documentElement.dataset.motion==='paused'}
+    var veil=hero.querySelector('.field-veil'),idleSkip=false,lastInput=-1e9;
+    var LH=34,rows=[],W,H,dpr,mouse={x:-1e4,y:-1e4,on:false},running=false,visible=true,booted=false,raf=0,last=0,R=44;
+    function buildRow(i){
+      var words=[],x=0,c=document.createElement('canvas'),g=c.getContext('2d');
+      var seq=[];for(var k=0;k<3;k++){var L=LINES[(i+k*4)%LINES.length];seq.push(L)}
+      g.font=FONT;var sp=g.measureText(' ').width;
+      seq.forEach(function(L){
+        g.font=MONO;var mw=g.measureText(L[0]).width;words.push({t:L[0],x:x,w:mw,min:1,h:0});x+=mw+14;
+        L[1].split(' ').forEach(function(t){var clean=t.replace(/[.,:¿?]/g,''),key=TERMS[clean]?clean:(TERMS[clean.toLowerCase()]?clean.toLowerCase():null);
+          if(clean==='mitocondrias')key=null;
+          g.font=key?KEYF:FONT;var w=g.measureText(t).width;words.push({t:t,x:x,w:w,key:key,h:0});x+=w+sp});
+        x+=48});
+      var Wr=Math.ceil(x);c.width=Wr*dpr;c.height=LH*dpr;g.scale(dpr,dpr);g.textBaseline='middle';
+      words.forEach(function(o){g.font=o.min?MONO:(o.key?KEYF:FONT);g.fillStyle=o.min?'rgba(239,199,95,.3)':(o.key?'rgba(247,238,223,.36)':'rgba(242,230,212,.13)');g.fillText(o.t,o.x,LH/2)});
+      return {c:c,words:words,Wr:Wr,off:-Math.random()*Wr,v:(i%2?1:-1)*(7+Math.random()*7),y:0};
+    }
+    function measure(){
+      // Phones get a lighter backing store: 1.5x is still sharp at text size.
+      var r=hero.getBoundingClientRect();W=r.width;H=r.height;dpr=Math.min(devicePixelRatio||1,W<700?1.5:2);
+      cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
+      LH=W<700?30:34;var n=Math.ceil(H/LH)+1;rows=[];for(var i=0;i<n;i++){var row=buildRow(i);row.y=i*LH;rows.push(row)}
+      var b=copy.getBoundingClientRect(),vs=veil.style;
+      vs.setProperty('--vx',(b.left-r.left+b.width/2)+'px');vs.setProperty('--vy',(b.top-r.top+b.height/2)+'px');
+      vs.setProperty('--vrx',(b.width*.78)+'px');vs.setProperty('--vry',(b.height*.66)+'px');
+    }
+    function each(row,fn){var o=((row.off%row.Wr)+row.Wr)%row.Wr-row.Wr;for(var x=o;x<W;x+=row.Wr)fn(x)}
+    function update(dt){
+      for(var i=0;i<rows.length;i++){var row=rows[i];if(!reduce)row.off+=row.v*dt;
+        var near=mouse.on&&Math.abs(mouse.y-(row.y+LH/2))<R;
+        for(var j=0;j<row.words.length;j++){var o=row.words[j];
+          if(near&&!o.min){var hit=false;each(row,function(x){var cxw=x+o.x+o.w/2;if(Math.abs(mouse.x-cxw)<R+o.w/2)hit=true});
+            if(hit){o.h=Math.min(1,o.h+dt*9);if(o.key&&o.h>=.55&&!got[o.key])collect(o,row)}}
+          if(o.h>0)o.h=Math.max(0,o.h-dt*.35)}}
+    }
+    function paint(){
+      hstat.frames++;cx.clearRect(0,0,W,H);
+      for(var i=0;i<rows.length;i++){var row=rows[i];
+        each(row,function(x){cx.drawImage(row.c,x,row.y,row.Wr,LH)});
+        for(var j=0;j<row.words.length;j++){var o=row.words[j];if(o.min)continue;var taken=o.key&&got[o.key];if(o.h<.02&&!taken)continue;
+          each(row,function(x){var X=x+o.x;if(X>W||X+o.w<0)return;
+            if(taken&&o.h<.02){cx.globalAlpha=.7;cx.fillStyle='#EFC75F';cx.fillRect(X,row.y+LH-9,o.w,2);return}
+            cx.globalAlpha=o.h;cx.fillStyle='#EFC75F';cx.beginPath();cx.moveTo(X-3+3,row.y+7);cx.lineTo(X+o.w+5,row.y+7);cx.lineTo(X+o.w+2,row.y+LH-7);cx.lineTo(X-4,row.y+LH-7);cx.closePath();cx.fill();
+            cx.fillStyle='#1F1A15';cx.font=o.key?KEYF:FONT;cx.textBaseline='middle';cx.fillText(o.t,X,row.y+LH/2)})}}
+      cx.globalAlpha=1;
+    }
+    var deck=document.getElementById('deck'),card=document.getElementById('deckCard'),termEl=document.getElementById('deckTerm'),defEl=document.getElementById('deckDef'),minEl=document.getElementById('deckMin'),countEl=document.getElementById('deckCount'),helpEl=document.getElementById('deckHelp');
+    function setCard(k){card.classList.remove('deck-empty','flipped');termEl.textContent=k;defEl.textContent=TERMS[k][0];minEl.textContent='Clase, '+TERMS[k][1];card.setAttribute('aria-label','Flashcard: '+k+'. Tocá para ver la respuesta.')}
+    function collect(o,row){
+      got[o.key]=1;gotN++;var key=o.key,b=hero.getBoundingClientRect(),x0=0;each(row,function(x){var X=x+o.x;if(X>-o.w&&X<W)x0=X});
+      var f=document.createElement('span');f.className='fly';f.textContent=key;f.style.left=x0+'px';f.style.top=row.y+'px';hero.appendChild(f);
+      var t=card.getBoundingClientRect(),dx=t.left-b.left+12-x0,dy=t.top-b.top+30-row.y;
+      var done1=function(){f.remove();setCard(key);deck.dataset.n=gotN;if(gotN>3)deck.setAttribute('data-many','');countEl.textContent='Tu mazo · '+gotN+' de 8';deck.classList.remove('pop');void deck.offsetWidth;deck.classList.add('pop');
+        if(gotN===1)helpEl.textContent='Tocá la tarjeta para darla vuelta. Quedan '+(8-gotN)+' palabras clave en el fondo.';else if(gotN<8)helpEl.textContent='Quedan '+(8-gotN)+'. Tocá la tarjeta para ver la respuesta.';
+        if(gotN===8){countEl.textContent='Mazo completo';helpEl.textContent='8 flashcards de una sola clase, en un minuto. Imaginate con todo el cuatrimestre.'}};
+      if(reduce||!f.animate){done1();return}
+      f.animate([{transform:'translate(0,0) scale(1)'},{transform:'translate('+dx*.5+'px,'+(dy*.5-60)+'px) scale(1.15)',offset:.45},{transform:'translate('+dx+'px,'+dy+'px) scale(.9)',opacity:.6}],{duration:700,easing:'cubic-bezier(.22,1,.36,1)'}).onfinish=done1;
+    }
+    if(matchMedia('(hover:none)').matches)termEl.textContent='Deslizá el dedo por las palabras del fondo';
+    card.addEventListener('click',function(){if(!card.classList.contains('deck-empty'))card.classList.toggle('flipped')});
+    // About 30 fps once nobody has touched the board for 2 s; every frame again on any input.
+    function frame(ts){raf=0;if(!running)return;
+      if(ts-lastInput>2000&&(idleSkip=!idleSkip)){raf=requestAnimationFrame(frame);return}
+      var dt=Math.min(.05,(ts-last)/1000||.016);last=ts;update(dt);paint();raf=requestAnimationFrame(frame)}
+    function start(){if(!booted||running||!visible||document.hidden||paused())return;running=true;last=performance.now();raf=requestAnimationFrame(frame)}
+    function stop(){running=false;if(raf)cancelAnimationFrame(raf);raf=0}
+    function boot(){measure();booted=true;paint();start()}
+    (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(boot);
+    new IntersectionObserver(function(e){visible=e[0].isIntersecting;visible?start():stop()}).observe(hero);
+    document.addEventListener('visibilitychange',function(){document.hidden?stop():start()});
+    document.addEventListener('studere:motion',function(e){e.detail.paused?stop():start()});
+    var rt,lw=innerWidth;addEventListener('resize',function(){if(innerWidth===lw)return;lw=innerWidth;clearTimeout(rt);rt=setTimeout(function(){measure();paint()},150)});
+    function at(e){var b=hero.getBoundingClientRect();mouse.x=e.clientX-b.left;mouse.y=e.clientY-b.top;mouse.on=true;lastInput=performance.now()}
+    hero.addEventListener('pointermove',function(e){if(e.pointerType==='mouse'||e.buttons)at(e)});
+    hero.addEventListener('pointerdown',function(e){if(!e.target.closest('a,button,figure'))at(e)});
+    hero.addEventListener('pointerleave',function(){mouse.on=false});
+    hero.addEventListener('pointerup',function(e){if(e.pointerType!=='mouse')setTimeout(function(){mouse.on=false},250)});
+
+    // Easter egg: type "mate".
+    var typed='',mate=document.getElementById('mate'),mt;
+    addEventListener('keydown',function(e){if(e.target.closest&&e.target.closest('input,textarea'))return;typed=(typed+(e.key||'').toLowerCase()).slice(-4);
+      if(typed==='mate'){mate.classList.add('on');clearTimeout(mt);mt=setTimeout(function(){mate.classList.remove('on')},6000)}});
+  })();
+  try{console.log('%cStudere%c\n¿Leyendo el código fuente? Tenés alma de estudiante.\nPista: escribí "mate" en la página.','font:italic 600 20px Georgia;background:#EFC75F;color:#1F1A15;padding:2px 6px','font:13px monospace;color:#6E6357')}catch(e){}
+
+  // Flashcard
+  var card=document.getElementById('card'),rate=document.getElementById('rate'),hint=document.getElementById('cardHint');
+  card.addEventListener('click',function(){var f=card.classList.toggle('flipped');card.setAttribute('aria-pressed',f);rate.hidden=!f;
+    hint.textContent=f?'¿Cómo te fue? De nuevo vuelve en un rato; Fácil, en una semana.':'Tocá la tarjeta para ver la respuesta. Según cómo te fue, vuelve antes o después.'});
+  rate.addEventListener('click',function(e){if(e.target.tagName!=='BUTTON')return;card.classList.remove('flipped');card.setAttribute('aria-pressed','false');rate.hidden=true;
+    hint.textContent='Anotado: "'+e.target.textContent+'". En la app sigue la tarjeta 2 de 12.'});
+
+  // Quiz
+  var opts=[].slice.call(document.querySelectorAll('.opt')),why=document.getElementById('why');
+  opts.forEach(function(o){o.addEventListener('click',function(){
+    opts.forEach(function(x){x.disabled=true;if(x.dataset.ok==='1'){x.classList.add('right');x.querySelector('.tag').textContent='Correcta'}});
+    if(o.dataset.ok!=='1'){o.classList.add('wrong');o.querySelector('.tag').textContent='Tu respuesta'}
+    why.textContent=(o.dataset.ok==='1'?'Bien. ':'No. La correcta es la B: ')+'más trabajo muscular pide más ATP, y el ATP sale de la mitocondria (clase, 12:58).';
+  })});
+})();
+</script>
+<canvas class="pond" id="pond" aria-hidden="true"></canvas>
+<button type="button" class="pond-toggle" id="pondToggle" aria-pressed="false"><svg viewBox="0 0 22 12" aria-hidden="true" shape-rendering="crispEdges"><path fill="#B8741F" d="M4 4h2v4H4zM6 2h8v8H6zM14 4h2v4h-2zM16 2h2v2h-2zM16 8h2v2h-2zM18 0h2v2h-2zM18 10h2v2h-2z"/><path fill="#F4EFE6" d="M8 4h2v2H8z"/><path fill="#1F1A15" d="M12 6h2v2h-2z"/></svg><span id="pondLabel">Pausar animaciones</span></button>
+<script>
+// Story. The hero frame plays a real exchange with Stude, sections rise in as you reach them,
+// "De una clase" holds still while its four tabs go by, and the aquarium tells why we exist.
+(function(){
+  var reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function wait(ms){return new Promise(function(r){setTimeout(r,ms)})}
+
+  // Hero frame: transcribing, a question, Stude answering with the minute, the minute playing.
+  (function(){
+    var fig=document.querySelector('#hero .hero-frame');if(!fig||reduce)return;
+    var lis=[].slice.call(fig.querySelectorAll('.tx li')),ask=fig.querySelector('.ask'),q=ask.querySelector('.q'),a=ask.querySelector('.a'),ap=a.querySelector('div > p:not(.who-name)'),cite=document.getElementById('heroCite'),mono=fig.querySelector('.frame-head .mono');
+    var QA=[
+      {q:'¿De dónde saca la energía la célula?',a:'De la <b>mitocondria</b>: ahí se produce el ATP a partir de la glucosa. Por eso los músculos tienen tantas.',line:1},
+      {q:'¿Por qué los músculos tienen tantas mitocondrias?',a:'Porque gastan mucha energía, y el <b>ATP</b> se produce en la mitocondria. Lo dijo justo después del ejemplo.',line:2}
+    ];
+    lis.forEach(function(li,i){if(!li.id)li.id='hl'+i});
+    var sr=document.createElement('p');sr.className='sr-only';sr.textContent='Ejemplo animado: Stude responde preguntas sobre la clase citando el minuto, por ejemplo la mitocondria en el 12:40.';fig.appendChild(sr);
+    [fig.querySelector('.tx'),ask].forEach(function(el){el.setAttribute('aria-hidden','true')});
+    var live=document.createElement('span');live.className='live';live.textContent='Grabando';
+    var inView=true,run=0;
+    new IntersectionObserver(function(e){inView=e[0].isIntersecting}).observe(fig);
+    async function gate(){while(!inView||document.hidden||document.documentElement.dataset.motion==='paused')await wait(300)}
+    async function type(el,text,ms){el.textContent='';el.classList.add('typing');for(var i=1;i<=text.length;i++){await gate();el.textContent=text.slice(0,i);await wait(ms)}el.classList.remove('typing')}
+    async function stream(el,html){var w=html.split(' ');for(var i=1;i<=w.length;i++){await gate();el.innerHTML=w.slice(0,i).join(' ');await wait(55)}}
+    async function loop(){
+      ask.style.minHeight=ask.offsetHeight+'px';fig.classList.add('demo');
+      for(var n=0;;n++){
+        var s=QA[n%QA.length];
+        q.classList.add('off');a.classList.add('off');cite.classList.add('off');cite.classList.remove('playing');
+        lis.forEach(function(li){li.classList.remove('cited','playing')});
+        await wait(400);
+        // The class plays: the line being heard lights up as it goes by.
+        if(mono.parentNode&&!live.parentNode)mono.parentNode.insertBefore(live,mono);
+        for(var i=0;i<lis.length;i++){await gate();lis[i].classList.add('playing');await wait(900);lis[i].classList.remove('playing')}
+        if(live.parentNode)live.remove();
+        q.textContent='';q.classList.remove('off');await type(q,s.q,32);await wait(350);
+        ap.innerHTML='<span class="dots"><i></i><i></i><i></i></span>';a.classList.remove('off');await wait(1000);
+        await stream(ap,s.a);await wait(250);
+        lis[s.line].classList.add('cited');cite.href='#'+lis[s.line].id;
+        cite.lastChild.textContent='Clase, '+lis[s.line].querySelector('.mono').textContent;cite.classList.remove('off');
+        await wait(900);cite.classList.add('playing');
+        await wait(5200);await gate();
+      }
+    }
+    // Start once the first paint is done, so the page opens on the full example.
+    setTimeout(loop,2600);
+  })();
+
+  if(reduce)return;
+
+  // Rise in: headings and frames below the fold arrive as you reach them.
+  var rv=[].slice.call(document.querySelectorAll('.inputs li,.block .head,.block .frame,.why-paid > div,.faq details,.close .wrap > *'));
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{rootMargin:'0px 0px -8% 0px'});
+  rv.forEach(function(el){var b=el.getBoundingClientRect();if(b.top<innerHeight)return;el.classList.add('rv');
+    var sib=[].slice.call(el.parentNode.children).filter(function(x){return x.tagName===el.tagName}),i=sib.indexOf(el);el.style.setProperty('--d',Math.min(i,5)*.07+'s');io.observe(el)});
+
+  // Pin "De una clase": four screens of scroll, one per tab, on screens tall enough to hold it.
+  var mat=document.getElementById('materiales'),tabs=[].slice.call(document.querySelectorAll('[role=tab]'));
+  var pinOK=matchMedia('(min-width:1001px) and (min-height:820px)');
+  var bar,stepEl,last=-1,matPinned=false;
+  function pinMat(){
+    if(matPinned||!pinOK.matches||!mat||!tabs.length)return;
+    var wrap=mat.querySelector(':scope > .wrap'),stage=document.createElement('div');stage.className='pin-stage';mat.insertBefore(stage,wrap);stage.appendChild(wrap);
+    var tl=mat.querySelector('.tabs');bar=document.createElement('span');bar.className='pin-bar';tl.appendChild(bar);
+    stepEl=document.createElement('span');stepEl.className='pin-step';stepEl.setAttribute('aria-hidden','true');tl.appendChild(stepEl);
+    mat.classList.add('pinned');matPinned=true;onScroll();
+  }
+  // Aquarium: three lines, one screen each, while words drift by.
+  var aq=document.getElementById('acuario'),lines=aq?[].slice.call(aq.querySelectorAll('.aqua-lines li')):[],dots=[],aqLast=-1;
+  if(aq){aq.classList.add('pinned');var dw=aq.querySelector('.aqua-dots');lines.forEach(function(){var i=document.createElement('i');dw.appendChild(i);dots.push(i)})}
+  function prog(el){var b=el.getBoundingClientRect(),h=b.height-innerHeight;return h>0?Math.max(0,Math.min(.9999,-b.top/h)):0}
+  function onScroll(){
+    if(matPinned){var p=prog(mat),s=Math.floor(p*tabs.length);bar.style.width=(p*100)+'%';
+      if(s!==last){last=s;if(tabs[s].getAttribute('aria-selected')!=='true')tabs[s].click();stepEl.textContent=(s+1)+' de '+tabs.length+(s<tabs.length-1?' · seguí bajando':'')}}
+    if(aq){var s2=Math.floor(prog(aq)*lines.length);if(s2!==aqLast){aqLast=s2;lines.forEach(function(l,i){l.classList.toggle('on',i===s2)});dots.forEach(function(d,i){d.classList.toggle('on',i<=s2)})}}
+  }
+  pinMat();pinOK.addEventListener&&pinOK.addEventListener('change',pinMat);
+  addEventListener('scroll',onScroll,{passive:true});onScroll();
+
+  // The words in the water: what we believe, in italics, and the things people study, drifting by.
+  (function(){
+    var box=aq&&aq.querySelector('.aqua-words');if(!box)return;
+    var W=[['entender','lo que queda después del parcial',1],['curiosidad','por donde empieza todo',1],['tu clase','la fuente de cada respuesta',1],['constancia','un poco por día rinde más',1],
+      ['repaso espaciado','"Fácil" vuelve en una semana',1],['sin humo','si no se dijo en clase, Stude te avisa',1],['cualquier materia','de Álgebra a Historia',1],['el minuto exacto','para volver a escucharlo',1],
+      ['preguntar sin vergüenza','a Stude le podés preguntar diez veces',1],['hecho en Uruguay','para estudiar desde cualquier lugar',1],
+      ['a² + b² = c²',0,2],['E = mc²',0,2],['H₂O',0,2],['π ≈ 3,14',0,2],['6,02 × 10²³',0,2],['ADN',0],['fotosíntesis',0],['mitocondria',0],['Revolución Francesa',0],['Las Piedras, 1811',0],
+      ['oferta y demanda',0],['Mendel',0],['sujeto y predicado',0],['Newton',0],['Platón',0],['célula',0],['logaritmo',0],['Darwin',0]];
+    var items=[],bw,bh,mx=-1e4,my=-1e4,on=false,raf=0,lt=0;
+    if(innerWidth<700)W=W.filter(function(w,i){return i%2===0});
+    W.forEach(function(w,i){var el=document.createElement('span');el.className='aw'+(w[2]===1?' us':w[2]===2?' k':'');el.textContent=w[0];
+      if(w[1]){var sm=document.createElement('small');sm.textContent=w[1];el.appendChild(sm)}
+      box.appendChild(el);var depth=.85+Math.random()*.45;
+      items.push({el:el,x:Math.random(),y:.06+Math.random()*.88,v:(.012+Math.random()*.02)*(i%2?1:-1)*depth,ph:Math.random()*6.28,s:depth,lit:false})});
+    function size(){bw=box.clientWidth;bh=box.clientHeight}
+    function frame(t){raf=0;if(!on||document.documentElement.dataset.motion==='paused')return;var dt=Math.min(.05,(t-lt)/1000||.016);lt=t;
+      for(var i=0;i<items.length;i++){var it=items[i];
+        if(!it.lit){it.x+=it.v*dt;if(it.x>1.1)it.x=-.25;if(it.x<-.25)it.x=1.1}
+        it.ph+=dt*.8;var px=it.x*bw,py=it.y*bh+Math.sin(it.ph)*10;
+        var near=Math.abs(mx-px-40)<80&&Math.abs(my-py-10)<30;
+        if(near!==it.lit){it.lit=near;it.el.classList.toggle('lit',near)}
+        it.el.style.transform='translate('+px.toFixed(1)+'px,'+py.toFixed(1)+'px) scale('+it.s.toFixed(2)+')'}
+      raf=requestAnimationFrame(frame)}
+    size();addEventListener('resize',size);
+    box.parentNode.addEventListener('pointermove',function(e){var b=box.getBoundingClientRect();mx=e.clientX-b.left;my=e.clientY-b.top});
+    box.parentNode.addEventListener('pointerleave',function(){mx=my=-1e4});
+    function go(){if(on&&!raf&&document.documentElement.dataset.motion!=='paused'){size();lt=performance.now();raf=requestAnimationFrame(frame)}}
+    new IntersectionObserver(function(e){on=e[0].isIntersecting;go()}).observe(aq);document.addEventListener('studere:motion',go);
+  })();
+})();
+</script>
+<script>
+// Pond. After the hero, pixel koi keep you company down the page. They wander and school, dart now
+// and then, lean into your scroll, come to a slow cursor, flee a fast one, come when you hold the
+// mouse down, scatter when you click near them and eat food you drop on empty paper.
+(function(){
+  var cv=document.getElementById('pond'),hero=document.getElementById('hero');
+  if(!cv||!cv.getContext||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var cx=cv.getContext('2d'),C=7,W,H,dpr,cols,rows,val,col,fish=[],food=[],rings=[];
+  var mouse={x:-1e4,y:-1e4,v:0,t:0,down:0},sv=0,lastY=scrollY,lastS=performance.now(),heroOut=false,inAqua=false,running=false,raf=0,last=0;
+  var flags={mate:false,deckDone:false,eaten:0,scares:0,tourTaken:false},fin=null;
+  // Koi swim under the cards and never over what you read: rects of cards and text, cached per scroll/resize.
+  var clips=[],clipDirty=true,clipAt=0,sval,scol,wake=[],surf=null,nextSurf=performance.now()/1000+4,T={freeze:false,noSurface:false};
+  var CLIP_SEL='.frame,.deck,.panel,.plan,.faq details,h1,h2,h3,h4,p,li,.amount,a,button,.btn,input',CARD_SEL='.frame,.deck,.panel,.plan',HARD_SEL='a,button,.btn,.amount,input';
+  function measureClips(){clipDirty=false;clipAt=performance.now();clips=[];
+    var els=document.querySelectorAll(CLIP_SEL);
+    for(var i=0;i<els.length;i++){var el=els[i];if(el.closest('#hero'))continue;var r=el.getBoundingClientRect();
+      if(!r.width||!r.height||r.bottom<0||r.top>H||r.right<0||r.left>W)continue;
+      clips.push({l:r.left,t:r.top,r:r.right,b:r.bottom,el:el,card:el.matches(CARD_SEL),hard:el.matches(HARD_SEL)})}}
+  // True when the grid cell around a point touches any clip rect.
+  function cellInClip(x,y){var l=(x/C|0)*C,t=(y/C|0)*C;for(var i=0;i<clips.length;i++){var c=clips[i];if(l<c.r&&l+C>c.l&&t<c.b&&t+C>c.t)return true}return false}
+  // Zeroes grid cells that touch a clip rect (not just their centre: an edge cell would spill half a cell in). For a surfacing koi (sf), cards and text spare its front 40%.
+  function clipGrid(g,sf){var hx,hy,R2=0;if(sf){hx=sf.trail[0];hy=sf.trail[1];var R=sf.len*C*.85*.4;R2=R*R}
+    for(var n=0;n<clips.length;n++){var c=clips[n],i0=Math.max(0,Math.floor(c.l/C)),i1=Math.min(cols-1,Math.ceil(c.r/C)-1),j0=Math.max(0,Math.floor(c.t/C)),j1=Math.min(rows-1,Math.ceil(c.b/C)-1);
+      for(var j=j0;j<=j1;j++)for(var i=i0;i<=i1;i++){var k=j*cols+i;if(!g[k])continue;
+        if(sf&&!c.hard){var dx=(i+.5)*C-hx,dy=(j+.5)*C-hy;if(dx*dx+dy*dy<R2)continue}g[k]=0}}}
+  var PAL={kohaku:['#B8741F','#F4EFE6'],sumi:['#2A231C','#EFC75F'],ogon:['#EFC75F','#B8741F']};
+  function measure(){W=innerWidth;H=innerHeight;C=W<700?6:7;dpr=Math.min(devicePixelRatio||1,2);cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
+    cols=Math.ceil(W/C);rows=Math.ceil(H/C);val=new Float32Array(cols*rows);col=new Uint8Array(cols*rows);sval=new Float32Array(cols*rows);scol=new Uint8Array(cols*rows);clipDirty=true;if(!fish.length)for(var i=0;i<base();i++)fish.push(spawn(i,true))}
+  function base(){return W<700?2:3}
+  function want(){if(fin&&fin.hide)return 0;return inAqua?(W<700?4:7):base()}
+  function spawn(i,top){var fromLeft=Math.random()<.5;
+    return {x:top?W*(.2+.6*Math.random()):(fromLeft?-60:W+60),y:top?-60-i*70:H*(.25+.5*Math.random()),a:top?Math.PI/2:(fromLeft?0:Math.PI),sp:80+Math.random()*30,turn:0,
+      len:14+(Math.random()*5|0),r:2.6+Math.random()*.6,kind:i%3===1?'sumi':'kohaku',seed:Math.random()*1e3|0,orbit:i*2.1,flee:0,dart:0,dartT:2+Math.random()*5,trail:[],mode:'swim',leave:false}}
+  function wrapA(a){while(a>Math.PI)a-=6.283;while(a<-Math.PI)a+=6.283;return a}
+
+  function step(dt){
+    var t=performance.now()/1000,k,i;
+    sv*=Math.pow(.02,dt);mouse.v*=Math.pow(.05,dt);
+    for(k=wake.length-1;k>=0;k--){wake[k].life-=dt;if(wake[k].life<=0)wake.splice(k,1)}
+    if(T.freeze)return;
+    var n=0;for(k=0;k<fish.length;k++)if(!fish[k].leave&&!fish[k].gold&&fish[k].mode==='swim')n++;
+    if(n<want())fish.push(spawn(fish.length,false));
+    else if(n>want()){for(k=fish.length-1;k>=0;k--)if(!fish[k].leave&&!fish[k].isProfe&&!fish[k].gold&&fish[k].mode==='swim'){fish[k].leave=true;break}}
+    var calling=mouse.down&&t-mouse.down>.4;
+    for(i=fish.length-1;i>=0;i--){var f=fish[i];
+      if(f.mode!=='swim'){if(hooks.step)hooks.step(f,dt,t);continue}
+      var tx=null,ty=null,speed=f.sp,turn=1.4;
+      if(f.leave){tx=f.x<W/2?-200:W+200;ty=f.y;speed=f.sp*1.4;turn=2;if(f.x<-100||f.x>W+100){fish.splice(i,1);continue}}
+      else if(f.goal){tx=f.goal.x;ty=f.goal.y;speed=f.sp*(f.goal.speed||1.6);turn=3}
+      else{
+        var best=1e9;for(k=0;k<food.length;k++){var d=Math.hypot(food[k].x-f.x,food[k].y-f.y);if(d<best){best=d;tx=food[k].x;ty=food[k].y}}
+        var md=Math.hypot(mouse.x-f.x,mouse.y-f.y);
+        if(tx!==null){speed=f.sp*1.9;turn=2.4}
+        else if(calling){tx=mouse.x+Math.cos(t+f.orbit)*40;ty=mouse.y+Math.sin(t+f.orbit)*30;speed=f.sp*1.7;turn=3}
+        else if(mouse.v>1200&&md<200&&f.flee<=0){f.flee=.6;f.a=Math.atan2(f.y-mouse.y,f.x-mouse.x)}
+        else if(mouse.x>-1e3&&md<340){var o=t*.8+f.orbit;tx=mouse.x+Math.cos(o)*80;ty=mouse.y+Math.sin(o)*56;speed=f.sp*1.2;turn=2.2}
+      }
+      var desired;
+      if(tx!==null)desired=Math.atan2(ty-f.y,tx-f.x);
+      else{f.turn+=(Math.random()-.5)*dt*4;f.turn*=.97;desired=f.a+f.turn;
+        // Loose school: keep apart, drift the same way as neighbours.
+        var ax=0,ay=0,sx=0,sy=0;for(k=0;k<fish.length;k++){var g=fish[k];if(g===f||g.mode!=='swim')continue;var dx=g.x-f.x,dy=g.y-f.y,d2=dx*dx+dy*dy;
+          if(d2<160*160){ax+=Math.cos(g.a);ay+=Math.sin(g.a);if(d2<55*55){sx-=dx;sy-=dy}}}
+        if(ax||ay)desired=Math.atan2(Math.sin(desired)+ay*.25+sy*.02,Math.cos(desired)+ax*.25+sx*.02)}
+      // Lean into the scroll: the koi turn toward where you are going and speed up, without being pushed.
+      var sa=Math.min(1,Math.abs(sv)/1800);if(sa>.05&&tx===null){desired=Math.atan2(Math.sin(desired)*(1-sa)+Math.sign(sv)*sa*1.4,Math.cos(desired)*(1-sa));speed*=1+sa*.7}
+      if(!f.leave){var m=50;
+        if(f.x<m)desired=Math.atan2(Math.sin(desired),Math.abs(Math.cos(desired))+1);if(f.x>W-m)desired=Math.atan2(Math.sin(desired),-Math.abs(Math.cos(desired))-1);
+        if(f.y<m+60)desired=Math.atan2(Math.abs(Math.sin(desired))+1,Math.cos(desired));if(f.y>H-m)desired=Math.atan2(-Math.abs(Math.sin(desired))-1,Math.cos(desired))}
+      f.dartT-=dt;if(f.dartT<=0){f.dart=.4;f.dartT=3+Math.random()*4;f.a+=(Math.random()-.5)*.8}
+      if(f.dart>0){f.dart-=dt;speed*=1.8}
+      if(f.flee>0){f.flee-=dt;speed=f.sp*3.2}else f.a+=wrapA(desired-f.a)*Math.min(1,dt*turn);
+      var sp=speed*(1+.15*Math.sin(t*3+f.seed));f.x+=Math.cos(f.a)*sp*dt;f.y+=Math.sin(f.a)*sp*dt;
+      var tr=f.trail;if(!tr.length||Math.hypot(tr[0]-f.x,tr[1]-f.y)>C*.85){tr.unshift(f.x,f.y);if(tr.length>f.len*2)tr.length=f.len*2}
+      // Wake: a V behind the tail, more often when it darts, flees or turns hard.
+      var da=Math.abs(wrapA(f.a-(f.pa==null?f.a:f.pa)))/dt;f.pa=f.a;f.wt=(f.wt||0)-dt;
+      if(f.wt<=0&&tr.length>=4){f.wt=(f.dart>0||f.flee>0||da>2)?.06:.12;wake.push({x:tr[tr.length-2],y:tr[tr.length-1],a:f.a,life:.6})}
+      for(k=food.length-1;k>=0;k--)if(Math.hypot(food[k].x-f.x,food[k].y-f.y)<18){rings.push({x:food[k].x,y:food[k].y,r:4,a:.8});food.splice(k,1);fedOne()}
+    }
+    for(k=0;k<food.length;k++){food[k].y+=14*dt;food[k].x+=Math.sin(t*2+k)*6*dt}
+    for(k=rings.length-1;k>=0;k--){rings[k].r+=60*dt;rings[k].a-=dt*1.1;if(rings[k].a<=0)rings.splice(k,1)}
+    surfacing(t);
+    if(hooks.after)hooks.after(dt,t);
+  }
+  // Now and then one koi comes up through a card's edge for 1.2 s, never where the cursor is.
+  function surfacing(t){
+    if(surf&&(t>surf.until||fish.indexOf(surf.f)<0||surf.f.mode!=='swim')){rings.push({x:surf.f.x,y:surf.f.y,r:4,a:.6});surf=null;nextSurf=t+8}
+    if(surf||T.noSurface||t<nextSurf)return;nextSurf=t+.5;
+    var hov=document.querySelectorAll(':hover'),last=hov[hov.length-1];
+    for(var i=0;i<fish.length;i++){var f=fish[i];if(f.mode!=='swim'||f.isProfe||f.leave)continue;
+      for(var n=0;n<clips.length;n++){var c=clips[n];if(!c.card||(last&&c.el.contains(last)))continue;
+        var outer=f.x>c.l-C&&f.x<c.r+C&&f.y>c.t-C&&f.y<c.b+C,inner=f.x>c.l+C&&f.x<c.r-C&&f.y>c.t+C&&f.y<c.b-C;
+        if(outer&&!inner&&!inClipHard(f.x,f.y)){startSurf(f,t);return}}}}
+  function inClipHard(x,y){for(var i=0;i<clips.length;i++){var c=clips[i];if(c.hard&&x>=c.l&&x<=c.r&&y>=c.t&&y<=c.b)return true}return false}
+  function startSurf(f,t){surf={f:f,until:t+1.2};rings.push({x:f.x,y:f.y,r:4,a:.6})}
+  // At 7 bites a second gold koi joins the profe, quietly; it never leaves.
+  function fedOne(){flags.eaten++;if(flags.eaten===7){var g=spawn(fish.length,false);g.kind='ogon';g.gold=true;g.len=17;fish.push(g)}}
+
+  function stamp(g,cc,x,y,r,c,v){var ci=x/C,cj=y/C,R=Math.ceil(r);
+    for(var j=(cj|0)-R;j<=(cj|0)+R;j++){if(j<0||j>=rows)continue;for(var i=(ci|0)-R;i<=(ci|0)+R;i++){if(i<0||i>=cols)continue;
+      var dx=i+.5-ci,dy=j+.5-cj;if(dx*dx+dy*dy>r*r)continue;var q=j*cols+i;if(g[q]<v){g[q]=v;cc[q]=c}}}}
+  function drawFish(f,g,cc,COLS){var tr=f.trail,L=tr.length/2,t=performance.now()/1000;if(L<4)return;
+    var b=COLS.length;COLS.push(PAL[f.kind][0],PAL[f.kind][1]);
+    for(var p=0;p<L;p++){var u=p/(L-1),prof=u<.2?.6+.4*u/.2:1-.8*(u-.2)/.8;
+      var patch=((Math.floor(u*7)*31+f.seed)%5===0)||(f.kind!=='ogon'&&u>.08&&u<.18),pc=b+(patch?1:0);
+      stamp(g,cc,tr[p*2],tr[p*2+1],f.r*prof,pc,1);if(p+1<L)stamp(g,cc,(tr[p*2]+tr[p*2+2])/2,(tr[p*2+1]+tr[p*2+3])/2,f.r*prof,pc,1);
+      if(p===Math.round(L*.28)&&p+1<L){var dx=tr[p*2]-tr[p*2+2],dy=tr[p*2+1]-tr[p*2+3],dl=Math.hypot(dx,dy)||1,nx=-dy/dl,ny=dx/dl,o=f.r*C*1.05,fl=Math.sin(t*6+f.seed)*.3;
+        stamp(g,cc,tr[p*2]+nx*o*(1+fl)-dx/dl*C,tr[p*2+1]+ny*o*(1+fl)-dy/dl*C,1.2,b,.85);stamp(g,cc,tr[p*2]-nx*o*(1-fl)-dx/dl*C,tr[p*2+1]-ny*o*(1-fl)-dy/dl*C,1.2,b,.85)}}
+    var e=(L-1)*2,ex=tr[e],ey=tr[e+1],bx=tr[e-2],by=tr[e-1],tx=ex-bx,ty=ey-by,tl=Math.hypot(tx,ty)||1,px=-ty/tl,py=tx/tl,sw=Math.sin(t*5+f.seed)*.5;
+    for(var q=1;q<=3;q++){stamp(g,cc,ex+tx/tl*q*C*.8+px*q*C*(.6+sw),ey+ty/tl*q*C*.8+py*q*C*(.6+sw),1,b,.8);stamp(g,cc,ex+tx/tl*q*C*.8-px*q*C*(.6-sw),ey+ty/tl*q*C*.8-py*q*C*(.6-sw),1,b,.8)}}
+  // Cells of one koi, for morphing into something else.
+  function fishCells(f){var g=new Float32Array(cols*rows),c=new Uint8Array(cols*rows),cl=[];drawFish(f,g,c,cl);var out=[];
+    for(var k=0;k<g.length;k++)if(g[k]>0)out.push({x:(k%cols)*C,y:(k/cols|0)*C,c:cl[c[k]]});return out}
+  // Pairs source cells with destination cells so each pixel has somewhere to travel.
+  function pair(src,dst){var p=[];if(!src.length)src=[{x:dst[0].x,y:dst[0].y,c:dst[0].c}];if(!dst.length)dst=[{x:src[0].x,y:src[0].y,c:src[0].c}];
+    src=src.slice().sort(function(a,b){return a.x-b.x||a.y-b.y});var d=dst.slice().sort(function(a,b){return a.x-b.x||a.y-b.y});
+    var n=Math.max(src.length,d.length);for(var i=0;i<n;i++){var s=src[Math.floor(i*src.length/n)],e=d[Math.floor(i*d.length/n)];p.push({sx:s.x,sy:s.y,sc:s.c,ex:e.x,ey:e.y,ec:e.c,dl:Math.random()*.25})}return p}
+  function ease(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2}
+  function drawParts(parts,T,alpha){cx.globalAlpha=alpha==null?.95:alpha;
+    for(var j=0;j<parts.length;j++){var P=parts[j],u=ease(Math.max(0,Math.min(1,(T-P.dl)/(1-P.dl)))),wob=Math.sin(u*Math.PI)*8;
+      var x=P.sx+(P.ex-P.sx)*u,y=P.sy+(P.ey-P.sy)*u-wob;cx.fillStyle=u<.5?P.sc:P.ec;cx.fillRect(Math.round(x/C)*C+.5,Math.round(y/C)*C+.5,C-1,C-1)}
+    cx.globalAlpha=1}
+  function drawCells(cells,alpha){cx.globalAlpha=alpha==null?.95:alpha;for(var j=0;j<cells.length;j++){var P=cells[j];cx.fillStyle=P.c;cx.fillRect(Math.round(P.x/C)*C+.5,Math.round(P.y/C)*C+.5,C-1,C-1)}cx.globalAlpha=1}
+
+  var COLS=[];
+  function paint(){
+    val.fill(0);COLS.length=0;
+    if(clipDirty||performance.now()-clipAt>1000)measureClips();
+    for(var i=0;i<fish.length;i++)if(fish[i].mode==='swim'&&(!surf||fish[i]!==surf.f))drawFish(fish[i],val,col,COLS);
+    clipGrid(val,null);
+    if(surf){sval.fill(0);drawFish(surf.f,sval,scol,COLS);clipGrid(sval,surf.f);for(var q=0;q<val.length;q++)if(sval[q]>val[q]){val[q]=sval[q];col[q]=scol[q]}}
+    cx.clearRect(0,0,W,H);
+    for(var c=0;c<COLS.length;c++){cx.fillStyle=COLS[c];
+      for(var lv=0;lv<2;lv++){cx.globalAlpha=lv?.92:.6;cx.beginPath();var any=false;
+        for(var k=0;k<val.length;k++){var v=val[k];if(!v||col[k]!==c||(lv?v<.9:v>=.9))continue;cx.rect((k%cols)*C+.5,(k/cols|0)*C+.5,C-1,C-1);any=true}
+        if(any)cx.fill()}}
+    cx.fillStyle='#8A590B';
+    for(var w=0;w<wake.length;w++){var e=wake[w];cx.globalAlpha=e.life/.6*.35;
+      for(var sd=-1;sd<=1;sd+=2){var ang=e.a+Math.PI+sd*.5;for(var m=1;m<=3;m++){var wx=e.x+Math.cos(ang)*C*m,wy=e.y+Math.sin(ang)*C*m;
+        if(!cellInClip(wx,wy))cx.fillRect((wx/C|0)*C+1,(wy/C|0)*C+1,C-2,C-2)}}}
+    cx.globalAlpha=1;if(hooks.paint)hooks.paint();
+    cx.fillStyle='#B8741F';
+    for(k=0;k<food.length;k++)cx.fillRect((food[k].x/C|0)*C+1,(food[k].y/C|0)*C+1,C-2,C-2);
+    for(k=0;k<rings.length;k++){var r=rings[k],n=Math.max(8,r.r/2|0);cx.globalAlpha=Math.max(0,r.a);cx.fillStyle='#8A590B';
+      for(var s=0;s<n;s++){var a=s/n*6.283;cx.fillRect(((r.x+Math.cos(a)*r.r)/C|0)*C+1,((r.y+Math.sin(a)*r.r*.6)/C|0)*C+1,C-2,C-2)}}
+    cx.globalAlpha=1;
+  }
+  function loop(ts){raf=0;if(!running)return;var dt=Math.min(.033,(ts-last)/1000||.016);last=ts;step(dt);paint();raf=requestAnimationFrame(loop)}
+  function live(){return (heroOut||tourLive())&&document.documentElement.dataset.motion!=='paused'&&!document.hidden}
+  function tourLive(){return typeof tour!=='undefined'&&(tour.on||tour.offer)}
+  function start(){if(running||!live())return;running=true;last=performance.now();raf=requestAnimationFrame(loop)}
+  function stop(){running=false;if(raf)cancelAnimationFrame(raf);raf=0;cx.clearRect(0,0,W,H);if(hooks.stop)hooks.stop()}
+  function sync(){live()?start():stop()}
+  // Extension points for el profe, the walkthrough and the finale (below, same scope).
+  var hooks={};
+  measure();
+  new IntersectionObserver(function(e){var was=heroOut;heroOut=e[0].intersectionRatio<.25;
+    if(heroOut&&!was)fish.forEach(function(f,i){if(f.mode!=='swim'||(f.y>-20&&f.y<H+20))return;f.x=W*(.2+.6*Math.random());f.y=-40-i*60;f.a=Math.PI/2;f.trail=[]});sync()},{threshold:[0,.25,.5]}).observe(hero);
+  var aq=document.getElementById('acuario');if(aq)new IntersectionObserver(function(e){inAqua=e[0].isIntersecting}).observe(aq);
+  addEventListener('scroll',function(){var now=performance.now(),dy=scrollY-lastY,dts=Math.max(8,now-lastS);lastY=scrollY;lastS=now;
+    var v=dy/dts*1000;sv=sv*.6+v*.4;if(hooks.scroll)hooks.scroll(dy,v);
+    food.forEach(function(p){p.y-=dy});rings.forEach(function(r){r.y-=dy});wake.forEach(function(w){w.y-=dy});clipDirty=true},{passive:true});
+  addEventListener('pointermove',function(e){if(e.pointerType!=='mouse')return;var now=performance.now(),d=Math.hypot(e.clientX-mouse.x,e.clientY-mouse.y),dts=Math.max(8,now-mouse.t);
+    if(mouse.x>-1e3)mouse.v=Math.max(mouse.v*.7,d/dts*1000);mouse.x=e.clientX;mouse.y=e.clientY;mouse.t=now},{passive:true});
+  document.addEventListener('pointerleave',function(){mouse.x=mouse.y=-1e4});
+  addEventListener('pointerdown',function(e){if(e.pointerType==='mouse'&&!e.target.closest('a,button,input,summary,[role=tab]'))mouse.down=performance.now()/1000});
+  addEventListener('pointerup',function(){mouse.down=0});
+  document.addEventListener('click',function(e){if(!running||e.target.closest('a,button,input,label,summary,details,select,textarea,[role=tab],.frame,.deck,.aw,.profe-line'))return;
+    var sel=getSelection&&getSelection();if(sel&&String(sel).length)return;
+    if(hooks.click&&hooks.click(e))return;
+    var x=e.clientX,y=e.clientY,near=false;
+    fish.forEach(function(f){if(f.mode==='swim'&&Math.hypot(f.x-x,f.y-y)<120){near=true;f.flee=.7;f.a=Math.atan2(f.y-y,f.x-x)}});
+    if(near)flags.scares++;
+    rings.push({x:x,y:y,r:4,a:.7});
+    if(!near&&food.length<6)for(var i=0;i<3;i++)food.push({x:x+(i-1)*10,y:y+(i%2)*6});
+  });
+  var typed='';addEventListener('keydown',function(e){if(e.key&&e.key.length===1){typed=(typed+e.key.toLowerCase()).slice(-4);if(typed==='mate')flags.mate=true}});
+  document.addEventListener('studere:motion',function(e){if(e.detail.paused&&typeof tour!=='undefined'){if(tour.on)endTour();else if(tour.offer)declineTour()}sync()});
+  document.addEventListener('visibilitychange',sync);
+  var rt;addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(measure,150)});
+  // Read-only view for tests and curious people in the console; flags stay live.
+  Object.defineProperty(window,'__pond',{get:function(){var v={wake:wake.length,put:function(i,x,y,a){var f=fish[i];f.x=x;f.y=y;f.a=a;makeTrail(f)},surface:function(i){startSurf(fish[i],performance.now()/1000)}};
+    Object.defineProperties(v,{freeze:{get:function(){return T.freeze},set:function(x){T.freeze=x}},noSurface:{get:function(){return T.noSurface},set:function(x){T.noSurface=x}}});
+    return Object.assign(v,{running:running,fish:fish.map(function(f){return {x:f.x,y:f.y,mode:f.mode,kind:f.kind,gold:!!f.gold}}),feed:function(n){for(var i=0;i<n;i++)fedOne()},profe:hooks.profeView?hooks.profeView():null,flags:flags,pickFinale:pickFinale})}});
+  // ---------- El profe: the gold koi; when you stop he inflates into a balloon head with a mortarboard ----------
+  // "Cabeza B": the koi's tail hangs below as the balloon's string (rows 10-13).
+  var HC={k:'#1F1A15',b:'#B8741F',y:'#EFC75F',d:'#8A590B'};
+  var HEAD=['...kkkkkkk...','kkkkkkkkkkkkk','...kkkkkkky..','..byyyyyyyb..','.byyyyyyyyyb.','.yykyyyykyyy.','.yyyyyyyyyyy.',
+    '.byyydddyyyb.','..byyyyyyyb..','...bbyyybb...','......k......','.....k.......','......k......','.......k.....'];
+  var HW=13,HH=14;
+  // Pixel lean instead of rotation: rows shift sideways, the top most; the string sways on its own.
+  function headCells(x,y,tilt){var out=[],t=performance.now()/1000;
+    for(var j=0;j<HH;j++){var sh=j<10?Math.round(tilt*(6-j)*1.4):Math.round(-tilt*(j-9)*2+Math.sin(t*3+j*.9)*.7);
+      for(var i=0;i<HW;i++){var ch=HEAD[j][i];if(ch!=='.')out.push({x:x+(i+sh)*C,y:y+j*C,c:HC[ch]})}}
+    return out}
+  var prof=fish[0];prof.isProfe=true;prof.kind='ogon';
+  var P={mode:'koi',x:0,y:0,vx:0,vy:0,tilt:0,tx:0,ty:0,ox:0,oy:0,spot:null,line:'',seen:{},busy:false,hold:false,onArrive:null,arrived:false,parts:null,T:0,lastScroll:performance.now()};
+  function setMode(m){P.mode=m;document.documentElement.dataset.profe=m}
+  setMode('koi');
+  function spots(){return [].slice.call(document.querySelectorAll('[data-spot]')).filter(function(el){var b=el.getBoundingClientRect();return b.width&&b.height&&b.bottom>H*.15&&b.top<H*.85})}
+  function nearest(){var best=null,bd=1e9;spots().forEach(function(el){var b=el.getBoundingClientRect(),d=Math.abs((b.top+b.bottom)/2-H/2);if(d<bd){bd=d;best=el}});return best}
+  // Where the head rests for a target: the gutter beside it on wide screens, else just outside its top corner
+  // or a bottom corner, whichever covers no button (the CTA above all).
+  function perch(el){var hw=HW*C,hh=HH*C,g=(W-1120)/2,cand=[];
+    function clamp(p){return {x:Math.max(8,Math.min(W-hw-8,p.x)),y:Math.max(80,Math.min(H-hh-16,p.y))}}
+    measureClips();function box(c){return {left:c.l,right:c.r,top:c.t,bottom:c.b}}
+    // Links, buttons, inputs and the price weigh like the CTA; cards and text much less.
+    var btns=clips.filter(function(c){return c.hard}).map(box),soft=clips.filter(function(c){return !c.hard}).map(box);
+    function area(p,r,m){var ix=Math.min(p.x+hw+m,r.right)-Math.max(p.x-m,r.left),iy=Math.min(p.y+hh+m,r.bottom)-Math.max(p.y-m,r.top);return ix>0&&iy>0?ix*iy:0}
+    // A button under the head is far worse than a card or a line of text.
+    // The line sits beside the head on the inward side and counts too, at half weight.
+    function lineBox(p){var lx=p.x+hw/2<W/2?p.x+hw+8:p.x-248;return {x:lx,y:p.y+C*3}}
+    function larea(p,r){var q=lineBox(p),ix=Math.min(q.x+240,r.right)-Math.max(q.x,r.left),iy=Math.min(q.y+60,r.bottom)-Math.max(q.y,r.top);return ix>0&&iy>0?ix*iy:0}
+    function hits(p){var a=0;btns.forEach(function(r){a+=area(p,r,8)*100+larea(p,r)*100});soft.forEach(function(r){a+=area(p,r,0)+larea(p,r)*.5});return a}
+    // Phones have no free margin: a bottom corner covers the least of what you read.
+    if(el&&W>=700){var b=el.getBoundingClientRect(),mid=(b.top+b.bottom)/2;
+      if(W>=1360&&g>=hw*1.2){var right=(b.left+b.right)/2>W/2;cand.push({x:right?W-g/2-hw/2:g/2-hw/2,y:mid-hh/2})}
+      cand.push({x:b.right-hw,y:b.top-hh-8},{x:b.left,y:b.top-hh-8})}
+    var my=el?(function(b){return (b.top+b.bottom)/2-hh/2})(el.getBoundingClientRect()):H/2-hh/2;
+    cand.push({x:W-hw-8,y:my},{x:8,y:my},{x:12,y:H-hh-16},{x:W-hw-12,y:H-hh-16},{x:12,y:80},{x:W-hw-12,y:80});
+    var best=null,ba=1e18;for(var k=0;k<cand.length;k++){var p=clamp(cand[k]),a=hits(p);if(!a)return p;if(a<ba){ba=a;best=p}}
+    return best}
+  function profeView(){var head=P.mode!=='koi';return {x:head?P.x:prof.x,y:head?P.y:prof.y,w:head?HW*C:0,h:head?HH*C:0,mode:P.mode,hidden:!!P.tourScroll}}
+  hooks.profeView=profeView;
+  function aim(el){var p=perch(el);P.spot=el;P.tx=p.x;P.ty=p.y;P.arrived=false}
+  // Inflates where the koi is, then floats over to the target.
+  function inflate(el,line){if(P.mode!=='koi')return;
+    P.x=Math.max(8,Math.min(W-HW*C-8,prof.x-HW*C/2));P.y=Math.max(70,Math.min(H-HH*C-10,prof.y-HH*C*.4));P.vx=P.vy=0;P.tilt=0;P.line=line||'';aim(el);
+    prof.mode='profe';P.parts=pair(fishCells(prof),headCells(P.x,P.y,0));P.T=0;setMode('inflate')}
+  // Deflates where the head is; the koi swims on from there, the way you are scrolling.
+  function deflate(){if(P.mode==='koi'||P.mode==='deflate'||P.mode==='finale')return;unsay();
+    var down=sv>=0;prof.x=P.x+HW*C/2;prof.y=P.y+HH*C*.4;prof.a=down?Math.PI/2:-Math.PI/2;prof.trail=[];
+    for(var k=0;k<prof.len;k++)prof.trail.push(prof.x,prof.y-Math.sin(prof.a)*k*C*.85);
+    P.parts=pair(headCells(P.x,P.y,P.tilt),fishCells(prof));P.T=0;P.onArrive=null;setMode('deflate')}
+  hooks.step=function(f,dt,t){if(!f.isProfe)return;
+    if(P.mode==='inflate'){P.T+=dt/.6;if(P.T>=1){P.parts=null;setMode('float')}}
+    else if(P.mode==='deflate'){P.T+=dt/.35;if(P.T>=1){P.parts=null;prof.mode='swim';setMode('koi')}}
+    else if(P.mode==='float'){
+      // Drifts aside when the cursor comes close.
+      var hx=P.x+HW*C/2,hy=P.y+HH*C/2,md=Math.hypot(hx-mouse.x,hy-mouse.y),ox=0,oy=0;
+      if(md<110){var k=(110-md)/110*60/(md||1);ox=(hx-mouse.x)*k;oy=(hy-mouse.y)*k}
+      P.ox+=(ox-P.ox)*Math.min(1,dt*6);P.oy+=(oy-P.oy)*Math.min(1,dt*6);
+      // A damped spring toward the target, like a balloon pulled through air.
+      var ax=18*(P.tx+P.ox-P.x)-7*P.vx,ay=18*(P.ty+P.oy-P.y)-7*P.vy;P.vx+=ax*dt;P.vy+=ay*dt;P.x+=P.vx*dt;P.y+=P.vy*dt;
+      P.tilt+=(Math.max(-.25,Math.min(.25,P.vx/600))-P.tilt)*Math.min(1,dt*6);
+      if(!P.arrived&&Math.hypot(P.tx-P.x,P.ty-P.y)<6&&Math.hypot(P.vx,P.vy)<20){P.arrived=true;
+        if(P.line&&!P.seen[P.line]){P.seen[P.line]=1;say(P.line)}
+        if(P.onArrive){var cb=P.onArrive;P.onArrive=null;cb()}}
+      placeLine()}};
+  hooks.after=function(dt,t){
+    if(P.mode==='koi'&&prof.mode==='swim'){var now=performance.now();
+      // While you scroll he swims along that way, staying on screen; otherwise he keeps to the free side.
+      if(now-P.lastScroll<900){var gy=H*(sv>0?.7:.3);prof.goal=Math.abs(gy-prof.y)>60?{x:Math.max(W*.1,Math.min(W*.9,prof.x)),y:gy,speed:1.4}:null}
+      else{var gx=W*(prof.x<W/2?.12:.88),gy2=H*.6;prof.goal=Math.hypot(gx-prof.x,gy2-prof.y)>220?{x:gx,y:gy2,speed:1.3}:null}
+      if(heroOut&&!P.busy&&!P.rest&&now-P.lastScroll>900){prof.goal=null;var el=nearest();inflate(el,el?el.dataset.spotSay:'')}}};
+  hooks.paint=function(){if(P.parts){drawParts(P.parts,P.T);return}
+    // While the walkthrough scrolls the page the head would slide over whatever passes under it: it hides until the next stop.
+    if(P.mode==='float'&&!P.tourScroll)drawCells(headCells(P.x,P.y+Math.sin(performance.now()/1000*2.2)*3,P.tilt),1)};
+  hooks.scroll=function(dy){if(Math.abs(dy)<2)return;P.lastScroll=performance.now();P.rest=false;if(!P.tourScroll&&!P.busy)deflate()};
+  // Pausing or leaving the tab ends a running walkthrough or offer: its steps wait on the head, which is gone now.
+  hooks.stop=function(){unsay();P.onArrive=null;if(tour.on)endTour();else if(tour.offer)declineTour();if(P.mode!=='koi'){P.parts=null;prof.mode='swim';setMode('koi')}};
+  // His words: a plain line next to the head, no box.
+  var line=document.createElement('p');line.className='profe-line';document.body.appendChild(line);
+  // One live region for his words, there from the start: a region inserted already filled is often not read.
+  var said=document.createElement('p');said.id='profeSaid';said.className='sr-only';said.setAttribute('role','status');document.body.appendChild(said);
+  // Typed letter by letter, the whole line laid out first so words never jump; read once by screen readers
+  // (the letters are aria-hidden, a hidden copy carries the line). A click or tap completes it.
+  var lineTok=0,lineT=0;
+  function say(text,opts){var tk=++lineTok;clearTimeout(lineT);line.innerHTML='';
+    var typed=document.createElement('span'),letters=[];typed.className='typed';typed.setAttribute('aria-hidden','true');
+    for(var n=0;n<text.length;n++){var ch=document.createElement('i');ch.textContent=text[n];ch.style.visibility='hidden';typed.appendChild(ch);letters.push(ch)}
+    line.appendChild(typed);said.textContent='';setTimeout(function(){if(tk===lineTok)said.textContent=text},60);
+    var k=0;
+    function done(){if(tk!==lineTok)return;letters.forEach(function(c){c.style.visibility='visible'});if(opts&&opts.buttons)return;
+      // Then it rests a moment and fades; on phones he gets out of the way once he has said it.
+      lineT=setTimeout(function(){if(tk!==lineTok)return;unsay();if(W<700&&!P.busy&&P.mode==='float'){P.rest=true;deflate()}},1500+60*text.length)}
+    function next(){if(tk!==lineTok)return;if(k>=letters.length)return done();var c=letters[k++];c.style.visibility='visible';
+      var x=c.textContent;lineT=setTimeout(next,35+('.?!'.indexOf(x)>=0?300:x===','?120:0))}
+    typed.addEventListener('click',function(){if(tk!==lineTok)return;clearTimeout(lineT);k=letters.length;done()});
+    if(opts&&opts.buttons){var row=document.createElement('span');row.className='profe-btns';opts.buttons.forEach(function(x){var bt=document.createElement('button');bt.type='button';bt.textContent=x[0];bt.className=x[2]||'';bt.addEventListener('click',x[1]);row.appendChild(bt)});line.appendChild(row)}
+    line.classList.add('on');placeLine();next()}
+  function unsay(){lineTok++;clearTimeout(lineT);line.classList.remove('on')}
+  function placeLine(){if(!line.classList.contains('on'))return;var w=HW*C,left=P.x+w/2<W/2;line.style.top=Math.round(P.y+C*3)+'px';
+    if(left){line.style.left=Math.round(P.x+w+8)+'px';line.style.right='auto'}else{line.style.right=Math.round(W-P.x+8)+'px';line.style.left='auto'}
+    // Paper on the dark sections, ink on the light ones.
+    var cy=P.y+C*3+10,dark=[].some.call(document.querySelectorAll('[data-dark]'),function(d){var r=d.getBoundingClientRect();return cy>r.top&&cy<r.bottom});
+    line.classList.toggle('dark',dark)}
+  // ---------- Fast-scroll offer and the optional walkthrough ----------
+  var tour={on:false,offer:false,fastSince:0,lastFast:0,token:0,prevFocus:null,tween:0};
+  var TOUR=[
+    {sel:'#hero .hero-frame',line:'Esto es lo central: le preguntás y te contesta con el minuto exacto de tu clase.',act:'cite'},
+    {sel:'#materiales',line:'De una sola clase sale todo esto. Mirá:',act:'tabs'},
+    {sel:'#stude .frame',line:'Y si algo no te quedó claro, Stude te lo explica con lo que se dijo en clase.'},
+    {sel:'#precio .plan',line:'Todo esto, USD 12 por mes. Los primeros 7 días son gratis y sin tarjeta.'}];
+  // No offer once the closing band is on screen: you already got to the end.
+  function atEnd(){var c=document.querySelector('section.close');return !!c&&c.getBoundingClientRect().top<innerHeight}
+  function seenTour(){try{return sessionStorage.getItem('studere-tour')}catch(e){return null}}
+  function markTour(v){try{sessionStorage.setItem('studere-tour',v)}catch(e){}}
+  function setTour(v){if(v)document.documentElement.dataset.tour=v;else delete document.documentElement.dataset.tour}
+  var prevScroll=hooks.scroll;
+  hooks.scroll=function(dy,v){
+    if(!tour.on&&!tour.offer&&heroOut&&!seenTour()&&!atEnd()){var now=performance.now();
+      // Fast = more than 1,500 px down within 400 ms (about 3,750 px/s), however the browser batches scroll events.
+      var w=tour.win||(tour.win=[]);w.push([now,dy]);while(w.length&&now-w[0][0]>400)w.shift();
+      var sum=0;for(var k=0;k<w.length;k++)sum+=w[k][1];if(sum>1500){w.length=0;offerTour()}}
+    prevScroll(dy,v)};
+  function waitUntil(fn){return new Promise(function(r){(function chk(){fn()?r():setTimeout(chk,80)})()})}
+  function sleep(ms,tk){var left=ms;return new Promise(function(r){(function tick(){if(tk!==tour.token)return r();if(!document.hidden)left-=100;left<=0?r():setTimeout(tick,100)})()})}
+  // Brings the profe (as a tutor) next to an element and resolves when he is there.
+  // Brings the head next to an element and resolves when it gets there.
+  function profeTo(el){return waitUntil(function(){return P.mode!=='deflate'}).then(function(){return new Promise(function(r){
+    if(P.mode==='koi'){inflate(el,'');P.onArrive=r}
+    else{P.line='';aim(el);P.onArrive=r}})})}
+  function offerTour(){tour.offer=true;markTour('offered');P.busy=true;setTour('offer');tour.prevFocus=document.activeElement;
+    var go=function(){profeTo(null).then(function(){if(!tour.offer)return;
+      say('¿Vas rápido? Te muestro lo importante en 20 segundos.',{buttons:[['Mostrame',startTour,'go'],['No, gracias',declineTour]]});
+      var b=line.querySelector('button');if(b)b.focus({preventScroll:true})})};
+    go();tour.offerT=setTimeout(function(){if(tour.offer)declineTour()},14000)}
+  function declineTour(){if(!tour.offer)return;tour.offer=false;clearTimeout(tour.offerT);markTour('declined');P.busy=false;setTour(null);unsay();restoreFocus()}
+  function restoreFocus(){var f=tour.prevFocus;tour.prevFocus=null;if(f&&f.focus&&document.contains(f))f.focus({preventScroll:true});else if(document.activeElement&&line.contains(document.activeElement))document.activeElement.blur()}
+  function scrollToY(y,tk){var from=scrollY,to=Math.max(0,Math.min(y,document.documentElement.scrollHeight-innerHeight)),t0=performance.now(),dur=850;
+    return new Promise(function(r){P.tourScroll=true;(function f(now){if(tk!==tour.token){P.tourScroll=false;return r()}var u=Math.min(1,(now-t0)/dur),e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;
+      scrollTo({top:from+(to-from)*e,behavior:'instant'});if(u<1)tour.tween=requestAnimationFrame(f);else{setTimeout(function(){P.tourScroll=false;r()},60)}})(t0)})}
+  function centerOf(el){var b=el.getBoundingClientRect();return scrollY+b.top+b.height/2-innerHeight/2}
+  function tourSay(text){say(text)}
+  function startTour(){if(!tour.offer)return;tour.offer=false;clearTimeout(tour.offerT);tour.on=true;P.hold=true;flags.tourTaken=true;markTour('taken');setTour('on');var tk=++tour.token;
+    addEventListener('wheel',endTour,{passive:true});addEventListener('touchstart',endTour,{passive:true});
+    unsay();running||start();
+    (async function(){
+      for(var i=0;i<TOUR.length;i++){if(tk!==tour.token)return;var s=TOUR[i],el=document.querySelector(s.sel);if(!el)continue;unsay();
+        if(s.act==='tabs'&&el.classList.contains('pinned')){
+          var tabs=[].slice.call(el.querySelectorAll('[role=tab]')),top=scrollY+el.getBoundingClientRect().top,span=el.offsetHeight-innerHeight;
+          await scrollToY(top+span*.02,tk);await profeTo(el.querySelector('.frame')||el);if(tk!==tour.token)return;tourSay(s.line,i);
+          for(var k=1;k<tabs.length;k++){await sleep(1500,tk);if(tk!==tour.token)return;await scrollToY(top+span*(k+.15)/tabs.length,tk)}
+          await sleep(1500,tk);continue}
+        await scrollToY(centerOf(el),tk);if(tk!==tour.token)return;
+        await profeTo(el);if(tk!==tour.token)return;tourSay(s.line,i);
+        if(s.act==='cite'){var c=document.getElementById('heroCite');if(c)c.click()}
+        if(s.act==='tabs'){var tb=[].slice.call(el.querySelectorAll('[role=tab]'));for(var j=0;j<tb.length;j++){if(j)await sleep(1400,tk);if(tk!==tour.token)return;tb[j].click()}}
+        await sleep(3000,tk)}
+      if(tk!==tour.token)return;say('Listo. El resto es tuyo.');await sleep(2200,tk);endTour()})()}
+  function endTour(){if(!tour.on)return;tour.on=false;P.hold=false;tour.token++;cancelAnimationFrame(tour.tween);P.tourScroll=false;P.busy=false;setTour(null);unsay();
+    removeEventListener('wheel',endTour);removeEventListener('touchstart',endTour);restoreFocus();sync()}
+  addEventListener('keydown',function(e){if(e.key==='Escape'){if(tour.on)endTour();else if(tour.offer)declineTour()}else if(tour.on&&e.key!=='Tab'&&e.key!=='Enter'&&e.key!==' ')endTour()});
+  // ---------- The finale: at the closing band the koi spell Studere, then something carries it off ----------
+  // Which ending you get depends on what you did on the page; the first match wins (see pickFinale).
+  var GL={S:['.####','#....','#....','.###.','....#','....#','####.'],t:['.#...','.#...','####.','.#...','.#...','.#..#','..##.'],
+    u:['.....','.....','#...#','#...#','#...#','#..##','.##.#'],d:['....#','....#','.####','#...#','#...#','#...#','.####'],
+    e:['.....','.....','.###.','#...#','#####','#....','.###.'],r:['.....','.....','#.##.','##..#','#....','#....','#....'],
+    B:['####.','#...#','#...#','####.','#...#','#...#','####.'],n:['.....','.....','#.##.','##..#','#...#','#...#','#...#'],
+    s:['.....','.....','.####','#....','.###.','....#','####.'],i:['..#..','.....','.##..','..#..','..#..','..#..','.###.'],
+    o:['.....','.....','.###.','#...#','#...#','#...#','.###.']};
+  var KINDS=['whale','ride','sharks','gold','deck','mate'],
+    NAMES={whale:'la ballena',ride:'el paseo en ballena',sharks:'los tiburones',gold:'el cardumen dorado',deck:'el mazo',mate:'el mate'};
+  var PAPER='#F4EFE6',GOLD='#EFC75F',INK='#1F1A15',CARD='#FBF8F2',EDGE='#C9BEAF';
+  function pickFinale(){var f=flags,dc=document.getElementById('deckCount');
+    if(f.mate)return 'mate';
+    if(f.deckDone||(dc&&/completo/i.test(dc.textContent)))return 'deck';
+    if(f.eaten>=7)return 'gold';
+    if(f.scares>=8)return 'sharks';
+    if(f.tourTaken)return 'ride';
+    return 'whale'}
+  var band=document.querySelector('section.close'),tag=null,fin={state:null,kind:null,hide:false,oy:0,t:0,T:0,parts:null,A:null,drops:[]};
+  if(band){tag=document.createElement('p');tag.className='finale-tag';tag.setAttribute('aria-live','polite');band.querySelector('.wrap').appendChild(tag)}
+  function setFin(v){document.documentElement.dataset.finale=v}
+  function showTag(k){if(!tag)return;tag.textContent='Final secreto '+(KINDS.indexOf(k)+1)+' de 6: '+NAMES[k]+'. Tocá la banda para verlo otra vez.';tag.classList.add('on')}
+  // Once per visit; after that the line under the band offers a replay.
+  try{var played=sessionStorage.getItem('studere-final');if(KINDS.indexOf(played)>=0){fin.state='done';fin.kind=played;showTag(played)}}catch(e){}
+
+  function layWord(text,x0,y0,s,first){var cells=[],letters=[],gx=0;
+    for(var n=0;n<text.length;n++){var ch=text[n];if(ch===' '){gx+=4;continue}var g=GL[ch];
+      var L={x:x0+gx*s*C,y:y0,w:5*s*C,h:7*s*C,dx:0,dy:0,s:1,sx:1,a:1,alive:true,card:false,c:n===0&&first?first:PAPER,cells:[]};L.cx=L.x+L.w/2;L.cy=L.y+L.h/2;letters.push(L);
+      for(var j=0;j<7;j++)for(var i=0;i<5;i++)if(g[j][i]==='#')for(var a=0;a<s;a++)for(var b=0;b<s;b++){var c={x:x0+((gx+i)*s+a)*C,y:y0+(j*s+b)*C,c:L.c};L.cells.push(c);cells.push(c)}
+      gx+=6}
+    return {cells:cells,letters:letters,w:(gx-1)*s*C,h:7*s*C,s:s}}
+  var tX=0,tY=0;
+  function tf(L,x,y){tX=L.cx+(x-L.cx)*L.sx*L.s+L.dx;tY=L.cy+(y-L.cy)*L.s+L.dy}
+  function px(x,y,c){cx.fillStyle=c;cx.fillRect(Math.round(x/C)*C+.5,Math.round(y/C)*C+.5,C-1,C-1)}
+  function drawWord(wd){var Ls=wd.letters,pad=wd.s*C;
+    for(var k=0;k<Ls.length;k++){var L=Ls[k];if(!L.alive||L.a<=0)continue;cx.globalAlpha=L.a;
+      if(L.card)for(var yy=L.y-pad;yy<L.y+L.h+pad-1;yy+=C)for(var xx=L.x-pad;xx<L.x+L.w+pad-1;xx+=C){
+        var edge=yy<L.y-pad+1||xx<L.x-pad+1||yy+C>L.y+L.h+pad-1||xx+C>L.x+L.w+pad-1;tf(L,xx+C/2,yy+C/2);px(tX-C/2,tY-C/2,edge?EDGE:CARD)}
+      for(var j=0;j<L.cells.length;j++){var c=L.cells[j];tf(L,c.x+C/2,c.y+C/2);px(tX-C/2,tY-C/2,L.card?INK:c.c)}}
+    cx.globalAlpha=1}
+  // Whales and sharks: one side-on body built from cells, nose toward dir.
+  function creature(x,y,dir,o){var L=o.L,hh=o.hh,t=fin.t,i0=L*.38,i1=L*.56,ey=Math.round(L*.8);
+    for(var i=-Math.ceil(hh*.7);i<L;i++){var u=Math.max(0,i)/(L-1),gx=x+dir*(i-L/2)*C,gy=y+Math.sin(t*5-i*.22)*(1-u)*C*.8;
+      if(i<0){var k=-i,fl=Math.round(Math.sin(t*5));for(var sg=-1;sg<=1;sg+=2){px(gx,gy+(sg*k+fl)*C,o.body);px(gx,gy+(sg*(k-1)+fl)*C,o.body)}continue}
+      var pr=o.shark?(u<.5?.3+.7*Math.sin(u/.5*Math.PI/2):1-.85*Math.pow((u-.5)/.5,1.6)):(u<.55?.3+.7*Math.sin(u/.55*Math.PI/2):1-.5*Math.pow((u-.55)/.45,2));
+      var h=hh*pr,jm=h*.2,gap=o.open*Math.max(0,(u-.62)/.38)*h*.8,top=Math.ceil(h);
+      for(var j=-top;j<=top;j++){if(Math.abs(j)>h+.3)continue;
+        if(gap>.4&&j>jm-gap&&j<jm+gap){if(o.shark&&i%2===0&&(j<jm-gap+1.2||j>jm+gap-1.2))px(gx,gy+j*C,CARD);continue}
+        var c=(j>jm+gap&&j>h*.25&&u>.15)?o.belly:o.body;
+        if(i===ey&&j===Math.round(-h*.45))c=CARD;
+        else if(!o.shark&&o.open<.1&&u>.74&&j===Math.round(jm))c='#5E544A';
+        px(gx,gy+j*C,c)}
+      if(o.shark&&i>=i0&&i<=i1){var fh=Math.round((i1-i)/(i1-i0)*hh*.9);for(var q=1;q<=fh;q++)px(gx,gy-(top+q)*C,o.body)}}}
+  var fg=null,fc=null,FC=[];
+  function renderFishes(list){if(!fg||fg.length!==cols*rows){fg=new Float32Array(cols*rows);fc=new Uint8Array(cols*rows)}fg.fill(0);FC.length=0;
+    for(var i=0;i<list.length;i++)drawFish(list[i],fg,fc,FC);
+    for(var c=0;c<FC.length;c++){cx.fillStyle=FC[c];cx.beginPath();var any=false;
+      for(var k=0;k<fg.length;k++){if(!fg[k]||fc[k]!==c)continue;cx.rect((k%cols)*C+.5,(k/cols|0)*C+.5,C-1,C-1);any=true}if(any)cx.fill()}}
+  function makeTrail(f){f.trail=[];for(var k=0;k<f.len;k++)f.trail.push(f.x-Math.cos(f.a)*k*C*.85,f.y-Math.sin(f.a)*k*C*.85)}
+  function trailOf(f){var tr=f.trail;if(!tr.length||Math.hypot(tr[0]-f.x,tr[1]-f.y)>C*.85){tr.unshift(f.x,f.y);if(tr.length>f.len*2)tr.length=f.len*2}}
+  function koi(kind,x,y,len,r){var f={x:x,y:y,a:0,len:len,r:r,kind:kind,seed:Math.random()*1e3|0};makeTrail(f);return f}
+  function steer(f,tx,ty,sp,dt){var d=Math.hypot(tx-f.x,ty-f.y);if(d>2)f.a+=wrapA(Math.atan2(ty-f.y,tx-f.x)-f.a)*Math.min(1,dt*6);var s=Math.min(sp*dt,d);f.x+=Math.cos(f.a)*s;f.y+=Math.sin(f.a)*s;trailOf(f)}
+  function burst(x,y,n,c,up){for(var k=0;k<n;k++)fin.drops.push({x:x,y:y,vx:(Math.random()-.5)*(up?140:300),vy:up?-220-Math.random()*160:(Math.random()-.5)*300,g:up?460:260,life:.5+Math.random()*.5,c:c})}
+  function clamp01(v){return v<0?0:v>1?1:v}
+
+  // Each ending: setup builds its actors, run advances them and returns true when it is over, draw paints a frame.
+  var END={
+    whale:{setup:function(A){A.L=Math.round(fin.word.h/C*3.6);A.hh=Math.max(4,fin.word.h/C*.5);A.x=-A.L*C/2-30;A.y=fin.cy;A.sp=(W+A.L*C+80)/5.2;A.op=0},
+      run:function(A,dt){A.x+=A.sp*dt;var nose=A.x+A.L*C/2,near=0;
+        fin.word.letters.forEach(function(L){if(!L.alive)return;if(nose>L.cx+C){L.alive=false;burst(L.cx,L.cy-C,2,EDGE,true)}else if(L.x-nose<220)near=1});
+        A.op+=((near?.65+.35*Math.abs(Math.sin(fin.t*9)):0)-A.op)*Math.min(1,dt*10);
+        if(!near&&!A.spout&&nose>fin.right+40){A.spout=1;burst(nose-A.L*C*.3,A.y-A.hh*C,22,EDGE,true)}
+        return A.x-A.L*C/2>W+20&&!fin.drops.length},
+      draw:function(A){drawWord(fin.word);creature(A.x,A.y,1,{L:A.L,hh:A.hh,open:A.op,body:'#8C8073',belly:GOLD})}},
+    ride:{setup:function(A){A.L=Math.round(fin.word.h/C*3.6);A.hh=Math.max(4,fin.word.h/C*.5);A.x=-A.L*C/2-40;A.y=fin.cy;A.sp=(W+A.L*C+fin.word.w+160)/6.6;A.hist=[];A.cum=0;A.bob=0},
+      run:function(A,dt){A.x+=A.sp*dt;if(A.att){A.bob+=dt;A.y=fin.cy+Math.sin(A.bob*3)*C*1.6}
+        var tx=A.x-A.L*C/2-C*2,ty=A.y,h=A.hist,l=h[h.length-1];if(l)A.cum+=Math.hypot(tx-l[0],ty-l[1]);h.push([tx,ty,A.cum]);
+        // Once the whale is past, the word hooks on behind its tail and follows the same path, like a little train.
+        if(!A.att&&tx>=fin.right+C*2){A.att=true;fin.word.letters.forEach(function(L){L.off=tx-L.cx})}
+        if(A.att){var gone=true;fin.word.letters.forEach(function(L){var q=A.cum-L.off,k=h.length-1;while(k>0&&h[k][2]>q)k--;L.dx=h[k][0]-L.cx;L.dy=h[k][1]-fin.cy;if(h[k][0]-L.w<W+10)gone=false});return gone}
+        return false},
+      draw:function(A){drawWord(fin.word);creature(A.x,A.y,1,{L:A.L,hh:A.hh,open:0,body:'#8C8073',belly:GOLD});
+        drawCells(headCells(A.x+A.L*C*.1-HW*C/2,A.y-A.hh*C*.9-HH*C+C+Math.sin(fin.t*4)*3,-.15),1)}},
+    sharks:{setup:function(A){var wd=fin.word,Ls=wd.letters,L=Math.round(wd.h/C*2.1),hh=Math.max(2.5,wd.h/C*.32),y=fin.cy;
+        A.px=Math.max(8,Ls[0].x-HW*C-3*C);A.py=fin.cy-HH*C/2;
+        A.hide=[0,1,2].map(function(k){return koi(k===1?'sumi':'kohaku',0,0,7,wd.s>1?2:1.6)});
+        A.sh=[{x:-L*C,y:y,q:[0,1],from:-1,at:0},{x:W+L*C,y:y,q:[6,5,4],from:1,at:.35},{x:-L*C,y:y,q:[2,3],from:-1,at:1.1}].map(function(s){s.L=L;s.hh=hh;s.dir=-s.from;s.op=0;return s})},
+      run:function(A,dt){var t=fin.t,Ls=fin.word.letters,left=0;
+        A.sh.forEach(function(s){if(s.out||t<s.at){if(!s.out)left++;return}left++;var tx,ty;
+          while(s.q.length&&!Ls[s.q[0]].alive)s.q.shift();
+          if(s.q.length){var L=Ls[s.q[0]],d=L.cx>s.x?1:-1;tx=L.cx-d*s.L*C*.42;ty=L.cy}else{tx=s.from<0?W+s.L*C+60:-s.L*C-60;ty=s.y}
+          var dx=tx-s.x,dy=ty-s.y,dd=Math.hypot(dx,dy),st=Math.min(dd,560*dt);if(dd>1){s.x+=dx/dd*st;s.y+=dy/dd*st}if(Math.abs(dx)>3)s.dir=dx>0?1:-1;
+          s.op+=((s.q.length&&dd<220?.6+.4*Math.abs(Math.sin(t*12)):.15)-s.op)*Math.min(1,dt*10);
+          if(s.q.length&&dd<6){var E=Ls[s.q.shift()];E.alive=false;burst(E.cx,E.cy,10,E.c,false)}
+          if(!s.q.length&&(s.x<-s.L*C||s.x>W+s.L*C))s.out=true});
+        A.hide.forEach(function(f,k){f.a=0;f.x=A.px+HW*C*.55+(Math.sin(t*2.2+k*1.7)>.3?C*3:-C);f.y=A.py+HH*C*(.3+.14*k);makeTrail(f)});
+        return !left&&!fin.drops.length},
+      draw:function(A){drawWord(fin.word);A.sh.forEach(function(s){if(!s.out&&fin.t>=s.at)creature(s.x,s.y,s.dir,{L:s.L,hh:s.hh,open:s.op,body:'#9A8F82',belly:CARD,shark:1})});
+        renderFishes(A.hide);drawCells(headCells(A.px+((fin.t*14|0)%2?C*.4:0),A.py,0),1)}},
+    gold:{setup:function(A){var wd=fin.word,Ls=wd.letters,s=wd.s>1;
+        A.slots=Ls.map(function(L){return [L.cx,fin.cy+wd.h*.1]}).concat([[Ls[1].cx+3*C,fin.cy-wd.h*.3],[Ls[3].cx+3*C,fin.cy+wd.h*.3],[Ls[5].cx+3*C,fin.cy-wd.h*.3]]);
+        A.school=A.slots.map(function(sl,k){return koi('ogon',-60-k*36,fin.cy+(k%3-1)*C*3,s?9:7,s?2.4:1.8)})},
+      run:function(A,dt){var t=fin.t,Ls=fin.word.letters,u=Math.max(0,t-2.4),dx=110*u*u+40*u;
+        A.school.forEach(function(f,k){var sl=A.slots[k];
+          if(t<2.4)steer(f,sl[0]+Math.cos(t*3+k)*C*2,sl[1]+Math.sin(t*3+k)*C,440,dt);
+          else{var tx=sl[0]+dx,ty=sl[1]+Math.sin(t*5+k*.8)*C*.8;f.a=0;f.x+=(tx-f.x)*Math.min(1,dt*10);f.y+=(ty-f.y)*Math.min(1,dt*10);trailOf(f)}});
+        Ls.forEach(function(L,k){L.dx=dx;L.dy=u?Math.sin(t*5+k*.8)*C*.8:0});
+        return Ls[0].x+dx>W+20},
+      draw:function(A){renderFishes(A.school);drawWord(fin.word)}},
+    deck:{setup:function(A){A.cx=W/2;A.cy=fin.cy},
+      run:function(A,dt){var t=fin.t,Ls=fin.word.letters;
+        Ls.forEach(function(L,k){var p=clamp01((t-k*.12)/.5);L.sx=Math.max(.08,Math.abs(Math.cos(Math.PI*p)));L.card=p>.5;
+          var g=ease(clamp01((t-1.7-k*.06)/.9));L.dx=(A.cx+(k-3)*C*.6-L.cx)*g;L.dy=(A.cy-(k-3)*C*.6-L.cy)*g;
+          if(t>3&&t<4)L.dy-=Math.abs(Math.sin((t-3)*Math.PI*3))*C*1.6*(4-t);
+          var r=clamp01((t-4.2)/1.2);if(r){L.dy-=r*r*H*.35;L.a=1-r}});
+        return t>5.6},
+      draw:function(){drawWord(fin.word)}},
+    mate:{setup:function(A){var wd=fin.word,Ls=wd.letters;A.R=Math.max(5,Math.round(wd.h/C*.6));A.mx=Math.max(A.R*C+10,Ls[0].x-A.R*C-3*C);A.my=fin.cy+A.R*C*.15;
+        A.tx=A.mx+A.R*C*.95;A.ty=A.my-A.R*C*1.9;
+        // The steam spells a line where the word was: one line if it fits, two if not.
+        var one=71*C<=W-24,cells;
+        if(one)cells=layWord('Buen estudio',Math.round((W-71*C)/2/C)*C,fin.cy-3.5*C,1).cells;
+        else cells=layWord('Buen',Math.round((W-23*C)/2/C)*C,fin.cy-8*C,1).cells.concat(layWord('estudio',Math.round((W-41*C)/2/C)*C,fin.cy+C,1).cells);
+        var src=[];for(var k=0;k<24;k++)src.push({x:A.mx+(Math.random()-.5)*A.R*C,y:A.my-A.R*C*.7,c:EDGE});A.steam=pair(src,cells)},
+      run:function(A,dt){var t=fin.t;A.g=t<.6?1+2.7*Math.pow(t/.6-1,3)+1.7*Math.pow(t/.6-1,2):1;A.wob=0;
+        fin.word.letters.forEach(function(L,k){var p=clamp01((t-.7-k*.32)/.45);if(!L.alive)return;if(p>0){A.wob=Math.sin(t*20)*.6;var e=ease(p);L.dx=(A.tx-L.cx)*e;L.dy=(A.ty-L.cy)*e;L.s=1-.85*p}if(p>=1)L.alive=false});
+        A.T=clamp01((t-3.4)/1.4);A.fade=1-clamp01((t-5.6)/1);return t>6.8},
+      draw:function(A){var R=A.R,g=Math.max(0,A.g)*A.fade,top=-Math.round(R*.55);
+        if(A.T>0)drawParts(A.steam,A.T,.75*A.fade);
+        drawWord(fin.word);if(g<=0)return;cx.globalAlpha=Math.min(1,A.fade);
+        // Bombilla first, then the gourd over its foot.
+        for(var q=0;q<=20;q++){var bx=A.mx+(A.tx-A.mx)*q/20,by=A.my+top*C+(A.ty-A.my-top*C)*q/20;px(A.mx+(bx-A.mx)*g,A.my+(by-A.my)*g,q>17?EDGE:'#A89B8C')}
+        for(var j=-R;j<=R;j++)for(var i=-R;i<=R;i++){if(i*i+j*j>R*R+R*.6||j<top)continue;
+          var c=j===top?'#6B7F3A':j===top+1?GOLD:(i<-R*.35&&j<R*.3)?'#B8741F':'#8A590B';px(A.mx+i*C*g+A.wob*C,A.my+j*C*g,c)}
+        cx.globalAlpha=1}}};
+
+  function startFinale(kind){if(!band)return;
+    var b=band.getBoundingClientRect(),h2=band.querySelector('h2').getBoundingClientRect(),free=h2.top-b.top;
+    var s=(W>=700&&free>=14*C+12&&82*C<=W-40)?2:1,ww=41*s*C,wh=7*s*C;
+    var wd=layWord('Studere',Math.round((W-ww)/2/C)*C,b.top+Math.max(6,(free-wh)/2),s,GOLD);
+    // Whatever is swimming now, profe included, becomes the word.
+    var src=[];fish.forEach(function(f){if(f.mode==='swim'&&!f.isProfe)src=src.concat(fishCells(f))});
+    if(P.mode!=='koi')src=src.concat(headCells(P.x,P.y,P.tilt));else if(prof.mode==='swim')src=src.concat(fishCells(prof));
+    unsay();P.busy=true;P.parts=null;P.onArrive=null;setMode('finale');prof.mode='fin';fish.length=0;fish.push(prof);
+    fin.kind=kind;fin.word=wd;fin.cy=b.top+Math.max(6,(free-wh)/2)+wh/2;fin.right=wd.letters[6].x+wd.letters[6].w;fin.oy=0;fin.t=0;fin.T=0;fin.drops=[];fin.hide=true;
+    fin.parts=pair(src,wd.cells);fin.A={};fin.state='word';
+    document.documentElement.dataset.finaleKind=kind;setFin('word');try{sessionStorage.setItem('studere-final',kind)}catch(e){}}
+  function finish(play){if(!fin.state||fin.state==='done')return;var ride=fin.kind==='ride';
+    fin.state='done';fin.parts=null;fin.A=null;fin.drops=[];fin.hide=false;setFin('done');showTag(fin.kind);P.busy=false;
+    if(P.mode==='finale'){prof.mode='swim';setMode('koi');prof.a=ride?Math.PI:0;
+      prof.x=play&&!ride?fin.word.letters[0].cx:ride?W+40:W*.12;prof.y=play&&!ride?fin.cy+fin.oy:H*.6;makeTrail(prof);
+      // He inflates where the S was and floats to a corner clear of the CTA; the other koi swim back in from the sides.
+      if(play&&!ride)inflate(null,'')}}
+  function finStep(dt){fin.t+=dt;var b=band.getBoundingClientRect();if(b.bottom<0||b.top>H){finish(false);return}
+    for(var d=fin.drops,k=d.length-1;k>=0;k--){var p=d[k];p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(p.life<=0)d.splice(k,1)}
+    if(fin.state==='word'){fin.T=Math.min(1,fin.t/1.2);if(fin.t>=2.2){fin.parts=null;fin.state=fin.kind;fin.t=0;setFin(fin.kind);showTag(fin.kind);END[fin.kind].setup(fin.A)}return}
+    if(END[fin.kind].run(fin.A,dt)||fin.t>8.5)finish(true)}
+  var prevAfter=hooks.after,prevPaint=hooks.paint,prevScroll2=hooks.scroll,prevStop=hooks.stop;
+  hooks.after=function(dt,t){
+    if(fin.state&&fin.state!=='done'){finStep(dt);return}
+    if(!fin.state&&band&&heroOut&&!tourLive()&&performance.now()-P.lastScroll>900){var b=band.getBoundingClientRect();if(b.top>-20&&b.top<H*.55){startFinale(pickFinale());return}}
+    prevAfter(dt,t)};
+  hooks.paint=function(){prevPaint();if(!fin.state||fin.state==='done')return;cx.save();cx.translate(0,fin.oy);
+    if(fin.parts)drawParts(fin.parts,fin.T);else END[fin.kind].draw(fin.A);
+    for(var k=0;k<fin.drops.length;k++){var p=fin.drops[k];cx.globalAlpha=Math.min(1,p.life*2);px(p.x,p.y,p.c)}cx.globalAlpha=1;cx.restore()};
+  hooks.scroll=function(dy,v){if(fin.state&&fin.state!=='done')fin.oy-=dy;prevScroll2(dy,v)};
+  hooks.stop=function(){finish(false);prevStop()};
+  hooks.click=function(e){if(!band||!band.contains(e.target))return false;if(fin.state==='done'&&fin.kind)startFinale(fin.kind);return true};
+  /*@EXT@*/
+})();
+</script>
+</body>
+</html>

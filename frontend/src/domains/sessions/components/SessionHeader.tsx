@@ -36,7 +36,7 @@ export function SessionHeader({
         <button
           onClick={onToggleStarred}
           aria-pressed={starred}
-          className={`flex items-center gap-1 rounded-pill px-2 py-0.5 text-[10px] font-medium transition focus-visible:outline-hidden ${
+          className={`tap flex items-center justify-center gap-1 rounded-pill px-2.5 py-0.5 text-[11px] font-medium transition focus-visible:outline-hidden ${
             starred
               ? "bg-c-amber-soft text-c-amber"
               : "bg-c-surface-2 text-c-muted hover:text-c-amber"
@@ -53,7 +53,7 @@ export function SessionHeader({
       </h1>
 
       {/* Meta */}
-      <p className="mt-1 text-[11px] text-c-muted">
+      <p className="mt-1 text-[12px] text-c-muted">
         {session.course ? session.course + " · " : ""}
         {[session.sourceFileName, sessionDurationLabel(session), `${session.stats.wordCount} palabras`].filter(Boolean).join(" · ")}
       </p>
@@ -63,7 +63,7 @@ export function SessionHeader({
         {onFocusMode && (
           <button
             onClick={onFocusMode}
-            className="flex items-center gap-1.5 rounded-btn border border-c-blue-border bg-c-blue-soft px-3 py-1.5 text-[11px] text-c-blue transition hover:opacity-80 focus-visible:outline-hidden"
+            className="tap flex items-center justify-center gap-1.5 rounded-btn border border-c-blue-border bg-c-blue-soft px-3 py-1.5 text-[12px] text-c-blue transition hover:opacity-80 focus-visible:outline-hidden"
           >
             <Timer className="h-3 w-3" aria-hidden="true" />
             Modo foco
@@ -71,14 +71,14 @@ export function SessionHeader({
         )}
         <button
           onClick={onExportMd}
-          className="flex items-center gap-1.5 rounded-btn border border-c-border px-3 py-1.5 text-[11px] text-c-muted transition hover:bg-c-surface-2 focus-visible:outline-hidden"
+          className="tap flex items-center justify-center gap-1.5 rounded-btn border border-c-border px-3 py-1.5 text-[12px] text-c-muted transition hover:bg-c-surface-2 focus-visible:outline-hidden"
         >
           <Download className="h-3.5 w-3.5" />
           Markdown
         </button>
         <button
           onClick={onExportCsv}
-          className="flex items-center gap-1.5 rounded-btn border border-c-border px-3 py-1.5 text-[11px] text-c-muted transition hover:bg-c-surface-2 focus-visible:outline-hidden"
+          className="tap flex items-center justify-center gap-1.5 rounded-btn border border-c-border px-3 py-1.5 text-[12px] text-c-muted transition hover:bg-c-surface-2 focus-visible:outline-hidden"
         >
           <Download className="h-3.5 w-3.5" />
           CSV
@@ -86,24 +86,24 @@ export function SessionHeader({
         {!confirmDelete ? (
           <button
             onClick={onDeleteClick}
-            className="flex items-center gap-1.5 rounded-btn border border-c-red-border bg-c-red-soft px-3 py-1.5 text-[11px] text-c-red transition hover:opacity-90 focus-visible:outline-hidden"
+            className="tap ml-auto flex items-center justify-center gap-1.5 rounded-btn border border-transparent px-3 py-1.5 text-[12px] text-c-red transition hover:border-c-red-border hover:bg-c-red-soft focus-visible:outline-hidden"
           >
             <Trash2 className="h-3.5 w-3.5" />
             Eliminar
           </button>
         ) : (
           <div
-            className="flex items-center gap-2"
+            className="ml-auto flex items-center gap-2"
             role="group"
             aria-label="¿Eliminar esta sesión?"
             onKeyDown={(e) => {
               if (e.key === "Escape") { e.stopPropagation(); onDeleteCancel(); }
             }}
           >
-            <span className="text-[11px] text-c-muted">¿Eliminar?</span>
+            <span className="text-[12px] text-c-muted">¿Eliminar?</span>
             <button
               onClick={onDeleteConfirm}
-              className="flex items-center gap-1.5 rounded-btn bg-c-red px-3 py-1.5 text-[11px] font-medium text-c-surface transition hover:opacity-90"
+              className="tap flex items-center justify-center gap-1.5 rounded-btn bg-c-red px-3 py-1.5 text-[12px] font-medium text-c-surface transition hover:opacity-90"
             >
               Sí, eliminar
             </button>
@@ -111,7 +111,7 @@ export function SessionHeader({
               // The safe choice gets the focus, so Enter does not delete.
               autoFocus
               onClick={onDeleteCancel}
-              className="flex items-center rounded-btn border border-c-border px-3 py-1.5 text-[11px] text-c-muted transition hover:bg-c-surface-2 focus-visible:outline-hidden"
+              className="tap flex items-center justify-center rounded-btn border border-c-border px-3 py-1.5 text-[12px] text-c-muted transition hover:bg-c-surface-2 focus-visible:outline-hidden"
             >
               Cancelar
             </button>

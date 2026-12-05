@@ -70,7 +70,7 @@ test.describe('Library Page', () => {
       'href',
       '/dashboard',
     );
-    await expect(page.getByLabel('Buscar sesiones en la biblioteca')).toBeVisible();
+    await expect(page.getByLabel('Buscar clases en la biblioteca')).toBeVisible();
 
     // "Recientes" is the mount default, so the pressed state is meaningful
     // before anything is clicked.
@@ -100,14 +100,14 @@ test.describe('Library Page', () => {
   test('renders the table headers for the current viewport', async ({ page }) => {
     await openLibrary(page);
 
-    await expect(page.getByRole('columnheader', { name: 'Sesión' })).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: 'Clase' })).toBeVisible();
     await expect(page.getByRole('columnheader', { name: 'Fav' })).toBeVisible();
 
-    // Duración, Fecha and Creador are `md:table-cell` — present on the desktop
+    // Duración and Fecha are `md:table-cell` — present on the desktop
     // projects, dropped on the two mobile ones. Assert whichever the viewport
     // this test is running under should produce, so neither is left untested.
     const isWide = (page.viewportSize()?.width ?? 0) >= 768;
-    for (const name of ['Duración', 'Fecha', 'Creador']) {
+    for (const name of ['Duración', 'Fecha']) {
       const header = page.getByRole('columnheader', { name });
       if (isWide) await expect(header).toBeVisible();
       else await expect(header).toBeHidden();
@@ -147,7 +147,7 @@ test.describe('Library Page', () => {
 
   test('search matches on title and on course', async ({ page }) => {
     await openLibrary(page);
-    const search = page.getByLabel('Buscar sesiones en la biblioteca');
+    const search = page.getByLabel('Buscar clases en la biblioteca');
 
     await search.fill('marketing');
     await expect(rows(page)).toHaveCount(1);
@@ -167,9 +167,9 @@ test.describe('Library Page', () => {
     await openLibrary(page);
     const target = row(page, ARCHIVED.title);
 
-    await target.getByRole('button', { name: 'Destacar sesión' }).click();
+    await target.getByRole('button', { name: 'Destacar clase' }).click();
 
-    await expect(target.getByRole('button', { name: 'Quitar de destacados' })).toBeVisible();
+    await expect(target.getByRole('button', { name: 'Quitar de destacadas' })).toBeVisible();
     const stored = await readStoredJson<Array<{ id: string; starred: boolean }>>(
       page,
       'studere.sessions.v1',
@@ -183,9 +183,9 @@ test.describe('Library Page', () => {
   test('empty state when there are no sessions at all', async ({ page }) => {
     await gotoEmpty(page, '/library');
 
-    await expect(page.getByRole('heading', { name: 'Sin sesiones todavía' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sin clases todavía' })).toBeVisible();
     await expect(
-      page.getByText('Todas tus sesiones de estudio aparecen acá. Creá una desde Inicio para empezar.'),
+      page.getByText('Todas tus clases aparecen acá. Subí la primera desde Inicio.'),
     ).toBeVisible();
     await expect(rows(page)).toHaveCount(0);
   });
@@ -193,7 +193,7 @@ test.describe('Library Page', () => {
   test('empty state when the search matches nothing', async ({ page }) => {
     await openLibrary(page);
 
-    await page.getByLabel('Buscar sesiones en la biblioteca').fill('termodinámica');
+    await page.getByLabel('Buscar clases en la biblioteca').fill('termodinámica');
 
     await expect(page.getByRole('heading', { name: 'Sin resultados' })).toBeVisible();
     await expect(page.getByText('Probá con otra búsqueda o filtro.')).toBeVisible();

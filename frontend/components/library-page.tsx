@@ -119,10 +119,11 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
     <div ref={rootRef} className="space-y-4">
       <PageHeader
         title="Biblioteca"
+        description="Todas tus clases, guardadas en este navegador."
         actions={
         <Link
           href="/dashboard"
-          className="inline-flex items-center gap-[5px] rounded-btn border border-c-blue-border bg-c-blue-soft px-[10px] py-[5px] text-[11px] font-medium text-c-blue transition-colors hover:opacity-90"
+          className="tap inline-flex items-center justify-center gap-[5px] rounded-btn border border-c-blue-border bg-c-blue-soft px-[10px] py-[5px] text-[12px] font-medium text-c-blue transition-colors hover:opacity-90"
         >
           <Plus className="h-[11px] w-[11px]" />
           Nueva sesión
@@ -136,10 +137,10 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
           <button
             key={f.key}
             onClick={() => setLibFilter(f.key)}
-            className={`rounded-pill px-3 py-1 text-[11px] transition-colors ${
+            className={`tap inline-flex items-center rounded-pill px-3 py-1 text-[12px] transition-colors ${
               libFilter === f.key
                 ? "border border-c-blue-border bg-c-blue-soft text-c-blue"
-                : "border border-c-border text-c-muted hover:bg-c-surface-2"
+                : "border border-c-border bg-c-surface text-c-muted hover:bg-c-surface-2"
             }`}
             aria-pressed={libFilter === f.key}
           >
@@ -154,8 +155,8 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
         <input
           value={localQuery}
           onChange={(e) => setLocalQuery(e.target.value)}
-          placeholder="Buscar sesiones..."
-          aria-label="Buscar sesiones en la biblioteca"
+          placeholder="Buscar clases..."
+          aria-label="Buscar clases en la biblioteca"
           className="h-[34px] w-full rounded-input border border-c-border bg-c-surface pl-[30px] pr-3 text-[12px] text-c-text outline-hidden placeholder:text-c-muted focus-visible:ring-2 focus-visible:ring-c-ring"
         />
         </div>
@@ -165,13 +166,13 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
 
       <SessionRecordsTable
         sessions={stored === null ? null : filtered}
-        emptyTitle={sessions.length === 0 ? "Sin sesiones todavía" : query ? "Sin resultados" : "Nada por aquí"}
+        emptyTitle={sessions.length === 0 ? "Sin clases todavía" : query ? "Sin resultados" : "Nada por aquí"}
         emptyDescription={
           sessions.length === 0
-            ? "Todas tus sesiones de estudio aparecen acá. Creá una desde Inicio para empezar."
+            ? "Todas tus clases aparecen acá. Subí la primera desde Inicio."
             : "Probá con otra búsqueda o filtro."
         }
-        emptyAction={sessions.length === 0 ? { label: "Crear una sesión", onClick: () => router.push("/dashboard") } : undefined}
+        emptyAction={sessions.length === 0 ? { label: "Subir una clase", onClick: () => router.push("/dashboard") } : undefined}
         onToggleStar={toggleStar}
       />
       </div>

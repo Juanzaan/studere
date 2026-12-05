@@ -286,7 +286,7 @@ export async function generateStudySession(
       headers: { "Content-Type": "application/json", ...authHeaders(token) },
       body: JSON.stringify(request),
     },
-    220000, // backend does up to 2 attempts at 90 s each
+    130000, // the route itself stops by its 120 s maxDuration
   );
 
   if (!res.ok) {

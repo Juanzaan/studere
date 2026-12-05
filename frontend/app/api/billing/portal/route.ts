@@ -19,7 +19,8 @@ export async function GET(request: Request) {
   try {
     const session = await polar().customerSessions.create({
       external_customer_id: caller.userId,
-      return_url: `${origin}/billing`,
+      // ?from=portal makes the billing page skip the plan cache on return.
+      return_url: `${origin}/billing?from=portal`,
     });
     // Whatever changes in the portal shows on return, not five minutes later.
     forgetPlan(caller.userId);

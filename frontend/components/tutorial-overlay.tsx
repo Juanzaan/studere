@@ -85,9 +85,9 @@ export const DEFAULT_TUTORIAL_STEPS: TutorialStep[] = [
     id: "sidebar",
     title: "Navegá por la app",
     description:
-      "Usá la barra lateral para ir a Inicio, Biblioteca, Próximos, Destacados y Estadísticas. Cada sección te ayuda a organizar tu estudio de forma distinta.",
+      "Usá la barra lateral para ir a Inicio, Biblioteca, Próximos, Destacadas y Estadísticas. Cada sección te ayuda a organizar tu estudio de forma distinta.",
     mobileDescription:
-      "Presioná el botón ☰ para abrir el menú de navegación. Desde ahí podés ir a Inicio, Biblioteca, Próximos, Destacados y Estadísticas.",
+      "Presioná el botón ☰ para abrir el menú de navegación. Desde ahí podés ir a Inicio, Biblioteca, Próximos, Destacadas y Estadísticas.",
     target: "#navigation",
     mobileTarget: "[aria-label='Abrir menú de navegación']",
     placement: "right",
