@@ -53,6 +53,26 @@ describe("openUserDb", () => {
     }
   });
 
+  it("an open that succeeds after the timeout is closed and reported through onLateOpen", async () => {
+    vi.useFakeTimers();
+    try {
+      const close = vi.fn();
+      const late: Record<string, unknown> = { onsuccess: null, onerror: null, onupgradeneeded: null, result: { close } };
+      vi.stubGlobal("indexedDB", { open: vi.fn(() => late) });
+      const onLateOpen = vi.fn();
+      const result = openUserDb("late", { onLateOpen });
+      await vi.advanceTimersByTimeAsync(5000);
+      await expect(result).resolves.toBeNull();
+      expect(onLateOpen).not.toHaveBeenCalled();
+      (late.onsuccess as () => void)();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(close).toHaveBeenCalled();
+      expect(onLateOpen).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("returns null when indexedDB is unavailable", async () => {
     vi.stubGlobal("indexedDB", undefined);
     expect(await openUserDb("none")).toBeNull();
@@ -122,6 +142,25 @@ describe("openUserDb connection recovery", () => {
 describe("requestPersistence", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  it("does not ask when the storage is already persistent", async () => {
+    const persist = vi.fn().mockResolvedValue(true);
+    vi.stubGlobal("navigator", { storage: { persist, persisted: vi.fn().mockResolvedValue(true) } });
+    expect(await requestPersistence("user-p1")).toBe(true);
+    expect(persist).not.toHaveBeenCalled();
+  });
+
+  it("asks at most once per account (Firefox shows a prompt each time)", async () => {
+    const persist = vi.fn().mockResolvedValue(false);
+    vi.stubGlobal("navigator", { storage: { persist, persisted: vi.fn().mockResolvedValue(false) } });
+    expect(await requestPersistence("user-p2")).toBe(false);
+    expect(await requestPersistence("user-p2")).toBe(false);
+    expect(persist).toHaveBeenCalledTimes(1);
+    // Another account on this browser is asked once too.
+    await requestPersistence("user-p3");
+    expect(persist).toHaveBeenCalledTimes(2);
   });
 
   it("returns the result of navigator.storage.persist()", async () => {

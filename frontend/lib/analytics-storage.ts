@@ -5,7 +5,10 @@
  * After hydration the attempts live in the user's IndexedDB "attempts" store,
  * one {@link AttemptRecord} per attempt (read from the in-memory cache, written
  * through). Before hydration, or when IndexedDB cannot open, they stay in
- * localStorage under the keys below, as before. No cap on history.
+ * localStorage under the keys below, as before. No cap on history in
+ * IndexedDB; in localStorage a list grows to at most {@link FALLBACK_CAPS}
+ * attempts (newest kept), so quiz use cannot fill the ~5 MB shared with the
+ * classes. A list already longer is never cut: it just stops growing.
  *
  * Dispatches {@link ANALYTICS_UPDATED_EVENT} on writes for reactive UI updates.
  */
@@ -36,6 +39,22 @@ export type AttemptRecord<K extends AttemptType = AttemptType> = {
   attempt: AttemptOf[K];
   updatedAt?: string;
 };
+
+/**
+ * How many attempts of each type localStorage fallback mode keeps (newest
+ * last). Quiz and flashcard history used the 200 cap before IndexedDB; item
+ * attempts were uncapped then, and get a larger cap here (~250 KB).
+ */
+export const FALLBACK_CAPS: Record<AttemptType, number> = { quiz: 200, flashcard: 200, item: 2000 };
+
+/**
+ * How long a fallback list may be after a write: the cap, or the list's
+ * current length when it is already longer (stored before the cap). A
+ * longer list stops growing but is never cut down.
+ */
+function fallbackLimit(type: AttemptType, currentLength: number): number {
+  return Math.max(FALLBACK_CAPS[type], currentLength);
+}
 
 export const LEGACY_ATTEMPT_KEYS: Record<AttemptType, string> = {
   quiz: QUIZ_KEY,
@@ -139,8 +158,9 @@ function appendAttempt<K extends AttemptType>(type: K, attempt: AttemptOf[K]) {
   }
   if (!canUseStorage()) return;
   const attempts = readAttempts(type);
+  const limit = fallbackLimit(type, attempts.length);
   attempts.push(attempt);
-  if (safeSetItem(LEGACY_ATTEMPT_KEYS[type], JSON.stringify(attempts))) {
+  if (safeSetItem(LEGACY_ATTEMPT_KEYS[type], JSON.stringify(attempts.slice(-limit)))) {
     emitAnalyticsUpdated();
   }
 }
@@ -158,27 +178,33 @@ export function getAttemptRecords(): AttemptRecord[] {
 
 /**
  * Add attempt records whose ids are not stored yet (backup import).
- * @returns How many were added.
+ * @returns How many were actually kept (in fallback mode, at most what the cap leaves room for).
  */
 export function mergeAttemptRecords(records: AttemptRecord[]): number {
+  if (isHydrating()) return 0;
   const known = new Set(getAttemptRecords().map((record) => record.id));
   // A tombstoned id was deleted here on purpose (e.g. replaced by the dev seed).
   const fresh = records.filter(
     (record) => !known.has(record.id) && !(usingIndexedDb() && cacheTombstone("attempts", record.id)),
   );
   if (fresh.length === 0) return 0;
+  let kept = 0;
   if (usingIndexedDb()) {
     cachePut("attempts", fresh);
+    kept = fresh.length;
   } else if (canUseStorage()) {
     for (const type of ["quiz", "flashcard", "item"] as const) {
       const add = fresh.filter((record) => record.type === type).sort((a, b) => a.seq - b.seq);
       if (add.length === 0) continue;
-      const list = [...readAttempts(type), ...add.map((record) => record.attempt)];
-      safeSetItem(LEGACY_ATTEMPT_KEYS[type], JSON.stringify(list));
+      const existing = readAttempts(type);
+      const limit = fallbackLimit(type, existing.length);
+      const list = [...existing, ...add.map((record) => record.attempt)].slice(-limit);
+      // The newest are kept: the added ones that fit in the limit.
+      if (safeSetItem(LEGACY_ATTEMPT_KEYS[type], JSON.stringify(list))) kept += Math.min(add.length, limit);
     }
   }
   emitAnalyticsUpdated();
-  return fresh.length;
+  return kept;
 }
 
 /**
@@ -236,7 +262,7 @@ export function getItemAttempts(sessionId?: string): ItemAttempt[] {
   return sessionId === undefined ? all : all.filter((a) => a.sessionId === sessionId);
 }
 
-/** Append a per-item attempt. Not capped: item history feeds per-item stats. */
+/** Append a per-item attempt. Not capped in IndexedDB: item history feeds per-item stats. */
 export function saveItemAttempt(attempt: ItemAttempt) {
   appendAttempt("item", attempt);
 }

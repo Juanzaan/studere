@@ -23,6 +23,12 @@
  *   (`studere.materias.v1`) follow the session rules once IndexedDB opens.
  *
  * If IndexedDB cannot open or read, the app keeps working on localStorage.
+ * If the open only timed out and the database answers later in the same page
+ * load, the account moves to IndexedDB (once, see {@link hydrateLate}): the
+ * fallback keeps serving reads and writes until one synchronous swap, and
+ * what it saved migrates like legacy data.
+ * - A legacy key is removed only if its text is still what the migration
+ *   read: a tab that wrote it meanwhile keeps it for the next load.
  */
 
 import { openUserDb, requestPersistence, type UserDb } from "@/lib/db";
@@ -35,6 +41,7 @@ import {
   finishHydration,
   hydratedUserId,
   installCache,
+  isHydrating,
   isNewer,
   now,
   readPendingWrites,
@@ -117,6 +124,73 @@ export function hydrateStorage(userId: string): Promise<StorageMode> {
   return promise;
 }
 
+/** Accounts whose late-opening database already triggered a second hydration. */
+const lateRetried = new Set<string>();
+
+/**
+ * The database answered after the open timed out: if this account is still
+ * the one signed in and settled on the fallback, load it from IndexedDB now.
+ */
+function retryAfterLateOpen(userId: string) {
+  if (lateRetried.has(userId)) return;
+  if (hydratedUserId() !== userId || isHydrating() || storageMode() !== "localstorage") return;
+  lateRetried.add(userId);
+  const promise = hydrateLate(userId);
+  inflight = { userId, promise };
+  promise.catch((error: unknown) => console.error("[Storage] Hydration after a late open failed", error));
+}
+
+/**
+ * Move an account that settled on the fallback to IndexedDB without a gap:
+ * the database is opened and read while the fallback stays live (reads and
+ * writes keep working), then in one synchronous step the cache is installed,
+ * the legacy keys (the fallback's own saves included) are read and adopted
+ * and the mode flips; their database writes follow in the background.
+ */
+async function hydrateLate(userId: string): Promise<StorageMode> {
+  const stillOnFallback = () => hydratedUserId() === userId && !isHydrating() && storageMode() === "localstorage";
+  const db = await openUserDb(userId);
+  if (!db) return storageMode();
+  const abandon = () => {
+    db.close();
+    return storageMode();
+  };
+  if (!stillOnFallback()) return abandon();
+
+  let loaded: Record<Collection, StoredRecord[]>;
+  let meta: MigrationMeta | undefined;
+  try {
+    const rows = await Promise.all([
+      db.getAll<StoredRecord>("sessions"),
+      db.getAll<StoredRecord>("materias"),
+      db.getAll<StoredRecord>("attempts"),
+    ]);
+    loaded = await replayPending(db, userId, { sessions: rows[0], materias: rows[1], attempts: rows[2] });
+    meta = await readMigrationMeta(db);
+  } catch (error) {
+    console.error("[Storage] Could not read IndexedDB after a late open; staying on localStorage", error);
+    return abandon();
+  }
+
+  // The swap: nothing below awaits until the mode has flipped.
+  if (!stillOnFallback()) return abandon();
+  installCache(db, loaded);
+  const plan = typeof window === "undefined" ? null : planMigration(userId, meta);
+  if (plan) adoptMigration(plan);
+  finishHydration("indexeddb");
+  emitAll();
+  void requestPersistence(userId);
+
+  if (plan) {
+    try {
+      await writeMigration(db, plan, userId);
+    } catch (error) {
+      console.error("[Storage] Legacy migration stopped early", error);
+    }
+  }
+  return "indexeddb";
+}
+
 function emitAll() {
   if (typeof window === "undefined") return;
   for (const event of [SESSIONS_UPDATED_EVENT, ANALYTICS_UPDATED_EVENT, MATERIAS_UPDATED_EVENT]) {
@@ -134,7 +208,7 @@ async function hydrate(userId: string): Promise<StorageMode> {
     return mode;
   };
 
-  const db = await openUserDb(userId);
+  const db = await openUserDb(userId, { onLateOpen: () => retryAfterLateOpen(userId) });
   if (!db) {
     claimForFallback(userId);
     return settle("localstorage");
@@ -149,11 +223,16 @@ async function hydrate(userId: string): Promise<StorageMode> {
     ]);
   } catch (error) {
     console.error("[Storage] Could not read IndexedDB, using localStorage", error);
+    db.close();
     claimForFallback(userId);
     return settle("localstorage");
   }
   const loaded = await replayPending(db, userId, { sessions: rows[0], materias: rows[1], attempts: rows[2] });
-  if (hydratedUserId() !== userId) return storageMode();
+  if (hydratedUserId() !== userId) {
+    // Another account took over meanwhile: this connection is not needed.
+    db.close();
+    return storageMode();
+  }
 
   installCache(db, loaded);
   try {
@@ -163,7 +242,7 @@ async function hydrate(userId: string): Promise<StorageMode> {
     console.error("[Storage] Legacy migration stopped early", error);
   }
   const mode = settle("indexeddb");
-  if (mode === "indexeddb") void requestPersistence();
+  if (mode === "indexeddb") void requestPersistence(userId);
   return mode;
 }
 
@@ -203,7 +282,7 @@ async function replayPending(
   return merged;
 }
 
-type Batch = { key: string; collection: Collection; records: StoredRecord[]; complete: boolean };
+type Batch = { key: string; raw: string | null; collection: Collection; records: StoredRecord[]; complete: boolean };
 
 function hasId(value: unknown): value is StoredRecord {
   return !!value && typeof value === "object" && typeof (value as StoredRecord).id === "string";
@@ -251,35 +330,57 @@ function planAttempts(records: StoredRecord[], stamp: string): Plan {
   };
 }
 
-function removeKey(key: string) {
+/** Remove `key` only if it still holds `raw` (what the migration read). */
+function removeKeyIfUnchanged(key: string, raw: string | null) {
   try {
+    if (window.localStorage.getItem(key) !== raw) {
+      console.warn(`[Storage] ${key} changed while it was migrating; kept for the next load`);
+      return;
+    }
     window.localStorage.removeItem(key);
   } catch {
     // Blocked storage: the key stays and the next load migrates it again (idempotent).
   }
 }
 
-async function migrateLegacy(db: UserDb, userId: string): Promise<void> {
-  if (typeof window === "undefined" || !anyLegacyKey()) return;
+function rawKey(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether `userId` may receive this browser's legacy data; the first account
+ * to ask becomes the owner.
+ */
+function claimLegacy(userId: string): boolean {
   const owner = readOwner();
   if (owner !== null && owner !== userId) {
     console.info("[Storage] Legacy data belongs to another account on this browser; leaving it in place");
-    return;
+    return false;
   }
   if (owner === null) writeOwner(userId);
+  return true;
+}
 
-  const meta = (await db.getAll<StoredRecord>("meta")).find((record) => record.id === "migrated") as MigrationMeta | undefined;
+async function readMigrationMeta(db: UserDb): Promise<MigrationMeta | undefined> {
+  return (await db.getAll<StoredRecord>("meta")).find((record) => record.id === "migrated") as MigrationMeta | undefined;
+}
+
+type MigrationPlan = { meta?: MigrationMeta; stamps: Set<string>; stamp: string; batches: Batch[] };
+
+/**
+ * Read the legacy keys and decide what to write (synchronous: the cache must
+ * be this account's, installed). Null when there is nothing to migrate or the
+ * data belongs to another account.
+ */
+function planMigration(userId: string, meta: MigrationMeta | undefined): MigrationPlan | null {
+  if (!anyLegacyKey() || !claimLegacy(userId)) return null;
   const stamps = new Set(meta?.stamps ?? []);
   const stamp = now();
-
   const batches: Batch[] = [];
-  const present = (key: string) => {
-    try {
-      return window.localStorage.getItem(key) !== null;
-    } catch {
-      return false;
-    }
-  };
 
   // Sessions, and the materias an account wrote while on the localStorage
   // fallback: same rules, same owner check (above).
@@ -288,7 +389,8 @@ async function migrateLegacy(db: UserDb, userId: string): Promise<void> {
     { key: MATERIAS_KEY, collection: "materias" as const, read: readLegacyMateriaList },
   ];
   for (const { key, collection, read } of lists) {
-    if (!present(key)) continue;
+    const raw = rawKey(key);
+    if (raw === null) continue;
     const list = read();
     if (list === null) {
       console.warn(`[Storage] Legacy ${collection} list is corrupt; leaving it in place`);
@@ -301,6 +403,7 @@ async function migrateLegacy(db: UserDb, userId: string): Promise<void> {
     }
     batches.push({
       key,
+      raw,
       collection,
       records: plan.records,
       complete: valid.length === list.length && plan.conflicts === 0,
@@ -309,22 +412,56 @@ async function migrateLegacy(db: UserDb, userId: string): Promise<void> {
 
   for (const type of Object.keys(LEGACY_ATTEMPT_KEYS) as AttemptType[]) {
     const key = LEGACY_ATTEMPT_KEYS[type];
-    if (!present(key)) continue;
+    const raw = rawKey(key);
+    if (raw === null) continue;
     const list = readLegacyAttempts(type);
     if (list === null) continue;
-    batches.push({ key, collection: "attempts", records: planAttempts(legacyAttemptRecords(type, list), stamp).records, complete: true });
+    batches.push({ key, raw, collection: "attempts", records: planAttempts(legacyAttemptRecords(type, list), stamp).records, complete: true });
   }
 
-  if (batches.length === 0) return;
+  return batches.length === 0 ? null : { meta, stamps, stamp, batches };
+}
 
+/** On screen for this visit whatever the database writes do; a key stays if its write fails. */
+function adoptMigration(plan: MigrationPlan) {
+  for (const batch of plan.batches) cacheAdopt(batch.collection, batch.records);
+}
+
+/**
+ * The cached copies of `records` that are newer than them: the student edited
+ * them after the migration planned (possible after a late-open swap, where
+ * saving goes on while the migration writes).
+ */
+function newerInCache(userId: string, collection: Collection, records: StoredRecord[]): Map<string, StoredRecord> {
+  const newer = new Map<string, StoredRecord>();
+  if (hydratedUserId() !== userId || storageMode() !== "indexeddb") return newer;
+  for (const record of records) {
+    const cached = cacheGet(collection, record.id) ?? cacheTombstone(collection, record.id);
+    if (cached && isNewer(cached, record)) newer.set(record.id, cached);
+  }
+  return newer;
+}
+
+/**
+ * Write the planned records, record the stamp, then remove the keys that are
+ * done and unchanged. A record the student edited meanwhile is written as its
+ * cached (newer) copy, and once the batch is written any copy edited during
+ * the write is written again, so an older migration copy never ends up last.
+ */
+async function writeMigration(db: UserDb, plan: MigrationPlan, userId: string): Promise<void> {
+  const { batches, meta, stamps, stamp } = plan;
   const results = await Promise.allSettled(
-    batches.map((batch) => {
-      // On screen for this visit whatever the write does; the key stays if it
-      // fails. Not if another account signed in meanwhile: its cache is not ours.
-      if (hydratedUserId() === userId) cacheAdopt(batch.collection, batch.records);
-      if (batch.records.length === 0) return Promise.resolve();
-      return Promise.resolve().then(() => db.putMany(batch.collection, batch.records));
-    }),
+    batches.map((batch) =>
+      batch.records.length === 0
+        ? Promise.resolve()
+        : Promise.resolve().then(async () => {
+            const newer = newerInCache(userId, batch.collection, batch.records);
+            const written = batch.records.map((record) => newer.get(record.id) ?? record);
+            await db.putMany(batch.collection, written);
+            const edited = Array.from(newerInCache(userId, batch.collection, written).values());
+            if (edited.length > 0) await db.putMany(batch.collection, edited);
+          }),
+    ),
   );
 
   // Remember this run's stamp first: until it is stored, its records count as
@@ -342,9 +479,23 @@ async function migrateLegacy(db: UserDb, userId: string): Promise<void> {
   results.forEach((result, index) => {
     const batch = batches[index];
     if (result.status === "fulfilled" && batch.complete) {
-      removeKey(batch.key);
+      removeKeyIfUnchanged(batch.key, batch.raw);
     } else if (result.status === "rejected") {
       console.error(`[Storage] Migration of ${batch.key} failed; key kept`, result.reason);
     }
   });
+}
+
+async function migrateLegacy(db: UserDb, userId: string): Promise<void> {
+  if (typeof window === "undefined" || !anyLegacyKey()) return;
+  // Claim before the meta read, so a second account signing in meanwhile
+  // sees this one as the owner.
+  if (!claimLegacy(userId)) return;
+  const meta = await readMigrationMeta(db);
+  // Another account signed in meanwhile: its cache is not ours to plan against.
+  if (hydratedUserId() !== userId) return;
+  const plan = planMigration(userId, meta);
+  if (!plan) return;
+  adoptMigration(plan);
+  await writeMigration(db, plan, userId);
 }

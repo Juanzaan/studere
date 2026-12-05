@@ -64,9 +64,22 @@ function filterConcepts(concepts: Concept[]): Concept[] {
   return filtered;
 }
 
+/**
+ * `id`, or, when an earlier item of the same list already has it (the same
+ * question twice with other options or answers), `id_2`, `id_3`... The first
+ * occurrence keeps the plain id, so existing attempts stay attached to it.
+ */
+function uniqueId(id: string, used: Set<string>): string {
+  let unique = id;
+  for (let n = 2; used.has(unique); n++) unique = `${id}_${n}`;
+  used.add(unique);
+  return unique;
+}
+
 function dedupeFlashcards(cards: Flashcard[]): Flashcard[] {
   const deduped: Flashcard[] = [];
   const seen = new Set<string>();
+  const ids = new Set<string>();
   for (const f of cards) {
     const question = (f?.question || "").trim();
     const answer = (f?.answer || "").trim();
@@ -76,7 +89,7 @@ function dedupeFlashcards(cards: Flashcard[]): Flashcard[] {
     if (seen.has(key)) continue;
     seen.add(key);
     deduped.push({
-      id: f.id || itemId("card", question),
+      id: uniqueId(f.id || itemId("card", question), ids),
       question,
       answer,
       confidence: ["easy", "good", "hard", "again"].includes(f.confidence || "") ? f.confidence : undefined,
@@ -87,6 +100,7 @@ function dedupeFlashcards(cards: Flashcard[]): Flashcard[] {
 
 function validateQuiz(questions: QuizItem[]): QuizItem[] {
   const validated: QuizItem[] = [];
+  const ids = new Set<string>();
   for (const q of questions) {
     const question = (q?.question || "").trim();
     const options = Array.isArray(q?.options) ? q.options.map((o) => String(o ?? "").trim()).filter(Boolean) : [];
@@ -95,7 +109,7 @@ function validateQuiz(questions: QuizItem[]): QuizItem[] {
     // True/false questions have two options and are kept.
     if (!question || options.length < 2) continue;
     if (correct < 0 || correct >= options.length) continue;
-    validated.push({ id: q.id || itemId("quiz", question), question, options, correct, explanation });
+    validated.push({ id: uniqueId(q.id || itemId("quiz", question), ids), question, options, correct, explanation });
   }
   return validated;
 }

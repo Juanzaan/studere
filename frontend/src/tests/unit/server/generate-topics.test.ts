@@ -316,6 +316,57 @@ describe('topicPlacementRequest', () => {
   });
 });
 
+describe('topicPlacementRequest with more than 80 topics', () => {
+  // 12 dated weeks of 10 topics each (120 topics), weekly from 2026-08-03.
+  function long(): Materia {
+    const m = materia([]);
+    m.topics = Array.from({ length: 120 }, (_, i) => ({ id: `t${i}`, title: `Tema ${i}`, order: i }));
+    m.weeks = Array.from({ length: 12 }, (_, w) => ({
+      id: `w${w + 1}`,
+      index: w + 1,
+      label: `Semana ${w + 1}`,
+      startDate: new Date(Date.UTC(2026, 7, 3 + 7 * w)).toISOString().slice(0, 10),
+      topicIds: Array.from({ length: 10 }, (_, k) => `t${w * 10 + k}`),
+    }));
+    return m;
+  }
+
+  it('sends the topics of the class week and its neighbours first, then the ones without a class, then the rest', () => {
+    const m = long();
+    // A class on 2026-10-14 sits in week 11 (from 2026-10-12): weeks 10-12 first.
+    // Weeks 1-3 already have classes (topics t0..t29 seen).
+    const seen = new Set(Array.from({ length: 30 }, (_, i) => `t${i}`));
+    const { topics } = topicPlacementRequest(m, session({ classDate: '2026-10-14' }), seen);
+    const ids = topics!.map((topic) => topic.id);
+    expect(ids).toHaveLength(80);
+    for (const id of ['t90', 't105', 't119']) expect(ids).toContain(id);
+    // Then topics with no class yet (weeks 4-9), in programme order, up to 80.
+    for (const id of ['t30', 't79']) expect(ids).toContain(id);
+    expect(ids).not.toContain('t80');
+    expect(ids.some((id) => seen.has(id))).toBe(false);
+    // Programme order is kept.
+    expect(ids).toEqual([...ids].sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))));
+  });
+
+  it('without a class week, the topics without a class come first', () => {
+    const m = long();
+    const seen = new Set(Array.from({ length: 50 }, (_, i) => `t${i}`));
+    const { topics } = topicPlacementRequest(m, session({ classDate: '2026-01-01' }), seen);
+    const ids = topics!.map((topic) => topic.id);
+    expect(ids).toHaveLength(80);
+    // 70 unseen (t50..t119), then the first 10 seen in programme order.
+    for (let i = 50; i < 120; i++) expect(ids).toContain(`t${i}`);
+    expect(ids.filter((id) => seen.has(id))).toEqual(Array.from({ length: 10 }, (_, i) => `t${i}`));
+  });
+
+  it('80 or fewer topics go as before, in programme order', () => {
+    const m = long();
+    m.topics = m.topics.slice(0, 80);
+    const { topics } = topicPlacementRequest(m, session({ classDate: '2026-10-14' }), new Set(['t0']));
+    expect(topics!.map((topic) => topic.id)).toEqual(Array.from({ length: 80 }, (_, i) => `t${i}`));
+  });
+});
+
 describe('applyTopicPlacement', () => {
   it('keeps only ids that were sent, at most 2, and marks them "ai"', () => {
     const s = session({ weekId: 'w2' });

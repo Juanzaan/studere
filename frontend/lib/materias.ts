@@ -122,6 +122,11 @@ function classesOf(id: string): StudySession[] {
   return getSessions().filter((session) => session.materiaId === id);
 }
 
+/** Topic ids that some class of the materia is tagged with (its "Visto" topics). */
+export function topicIdsWithClasses(materiaId: string): Set<string> {
+  return new Set(classesOf(materiaId).flatMap((session) => session.topicIds ?? []));
+}
+
 /**
  * Every materia: stored ones (not deleted) plus a virtual one per class
  * `materiaId` without a stored record ("Sin materia", `""`, is not one).

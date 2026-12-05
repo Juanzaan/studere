@@ -6,7 +6,7 @@ import { FileUp, Loader2 } from "lucide-react";
 import { importProgramme, ProgrammeImportError } from "@/lib/api";
 import { programmeToMateria, replaceProgramme } from "@/lib/materias";
 import { MAX_PROGRAMME_IMAGES, type Materia } from "@/lib/materia-types";
-import { programmeKind, readProgrammeFile, readProgrammePhotos, type ProgrammeInput } from "@/lib/programme-input";
+import { photosNotice, programmeKind, readProgrammeFile, readProgrammePhotos, type ProgrammeInput } from "@/lib/programme-input";
 import { sessionToken } from "@/lib/session-token";
 import { DialogActions, DialogShell, labelClass, primaryButton, secondaryButton } from "@/components/materias/dialog-shell";
 import { ProgrammeEditor } from "@/components/materias/programme-editor";
@@ -17,7 +17,9 @@ type Source = NonNullable<Materia["programmeSource"]>;
 type Step =
   | { kind: "pick"; error?: string }
   | { kind: "reading" }
-  | { kind: "review"; draft: Materia; source?: Source; failed?: string };
+  | { kind: "review"; draft: Materia; source?: Source; failed?: string; notice?: string };
+
+type Loaded = { input: ProgrammeInput; source: Source; notice?: string };
 
 /**
  * "Cargá el programa": the student uploads the programme (PDF, photos, CSV
@@ -36,11 +38,11 @@ export function ProgrammeImport({ materia, onDone }: { materia: Materia; onDone:
   const pasteId = useId();
   const hasProgramme = materia.weeks.length > 0 || materia.topics.length > 0;
 
-  async function read(load: () => Promise<{ input: ProgrammeInput; source: Source }>) {
+  async function read(load: () => Promise<Loaded>) {
     // "Leyendo" from the start: a PDF can take a while to parse and render,
     // and the picker stays locked meanwhile.
     setStep({ kind: "reading" });
-    let loaded: { input: ProgrammeInput; source: Source };
+    let loaded: Loaded;
     try {
       loaded = await load();
     } catch (error) {
@@ -49,7 +51,7 @@ export function ProgrammeImport({ materia, onDone }: { materia: Materia; onDone:
     }
     try {
       const draft = await importProgramme(loaded.input, await sessionToken(getToken));
-      setStep({ kind: "review", draft: programmeToMateria(draft, materia), source: loaded.source });
+      setStep({ kind: "review", draft: programmeToMateria(draft, materia), source: loaded.source, notice: loaded.notice });
     } catch (error) {
       // A refusal with a reason the student can act on (bad input, photos
       // disabled, plan, quota) shows the server's message; anything else
@@ -70,11 +72,16 @@ export function ProgrammeImport({ materia, onDone }: { materia: Materia; onDone:
       const importedAt = new Date().toISOString();
       if (files.length === 1) {
         const file = files[0];
-        const input = await readProgrammeFile(file);
-        return { input, source: { fileName: file.name, kind: programmeKind(file) ?? "text", importedAt } };
+        // The notice is for the review screen only: it is not sent.
+        const { notice, ...input } = await readProgrammeFile(file);
+        return { input, notice, source: { fileName: file.name, kind: programmeKind(file) ?? "text", importedAt } };
       }
       const images = await readProgrammePhotos(files);
-      return { input: { images }, source: { fileName: files.map((file) => file.name).join(", "), kind: "image", importedAt } };
+      return {
+        input: { images },
+        notice: photosNotice(images.length, files.length),
+        source: { fileName: files.map((file) => file.name).join(", "), kind: "image", importedAt },
+      };
     });
   }
 
@@ -108,6 +115,9 @@ export function ProgrammeImport({ materia, onDone }: { materia: Materia; onDone:
             <p className="mt-1.5 text-[12px] leading-relaxed text-c-muted">
               Corregí lo que haga falta. No se guarda nada hasta que toques &ldquo;Guardar programa&rdquo;.
             </p>
+          )}
+          {step.notice && (
+            <p role="status" className="mt-1.5 text-[12px] leading-relaxed text-c-amber">{step.notice}</p>
           )}
           <button type="button" onClick={() => setStep({ kind: "pick" })} className={`${secondaryButton} mt-3`}>
             <FileUp className="h-3.5 w-3.5" aria-hidden="true" />

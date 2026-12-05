@@ -10,8 +10,8 @@ vi.mock('pdfjs-dist/legacy/build/pdf.mjs', () => ({
   GlobalWorkerOptions: { workerPort: {} },
 }));
 
-import { programmeKind, readProgrammeFile, readProgrammePhotos } from '@/lib/programme-input';
-import { MAX_PROGRAMME_IMAGES_BYTES } from '@/lib/materia-types';
+import { photosNotice, programmeKind, readProgrammeFile, readProgrammePhotos } from '@/lib/programme-input';
+import { MAX_PROGRAMME_IMAGES_BYTES, MAX_PROGRAMME_TEXT } from '@/lib/materia-types';
 
 const bytesOf = (images: string[]) => images.reduce((sum, url) => sum + Math.floor(((url.length - url.indexOf(',') - 1) * 3) / 4), 0);
 /** A JPEG data URL whose size follows the requested quality and side, like a real encoder. */
@@ -89,8 +89,69 @@ describe('readProgrammeFile', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/jpeg;base64,BBBB');
     const { render } = pdfWith(['', '', '', '', '', '']);
     const result = await readProgrammeFile(file('escaneado.pdf', '%PDF', 'application/pdf'));
-    expect(result).toEqual({ images: Array(4).fill('data:image/jpeg;base64,BBBB') });
+    expect(result).toEqual({
+      images: Array(4).fill('data:image/jpeg;base64,BBBB'),
+      notice: 'Usamos 4 de 6 páginas del PDF. Revisá que estén todos los temas.',
+    });
     expect(render).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe('what was left out is reported', () => {
+  beforeEach(() => {
+    photoToDataUrl.mockReset();
+    getDocument.mockReset();
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('a short PDF has no notice', async () => {
+    pdfWith(['Programa de Física I. Unidad 1: Cinemática, MRU y MRUV.']);
+    const result = await readProgrammeFile(file('programa.pdf', '%PDF', 'application/pdf'));
+    expect(result).not.toHaveProperty('notice');
+  });
+
+  it('a PDF over the text limit says how many pages were read', async () => {
+    // 10 pages of 9 000 letters: the first 4 fit in 40 000 characters.
+    pdfWith(Array.from({ length: 10 }, (_, i) => `${i}`.repeat(9000)));
+    const result = await readProgrammeFile(file('largo.pdf', '%PDF', 'application/pdf'));
+    expect('text' in result && result.text.length).toBe(MAX_PROGRAMME_TEXT);
+    expect(result.notice).toBe('El PDF es muy largo: leímos las primeras 4 páginas. Revisá que estén todos los temas.');
+  });
+
+  it('says "la primera página" when only one page fits', async () => {
+    pdfWith(['a'.repeat(30000), 'b'.repeat(30000)]);
+    const result = await readProgrammeFile(file('largo.pdf', '%PDF', 'application/pdf'));
+    expect(result.notice).toBe('El PDF es muy largo: leímos la primera página. Revisá que estén todos los temas.');
+  });
+
+  it('a text file over the limit says it was cut', async () => {
+    const result = await readProgrammeFile(file('programa.txt', 'a'.repeat(MAX_PROGRAMME_TEXT + 10)));
+    expect(result.notice).toBe('El archivo es muy largo: leímos el principio. Revisá que estén todos los temas.');
+  });
+
+  it('a scanned PDF with more pages than images says how many were used', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: vi.fn() } as never);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/jpeg;base64,BBBB');
+    pdfWith(['', '', '', '', '', '']);
+    const result = await readProgrammeFile(file('escaneado.pdf', '%PDF', 'application/pdf'));
+    expect(result.notice).toBe('Usamos 4 de 6 páginas del PDF. Revisá que estén todos los temas.');
+  });
+
+  it('a scanned PDF whose pages do not fit the size budget says how many were used', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: vi.fn() } as never);
+    // Each page is 1 MB even at the smallest encoding: only two fit.
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue(jpeg(1000));
+    pdfWith(['', '', '']);
+    const result = await readProgrammeFile(file('escaneado.pdf', '%PDF', 'application/pdf'));
+    expect('images' in result && result.images).toHaveLength(2);
+    expect(result.notice).toBe('Usamos 2 de 3 páginas del PDF por el tamaño. Revisá que estén todos los temas.');
+  });
+
+  it('photos left out for size are reported', () => {
+    expect(photosNotice(4, 4)).toBeUndefined();
+    expect(photosNotice(3, 4)).toBe('Usamos 3 de 4 fotos por el tamaño. Revisá que estén todos los temas.');
   });
 });
 

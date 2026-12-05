@@ -57,6 +57,18 @@ describe('ProgrammeImport', () => {
     vi.restoreAllMocks();
   });
 
+  it('shows what was left out of a long file on the review screen, and does not send the notice', async () => {
+    saveMateria(EMPTY);
+    const notice = 'El PDF es muy largo: leímos las primeras 4 páginas. Revisá que estén todos los temas.';
+    readProgrammeFile.mockResolvedValue({ text: 'Programa', notice });
+    importProgramme.mockResolvedValue(DRAFT);
+    render(<ProgrammeImport materia={EMPTY} onDone={vi.fn()} />);
+    pickFile('programa.pdf');
+    expect(await screen.findByDisplayValue('Cinemática')).toBeInTheDocument();
+    expect(screen.getByText(notice)).toBeInTheDocument();
+    expect(importProgramme).toHaveBeenCalledWith({ text: 'Programa' }, 't');
+  });
+
   it('shows the extracted programme for review and saves nothing before "Guardar programa"', async () => {
     saveMateria(EMPTY);
     readProgrammeFile.mockResolvedValue({ text: 'Programa' });

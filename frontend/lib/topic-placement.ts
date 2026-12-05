@@ -31,7 +31,8 @@ export type PlacementRequest = { topics?: PlacementTopic[]; pickWeek?: boolean }
 /** The placement fields of the generate reply, untrusted. */
 export type PlacementReply = { topicIds?: unknown; weekIndex?: unknown };
 
-type PlacementFields = Pick<StudySession, "weekId" | "weekPlacement" | "topicsPlacement" | "topicIds">;
+type PlacementFields = Pick<StudySession, "weekId" | "weekPlacement" | "topicsPlacement" | "topicIds"> &
+  Partial<Pick<StudySession, "classDate">>;
 
 /** The string ids of `ids` that are in `sent`, each once, in order, at most `max`. */
 export function keepSentIds(ids: unknown, sent: ReadonlySet<string>, max: number): string[] {
@@ -59,13 +60,70 @@ export function placementWeek(kept: readonly string[], topics: readonly Placemen
 }
 
 /**
+ * The number of the class's week: its `weekId`'s week, else the last dated
+ * week that started on or before its class date (as `weekForDate` in
+ * `lib/materias.ts`, not imported to keep this module type-only).
+ */
+function classWeekIndex(materia: Materia, session: PlacementFields): number | undefined {
+  if (session.weekId) return materia.weeks.find((week) => week.id === session.weekId)?.index;
+  const day = session.classDate ?? "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return undefined;
+  let found: { startDate: string; index: number } | undefined;
+  for (const week of materia.weeks) {
+    if (typeof week.startDate !== "string" || week.startDate > day) continue;
+    if (!found || week.startDate > found.startDate || (week.startDate === found.startDate && week.index > found.index)) {
+      found = { startDate: week.startDate, index: week.index };
+    }
+  }
+  return found?.index;
+}
+
+/**
+ * At most {@link MAX_PLACEMENT_TOPICS} of `topics` (in programme order), the
+ * most relevant when there are more: first those of the class's week and its
+ * neighbours, then those no class has yet (`seen` holds the topics the
+ * materia's classes are tagged with), then the rest; programme order within
+ * each group. The result keeps programme order.
+ */
+function mostRelevant<T extends { id: string }>(
+  materia: Materia,
+  session: PlacementFields,
+  topics: T[],
+  seen: ReadonlySet<string>,
+): T[] {
+  if (topics.length <= MAX_PLACEMENT_TOPICS) return topics;
+  const centre = classWeekIndex(materia, session);
+  const near = new Set<string>();
+  if (centre !== undefined) {
+    for (const week of materia.weeks) {
+      if (Math.abs(week.index - centre) <= 1) for (const id of week.topicIds) near.add(id);
+    }
+  }
+  const rank = (topic: T) => (near.has(topic.id) ? 0 : !seen.has(topic.id) ? 1 : 2);
+  const keep = new Set(
+    topics
+      .map((topic, position) => ({ topic, position, group: rank(topic) }))
+      .sort((a, b) => a.group - b.group || a.position - b.position)
+      .slice(0, MAX_PLACEMENT_TOPICS)
+      .map(({ topic }) => topic),
+  );
+  return topics.filter((topic) => keep.has(topic));
+}
+
+/**
  * Topics to send with a class's transcript: the class's week's topics when it
- * has a week, else every topic. When the weeks are undated and the week was
+ * has a week, else every topic; past {@link MAX_PLACEMENT_TOPICS}, the most
+ * relevant ones (see `mostRelevant`; `seen` are the topic ids the materia's
+ * classes already have). When the weeks are undated and the week was
  * not placed by hand, the model also picks the week (`pickWeek`), so each
  * topic carries its week's number. Nothing when there is nothing for the AI
  * to place (both placements by hand) or no programme.
  */
-export function topicPlacementRequest(materia: Materia | null, session: PlacementFields): PlacementRequest {
+export function topicPlacementRequest(
+  materia: Materia | null,
+  session: PlacementFields,
+  seen: ReadonlySet<string> = new Set(),
+): PlacementRequest {
   if (!materia || materia.topics.length === 0) return {};
   const pickWeek =
     materia.weeks.length > 0 && !materia.weeks.some((week) => week.startDate) && session.weekPlacement !== "user";
@@ -82,9 +140,8 @@ export function topicPlacementRequest(materia: Materia | null, session: Placemen
     }
   }
 
-  const topics: PlacementTopic[] = chosen
-    .filter((topic) => topic.id && topic.id.length <= MAX_PLACEMENT_ID && topic.title.trim())
-    .slice(0, MAX_PLACEMENT_TOPICS)
+  const eligible = chosen.filter((topic) => topic.id && topic.id.length <= MAX_PLACEMENT_ID && topic.title.trim());
+  const topics: PlacementTopic[] = mostRelevant(materia, session, eligible, seen)
     .map((topic) => {
       const number = weekOf.get(topic.id);
       return {

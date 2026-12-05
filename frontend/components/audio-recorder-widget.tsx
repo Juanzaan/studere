@@ -21,7 +21,7 @@ import { SessionSkeleton } from "@/components/session-skeleton";
 import { ClassPlacementFields, useClassPlacement } from "@/components/materias/class-placement-fields";
 import { talkedAboutFrom } from "@/lib/sentences";
 import { localDayKey } from "@/lib/local-date";
-import { getMateria } from "@/lib/materias";
+import { getMateria, topicIdsWithClasses } from "@/lib/materias";
 import { applyTopicPlacement, topicPlacementRequest } from "@/lib/topic-placement";
 
 /**
@@ -47,6 +47,7 @@ export function AudioRecorderWidget({ initialMateriaId = "" }: { initialMateriaI
   });
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const busyRef = useRef(false);
+  const startDayRef = useRef("");
   // The last recording, kept so a failed transcription never loses the class.
   const [savedAudio, setSavedAudio] = useState<{ url: string; name: string } | null>(null);
   const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
@@ -94,6 +95,9 @@ export function AudioRecorderWidget({ initialMateriaId = "" }: { initialMateriaI
   const startRecording = useCallback(async () => {
     // "Nueva materia…" open with no name: ask for it before recording.
     if (!placementRef.current.canStart()) return;
+    // The class is dated the day the recording starts, even if it ends after midnight.
+    startDayRef.current = localDayKey(new Date());
+    placementRef.current.startClockDate();
     if (intervalRef.current) clearInterval(intervalRef.current);
     try {
       setErrorMsg("");
@@ -172,7 +176,7 @@ export function AudioRecorderWidget({ initialMateriaId = "" }: { initialMateriaI
         ...(placementRef.current.placement() ?? {
           materiaId: "",
           course: "",
-          classDate: localDayKey(stamp),
+          classDate: startDayRef.current || localDayKey(stamp),
           weekPlacement: "ai" as const,
         }),
         fileName,
@@ -187,7 +191,7 @@ export function AudioRecorderWidget({ initialMateriaId = "" }: { initialMateriaI
         try {
           const token = await sessionToken(getToken);
           const materia = session.materiaId ? getMateria(session.materiaId) : null;
-          const placementAsk = topicPlacementRequest(materia, session);
+          const placementAsk = topicPlacementRequest(materia, session, materia ? topicIdsWithClasses(materia.id) : undefined);
           const ai = await generateStudySession({ transcript: rawText, language: "auto", ...placementAsk }, token || undefined);
           if (ai.summary?.trim()) session.summary = ai.summary;
           if (ai.keyConcepts.length > 0) session.keyConcepts = ai.keyConcepts;
