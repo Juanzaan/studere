@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { KOI_PALETTES, POND_ROUTES, POND_VARIANTS, pondVariantFor } from "@/lib/koi/pond-config";
 import { MOTION_EVENT, MOTION_KEY, readMotionPaused, setMotionPaused } from "@/lib/koi/motion-pref";
-import { buildMask, collectClipRects, PondSim, CELL_BLOCKED, CELL_EDGE, CELL_FREE } from "@/lib/koi/pond-engine";
+import { buildMask, collectClipRects, openWater, PondSim, CELL_BLOCKED, CELL_FREE } from "@/lib/koi/pond-engine";
 
 describe("pond variants", () => {
   it("gives each main page its own pond", () => {
@@ -102,14 +102,23 @@ describe("clipping", () => {
     expect(got.some((r) => r.l === 500 || r.l === 496)).toBe(false);
   });
 
-  it("marks cells that touch a rect as blocked and a card's rim as edge", () => {
+  it("marks cells that touch a rect as blocked", () => {
     const C = 10;
-    const mask = buildMask([{ l: 20, t: 20, r: 60, b: 60, card: true }, { l: 85, t: 0, r: 86, b: 5, card: false }], 10, 10, C, 8);
+    const mask = buildMask([{ l: 20, t: 20, r: 60, b: 60, card: true }, { l: 85, t: 0, r: 86, b: 5, card: false }], 10, 10, C);
     const cell = (x: number, y: number) => mask[Math.floor(y / C) * 10 + Math.floor(x / C)];
     expect(cell(5, 5)).toBe(CELL_FREE);
     expect(cell(40, 40)).toBe(CELL_BLOCKED);
-    expect(cell(22, 40)).toBe(CELL_EDGE);
+    expect(cell(22, 40)).toBe(CELL_BLOCKED);
     expect(cell(85, 2)).toBe(CELL_BLOCKED);
+  });
+
+  it("measures open water: cells to the nearest blocked cell or the pond's edge", () => {
+    const mask = buildMask([{ l: 0, t: 0, r: 30, b: 100, card: false }], 10, 10, 10);
+    const d = openWater(mask, 10, 10);
+    expect(d[5 * 10 + 1]).toBe(0);
+    expect(d[5 * 10 + 3]).toBe(1);
+    expect(d[5 * 10 + 6]).toBe(4);
+    expect(d[0 * 10 + 6]).toBe(1);
   });
 });
 
@@ -138,17 +147,96 @@ describe("pond simulation", () => {
     expect(phone.fishCount).toBe(v.phone);
   });
 
-  it("lets a surfacing koi over a card's rim but never into it", () => {
-    const sim = new PondSim({ width: 600, height: 400, cell: 6, phone: false, dark: false, seed: 3 });
-    sim.setVariant(pondVariantFor("/library")!);
-    sim.setClips([{ l: 300, t: 0, r: 600, b: 400, card: true }]);
+  /** Paint frames for `secs` seconds and return the cells of the last one. */
+  const run = (sim: PondSim, secs: number) => {
+    let cells = sim.cells();
+    for (let i = 0; i < Math.round(secs * 30); i++) {
+      sim.step(1 / 30);
+      cells = sim.cells();
+    }
+    return cells;
+  };
+
+  it("draws a koi in open water whole, at full strength", () => {
+    const sim = new PondSim({ width: 600, height: 400, cell: 6, phone: false, dark: false, seed: 5 });
+    sim.setVariant(pondVariantFor("/starred")!);
+    sim.setClips([]);
     sim.put(0, 300, 200, 0);
-    sim.surface(0);
-    sim.step(1 / 30);
-    const cols = Math.ceil(600 / 6);
-    const xs = sim.cells().map((c) => (c.index % cols) * 6);
-    expect(xs.some((x) => x >= 300)).toBe(true);
-    expect(Math.max(...xs)).toBeLessThan(300 + 12);
+    sim.put(1, 300, 320, 0);
+    const cells = run(sim, 0.5);
+    expect(cells.length).toBeGreaterThan(40);
+    expect(Math.max(...cells.map((c) => c.alpha))).toBeCloseTo(pondVariantFor("/starred")!.alpha, 2);
+  });
+
+  it("fades out a koi that goes under the page instead of drawing a fragment", () => {
+    const sim = new PondSim({ width: 600, height: 400, cell: 6, phone: false, dark: false, seed: 6 });
+    sim.setVariant(pondVariantFor("/integrations")!);
+    sim.setClips([]);
+    sim.put(0, 300, 200, 0);
+    run(sim, 0.5);
+    // A card now covers the koi's back half.
+    sim.setClips([{ l: 0, t: 0, r: 280, b: 400, card: true }]);
+    const first = run(sim, 1 / 30);
+    const peak = Math.max(...first.map((c) => c.alpha));
+    expect(peak).toBeGreaterThan(0);
+    expect(peak).toBeLessThan(pondVariantFor("/integrations")!.alpha);
+    expect(run(sim, 0.4)).toHaveLength(0);
+  });
+
+  it("shows no koi where no open water is big enough for one", () => {
+    const sim = new PondSim({ width: 600, height: 400, cell: 6, phone: false, dark: false, seed: 7 });
+    sim.setVariant(pondVariantFor("/dashboard")!);
+    // Content everywhere but a 30 px strip.
+    sim.setClips([{ l: 0, t: 0, r: 600, b: 370, card: true }]);
+    expect(sim.hasOpenWater).toBe(false);
+    expect(run(sim, 2)).toHaveLength(0);
+    expect(sim.marks()).toHaveLength(0);
+  });
+
+  it("does not show a koi while it passes a gap on its way to open water", () => {
+    const sim = new PondSim({ width: 800, height: 600, cell: 6, phone: false, dark: false, seed: 9 });
+    sim.setVariant(pondVariantFor("/billing")!);
+    // An 84 px corridor between two cards, and a big open room below.
+    sim.setClips([{ l: 0, t: 0, r: 800, b: 100, card: true }, { l: 0, t: 184, r: 800, b: 300, card: true }]);
+    sim.put(0, 400, 142, 0);
+    sim.cells();
+    expect(sim.fish[0].clear).toBe(true);
+    expect(run(sim, 0.3)).toHaveLength(0);
+  });
+
+  it("keeps a school whole: followers drop out of formation instead of going under the page", () => {
+    const sim = new PondSim({ width: 1000, height: 700, cell: 6, phone: false, dark: false, seed: 11 });
+    sim.setVariant(pondVariantFor("/upcoming")!);
+    sim.setClips([
+      { l: 0, t: 0, r: 1000, b: 120, card: true },
+      { l: 0, t: 120, r: 600, b: 420, card: true },
+      { l: 0, t: 560, r: 1000, b: 700, card: true },
+    ]);
+    let shown = 0, broken = 0;
+    for (let i = 0; i < 30 * 30; i++) {
+      sim.step(1 / 30);
+      sim.cells();
+      for (const f of sim.fish) {
+        if (f.vis <= 0.05) continue;
+        shown++;
+        if (f.cut > 0.1) broken++;
+      }
+    }
+    expect(shown).toBeGreaterThan(300);
+    expect(broken / shown).toBeLessThan(0.01);
+  });
+
+  it("steers koi into the open water", () => {
+    const sim = new PondSim({ width: 800, height: 600, cell: 6, phone: false, dark: false, seed: 8 });
+    sim.setVariant(pondVariantFor("/billing")!);
+    // Only the bottom-right quarter is open.
+    sim.setClips([{ l: 0, t: 0, r: 800, b: 300, card: true }, { l: 0, t: 300, r: 400, b: 600, card: true }]);
+    expect(sim.hasOpenWater).toBe(true);
+    sim.put(0, 100, 100, Math.PI);
+    const cells = run(sim, 12);
+    expect(cells.length).toBeGreaterThan(20);
+    expect(sim.fish[0].x).toBeGreaterThan(400);
+    expect(sim.fish[0].y).toBeGreaterThan(300);
   });
 });
 

@@ -34,8 +34,6 @@ export interface PondVariant {
   special: PondSpecial;
   /** Opacity of the koi; app pages sit below the landing's 0.92. */
   alpha: number;
-  /** Whether a koi now and then surfaces over a card's rim. */
-  surface: boolean;
 }
 
 /** [body, patch]. Light colours are the landing's; dark ones are lifted so they read on #1A1714. */
@@ -51,16 +49,16 @@ export const KOI_PALETTES: Record<KoiKind, { light: [string, string]; dark: [str
 };
 
 export const POND_VARIANTS: Record<string, PondVariant | null> = {
-  inicio: { id: "inicio", mood: "the home pond: a small mixed group, the liveliest", kinds: ["kohaku", "sumi", "kohaku", "ogon"], desktop: 4, phone: 1, size: 1, speed: 1, special: "none", alpha: 0.85, surface: true },
-  biblioteca: { id: "biblioteca", mood: "shelves of water lilies: two calm asagi under a drifting pad", kinds: ["asagi", "asagi"], desktop: 2, phone: 1, size: 1, speed: 0.75, special: "lily", alpha: 0.8, surface: true },
-  destacadas: { id: "destacadas", mood: "the gold ones, like the stars you gave", kinds: ["ogon", "ogon"], desktop: 2, phone: 1, size: 1, speed: 0.85, special: "none", alpha: 0.9, surface: true },
-  proximos: { id: "proximos", mood: "a school heading somewhere, like what comes next", kinds: ["kohaku", "asagi", "kohaku", "asagi", "kohaku"], desktop: 5, phone: 2, size: 0.62, speed: 1.1, special: "school", alpha: 0.8, surface: false },
-  estadisticas: { id: "estadisticas", mood: "black and white, precise, a little brisk", kinds: ["utsuri", "utsuri", "sumi"], desktop: 3, phone: 1, size: 0.9, speed: 1.15, special: "none", alpha: 0.75, surface: true },
-  integraciones: { id: "integraciones", mood: "one big kohaku, waiting for what is being built", kinds: ["kohaku"], desktop: 1, phone: 1, size: 1.5, speed: 0.55, special: "big", alpha: 0.85, surface: true },
-  plan: { id: "plan", mood: "a single slow gold koi; nothing to distract from the decision", kinds: ["ogon"], desktop: 1, phone: 0, size: 1.1, speed: 0.6, special: "none", alpha: 0.85, surface: false },
-  cuenta: { id: "cuenta", mood: "pastel koi at night, with drops on the water", kinds: ["lavanda", "menta"], desktop: 2, phone: 1, size: 1, speed: 0.8, special: "rain", alpha: 0.8, surface: false },
-  legal: { id: "legal", mood: "one small dark koi in the margin while you read", kinds: ["sumi"], desktop: 1, phone: 0, size: 0.8, speed: 0.6, special: "none", alpha: 0.7, surface: false },
-  perdido: { id: "perdido", mood: "the 404: one lost koi and a lily pad", kinds: ["kohaku"], desktop: 1, phone: 1, size: 1.25, speed: 0.7, special: "lily", alpha: 0.9, surface: false },
+  inicio: { id: "inicio", mood: "the home pond: a small mixed group, the liveliest", kinds: ["kohaku", "sumi", "kohaku", "ogon"], desktop: 4, phone: 1, size: 1, speed: 1, special: "none", alpha: 0.85 },
+  biblioteca: { id: "biblioteca", mood: "shelves of water lilies: two calm asagi under a drifting pad", kinds: ["asagi", "asagi"], desktop: 2, phone: 1, size: 1, speed: 0.75, special: "lily", alpha: 0.8 },
+  destacadas: { id: "destacadas", mood: "the gold ones, like the stars you gave", kinds: ["ogon", "ogon"], desktop: 2, phone: 1, size: 1, speed: 0.85, special: "none", alpha: 0.9 },
+  proximos: { id: "proximos", mood: "a school heading somewhere, like what comes next", kinds: ["kohaku", "asagi", "kohaku", "asagi", "kohaku"], desktop: 5, phone: 2, size: 0.62, speed: 1.1, special: "school", alpha: 0.8 },
+  estadisticas: { id: "estadisticas", mood: "black and white, precise, a little brisk", kinds: ["utsuri", "utsuri", "sumi"], desktop: 3, phone: 1, size: 0.9, speed: 1.15, special: "none", alpha: 0.75 },
+  integraciones: { id: "integraciones", mood: "one big kohaku, waiting for what is being built", kinds: ["kohaku"], desktop: 1, phone: 1, size: 1.5, speed: 0.55, special: "big", alpha: 0.85 },
+  plan: { id: "plan", mood: "a single slow gold koi; nothing to distract from the decision", kinds: ["ogon"], desktop: 1, phone: 0, size: 1.1, speed: 0.6, special: "none", alpha: 0.85 },
+  cuenta: { id: "cuenta", mood: "pastel koi at night, with drops on the water", kinds: ["lavanda", "menta"], desktop: 2, phone: 1, size: 1, speed: 0.8, special: "rain", alpha: 0.8 },
+  legal: { id: "legal", mood: "one small dark koi in the margin while you read", kinds: ["sumi"], desktop: 1, phone: 0, size: 0.8, speed: 0.6, special: "none", alpha: 0.7 },
+  perdido: { id: "perdido", mood: "the 404: one lost koi and a lily pad", kinds: ["kohaku"], desktop: 1, phone: 1, size: 1.25, speed: 0.7, special: "lily", alpha: 0.9 },
   // The study screen stays still: people read, answer quizzes and flip cards there.
   estudio: null,
 };

@@ -4,11 +4,13 @@
  *
  * - Koi are stamped into a grid of square cells, like the landing.
  * - A mask built from the page says where they may show: every cell that
- *   touches text, a control, an image or a card is blocked, so a koi is never
- *   drawn over anything you read or press; it swims "under" it and shows
- *   again in the gaps. Koi prefer open water, so they spend their time there.
- * - Now and then one surfaces over a card's rim: only the outer few pixels
- *   of the card (inside its padding), never over its content.
+ *   touches text, a control, an image or a card is blocked.
+ * - A koi is either a whole fish or not there: when any noticeable part of
+ *   it would be cut by the mask (or the pond's edge) it fades out in 300 ms,
+ *   and it fades back in only when its whole body is in open water. No
+ *   half-hidden fragments.
+ * - Koi steer toward "open water": gaps in the page big enough for a whole
+ *   body. A page with no such gap shows no koi at all.
  * - About 30 steps a second; painting touches only the cells a koi covers.
  *
  * `PondSim` is the pure part (tested); `createPond` wires it to a canvas,
@@ -20,15 +22,13 @@ import { MOTION_EVENT } from "./motion-pref";
 
 export const CELL_FREE = 0;
 export const CELL_BLOCKED = 1;
-/** A card's rim: blocked, except for a surfacing koi. */
-export const CELL_EDGE = 2;
 
 export interface ClipRect {
   l: number;
   t: number;
   r: number;
   b: number;
-  /** A surface (panel, card, row): its rim may host a surfacing koi. */
+  /** A surface (panel, card, row) rather than text or a control. */
   card: boolean;
 }
 
@@ -94,30 +94,40 @@ export function collectClipRects(root: Element, region: Region): ClipRect[] {
 }
 
 /** Grid of CELL_* values: what a koi may cover, cell by cell. */
-export function buildMask(rects: ClipRect[], cols: number, rows: number, C: number, band: number): Uint8Array {
+export function buildMask(rects: ClipRect[], cols: number, rows: number, C: number): Uint8Array {
   const mask = new Uint8Array(cols * rows);
   for (const c of rects) {
     const i0 = Math.max(0, Math.floor(c.l / C));
     const i1 = Math.min(cols - 1, Math.ceil(c.r / C) - 1);
     const j0 = Math.max(0, Math.floor(c.t / C));
     const j1 = Math.min(rows - 1, Math.ceil(c.b / C) - 1);
-    for (let j = j0; j <= j1; j++) {
-      for (let i = i0; i <= i1; i++) {
-        const k = j * cols + i;
-        if (c.card) {
-          const cx = (i + 0.5) * C;
-          const cy = (j + 0.5) * C;
-          const d = Math.min(cx - c.l, c.r - cx, cy - c.t, c.b - cy);
-          if (d < band) {
-            if (mask[k] === CELL_FREE) mask[k] = CELL_EDGE;
-            continue;
-          }
-        }
-        mask[k] = CELL_BLOCKED;
-      }
-    }
+    for (let j = j0; j <= j1; j++) mask.fill(CELL_BLOCKED, j * cols + i0, j * cols + i1 + 1);
   }
   return mask;
+}
+
+/**
+ * Open water: for each cell, how many cells to the nearest blocked cell or
+ * the pond's edge (chessboard distance; blocked cells are 0). Two passes.
+ */
+export function openWater(mask: Uint8Array, cols: number, rows: number): Uint16Array {
+  const d = new Uint16Array(cols * rows);
+  const at = (i: number, j: number) => (i < 0 || j < 0 || i >= cols || j >= rows ? 0 : d[j * cols + i]);
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      const k = j * cols + i;
+      if (mask[k] !== CELL_FREE) continue;
+      d[k] = Math.min(at(i - 1, j), at(i - 1, j - 1), at(i, j - 1), at(i + 1, j - 1)) + 1;
+    }
+  }
+  for (let j = rows - 1; j >= 0; j--) {
+    for (let i = cols - 1; i >= 0; i--) {
+      const k = j * cols + i;
+      if (mask[k] !== CELL_FREE) continue;
+      d[k] = Math.min(d[k], at(i + 1, j) + 1, at(i + 1, j + 1) + 1, at(i, j + 1) + 1, at(i - 1, j + 1) + 1);
+    }
+  }
+  return d;
 }
 
 // ── Simulation ─────────────────────────────────────────────────────────────
@@ -137,6 +147,14 @@ interface Fish {
   dartT: number;
   wt: number;
   pa: number;
+  /** 0..1: how much of the koi is drawn (fades, never pops). */
+  vis: number;
+  /** Whether the whole body was clear of the page on the last paint. */
+  clear: boolean;
+  /** Share of the body's cells cut by the page on the last paint. */
+  cut: number;
+  /** Where in open water it is heading, in px. */
+  home: { x: number; y: number } | null;
 }
 
 interface Ring {
@@ -180,10 +198,14 @@ const wrapA = (a: number) => {
 
 const LILY = { light: ["#6F8F5C", "#E9B7C0"], dark: ["#5E7F50", "#D9A3AE"] };
 const WAKE = { light: "#8A590B", dark: "#E8B84A" };
-/** How far into a card a surfacing koi may come, in px (cards have >= 12 px of padding). */
-export const RIM = 8;
 /** Phones: px along each side where koi stay hidden. */
 const PHONE_GUTTER = 24;
+/** Fade in or out over this many seconds. */
+const FADE = 0.3;
+/** A visible koi starts fading once more than this share of it is cut (a fin tip, no more). */
+const CUT_HIDE = 0.02;
+/** Extra cells of open water a koi needs around its body to appear or settle, so it has room to turn. */
+const ROOM = 2;
 
 export class PondSim {
   W = 0;
@@ -194,20 +216,24 @@ export class PondSim {
   phone = false;
   dark = false;
   mask: Uint8Array = new Uint8Array(0);
+  /** Distance (cells) to the nearest content or edge; see `openWater`. */
+  water: Uint16Array = new Uint16Array(0);
   variant: PondVariant | null = null;
   fish: Fish[] = [];
   wake: { x: number; y: number; a: number; life: number }[] = [];
   rings: Ring[] = [];
-  lily: { x: number; y: number; vx: number; vy: number } | null = null;
+  lily: { x: number; y: number; ax: number; ay: number; ph: number; vis: number } | null = null;
   mouse = { x: -1e4, y: -1e4 };
   t = 0;
-  private surf: { f: Fish; until: number } | null = null;
-  private nextSurf = 6;
+  /** Cells deep enough for a whole koi, as candidate homes. */
+  private homes: number[] = [];
   private nextDrop = 2;
   private rand: () => number;
   private val = new Float32Array(0);
   private col = new Int16Array(0);
   private touched: number[] = [];
+  private stamped = 0;
+  private cutCells = 0;
 
   constructor(o: SimOptions) {
     this.rand = rng(o.seed ?? (Math.random() * 1e9) | 0);
@@ -217,6 +243,11 @@ export class PondSim {
 
   get fishCount() {
     return this.fish.length;
+  }
+
+  /** Whether any gap on the page is big enough for a whole koi. */
+  get hasOpenWater() {
+    return this.homes.length > 0;
   }
 
   resize(w: number, h: number, C: number, phone: boolean) {
@@ -229,7 +260,7 @@ export class PondSim {
     this.rows = Math.max(1, Math.ceil(h / C));
     this.val = new Float32Array(this.cols * this.rows);
     this.col = new Int16Array(this.cols * this.rows);
-    this.mask = new Uint8Array(this.cols * this.rows);
+    this.setClips([]);
     for (const f of this.fish) {
       f.x = Math.min(Math.max(f.x, 0), w);
       f.y = Math.min(Math.max(f.y, 0), h);
@@ -237,13 +268,26 @@ export class PondSim {
     if (changed && this.variant) this.setVariant(this.variant);
   }
 
+  /** Half a body plus fins, in cells: the open water a koi needs around its middle. */
+  private need(len: number, r: number) {
+    return Math.ceil((len * 0.85) / 2 + r) + 1;
+  }
+
   setClips(rects: ClipRect[]) {
-    // On a phone the side gutters are a few pixels wide: a koi there reads as
-    // a glitch at the screen's edge, so it only shows in real open water.
+    // On a phone the side gutters are a few pixels wide: keep koi out of them.
     const all = this.phone
       ? [...rects, { l: -1, t: -1, r: PHONE_GUTTER, b: this.H + 1, card: false }, { l: this.W - PHONE_GUTTER, t: -1, r: this.W + 1, b: this.H + 1, card: false }]
       : rects;
-    this.mask = buildMask(all, this.cols, this.rows, this.C, RIM);
+    this.mask = buildMask(all, this.cols, this.rows, this.C);
+    this.water = openWater(this.mask, this.cols, this.rows);
+    let need = 0;
+    for (const f of this.fish) need = Math.max(need, this.need(f.len, f.r) + ROOM);
+    if (!this.fish.length) need = 9;
+    this.homes = [];
+    for (let k = 0; k < this.water.length; k++) if (this.water[k] >= need) this.homes.push(k);
+    // A home that went under the page: pick another.
+    for (const f of this.fish) if (f.home && this.waterAt(f.home.x, f.home.y) < need) f.home = null;
+    if (this.lily && this.waterAt(this.lily.ax, this.lily.ay) < 6) this.placeLily();
   }
 
   setVariant(v: PondVariant) {
@@ -251,9 +295,35 @@ export class PondSim {
     const n = this.phone ? v.phone : v.desktop;
     this.fish = [];
     this.wake = [];
-    this.surf = null;
     for (let i = 0; i < n; i++) this.fish.push(this.spawn(i, v));
-    this.lily = v.special === "lily" ? { x: this.W * (0.55 + 0.3 * this.rand()), y: this.H * (0.3 + 0.5 * this.rand()), vx: 6, vy: 3 } : null;
+    this.lily = null;
+    if (v.special === "lily") {
+      this.lily = { x: 0, y: 0, ax: 0, ay: 0, ph: this.rand() * 6, vis: 0 };
+      this.placeLily();
+    }
+    this.setClipsFromMask();
+  }
+
+  /** Recompute homes for the new koi sizes without re-reading the page. */
+  private setClipsFromMask() {
+    let need = 9;
+    for (const f of this.fish) need = Math.max(need, this.need(f.len, f.r) + ROOM);
+    this.homes = [];
+    for (let k = 0; k < this.water.length; k++) if (this.water[k] >= need) this.homes.push(k);
+  }
+
+  private placeLily() {
+    const L = this.lily;
+    if (!L) return;
+    const cands: number[] = [];
+    for (let k = 0; k < this.water.length; k++) if (this.water[k] >= 7) cands.push(k);
+    if (!cands.length) {
+      L.ax = L.ay = -1e4;
+      return;
+    }
+    const k = cands[(this.rand() * cands.length) | 0];
+    L.ax = ((k % this.cols) + 0.5) * this.C;
+    L.ay = (((k / this.cols) | 0) + 0.5) * this.C;
   }
 
   private spawn(i: number, v: PondVariant): Fish {
@@ -276,6 +346,10 @@ export class PondSim {
       dartT: 3 + this.rand() * 6,
       wt: 0,
       pa: fromLeft ? 0 : Math.PI,
+      vis: 0,
+      clear: false,
+      cut: 1,
+      home: null,
     };
   }
 
@@ -291,16 +365,28 @@ export class PondSim {
     for (let k = 0; k < f.len; k++) f.trail.push(x - Math.cos(a) * k * this.C * 0.85, y - Math.sin(a) * k * this.C * 0.85);
   }
 
-  surface(i: number) {
-    const f = this.fish[i];
-    if (f) this.surf = { f, until: this.t + 1.2 };
-  }
-
-  private maskAt(x: number, y: number) {
+  private waterAt(x: number, y: number) {
     const i = Math.floor(x / this.C);
     const j = Math.floor(y / this.C);
-    if (i < 0 || j < 0 || i >= this.cols || j >= this.rows) return CELL_FREE;
-    return this.mask[j * this.cols + i];
+    if (i < 0 || j < 0 || i >= this.cols || j >= this.rows) return 0;
+    return this.water[j * this.cols + i];
+  }
+
+  /** A home in open water, the nearest of a few random picks. */
+  private pickHome(f: Fish) {
+    if (!this.homes.length) return null;
+    let best: { x: number; y: number } | null = null;
+    let bd = Infinity;
+    for (let n = 0; n < 6; n++) {
+      const k = this.homes[(this.rand() * this.homes.length) | 0];
+      const x = ((k % this.cols) + 0.5) * this.C, y = (((k / this.cols) | 0) + 0.5) * this.C;
+      const d = Math.hypot(x - f.x, y - f.y) + this.rand() * 80;
+      if (d < bd) {
+        bd = d;
+        best = { x, y };
+      }
+    }
+    return best;
   }
 
   step(dt: number) {
@@ -317,120 +403,127 @@ export class PondSim {
       if (r.a <= 0) this.rings.splice(k, 1);
     }
     if (!v) return;
-    const { W, H } = this;
+    const { W, H, C } = this;
     const lead = this.fish[0];
     for (let i = 0; i < this.fish.length; i++) {
       const f = this.fish[i];
+      const need = this.need(f.len, f.r);
+      // Whole or nothing: fade in only when the whole body is clear and the koi
+      // is in open water (not just passing a gap on its way there), fade out as
+      // soon as a noticeable part of it is cut.
+      const show = f.vis > 0 ? f.cut <= CUT_HIDE : f.clear && this.waterAt(f.x, f.y) >= need + ROOM;
+      const target = this.homes.length && show ? 1 : 0;
+      if (target > f.vis) f.vis = Math.min(1, f.vis + dt / FADE);
+      else if (target < f.vis) f.vis = Math.max(0, f.vis - dt / FADE);
+
       let desired: number;
       let speed = f.sp;
-      if (v.special === "school" && i > 0 && lead) {
-        // Keep a loose wedge behind the first koi.
+      // Keep a loose wedge behind the first koi, but only while the slot is in
+      // open water: a follower never chases its slot under the page.
+      let slot: { x: number; y: number } | null = null;
+      if (v.special === "school" && i > 0 && lead && lead.vis > 0.5) {
         const side = i % 2 ? 1 : -1;
         const back = Math.ceil(i / 2) * 26;
-        const tx = lead.x - Math.cos(lead.a) * back - Math.sin(lead.a) * side * 18 * Math.ceil(i / 2);
-        const ty = lead.y - Math.sin(lead.a) * back + Math.cos(lead.a) * side * 18 * Math.ceil(i / 2);
-        desired = Math.atan2(ty - f.y, tx - f.x);
-        const d = Math.hypot(tx - f.x, ty - f.y);
+        const sx = lead.x - Math.cos(lead.a) * back - Math.sin(lead.a) * side * 18 * Math.ceil(i / 2);
+        const sy = lead.y - Math.sin(lead.a) * back + Math.cos(lead.a) * side * 18 * Math.ceil(i / 2);
+        if (this.waterAt(sx, sy) >= need && this.waterAt(f.x, f.y) >= need) slot = { x: sx, y: sy };
+      }
+      if (slot) {
+        desired = Math.atan2(slot.y - f.y, slot.x - f.x);
+        const d = Math.hypot(slot.x - f.x, slot.y - f.y);
         speed = f.sp * Math.min(1.6, 0.7 + d / 60);
       } else {
         f.turn += (this.rand() - 0.5) * dt * 4;
         f.turn *= 0.97;
         desired = f.a + f.turn;
-        // Loose school for the others: keep apart, drift the same way.
-        let ax = 0, ay = 0, sx = 0, sy = 0;
+        // Keep apart from the others.
+        let sx = 0, sy = 0;
         for (const g of this.fish) {
           if (g === f) continue;
-          const dx = g.x - f.x, dy = g.y - f.y, d2 = dx * dx + dy * dy;
-          if (d2 < 160 * 160) {
-            ax += Math.cos(g.a);
-            ay += Math.sin(g.a);
-            if (d2 < 55 * 55) { sx -= dx; sy -= dy; }
-          }
+          const dx = g.x - f.x, dy = g.y - f.y;
+          if (dx * dx + dy * dy < 55 * 55) { sx -= dx; sy -= dy; }
         }
-        if (ax || ay || sx || sy) desired = Math.atan2(Math.sin(desired) + ay * 0.2 + sy * 0.02, Math.cos(desired) + ax * 0.2 + sx * 0.02);
-        // Prefer open water: if the way ahead is under the page, lean toward a gap.
-        const look = 48;
-        if (this.maskAt(f.x + Math.cos(f.a) * look, f.y + Math.sin(f.a) * look) !== CELL_FREE) {
-          for (const off of [0.7, -0.7, 1.4, -1.4]) {
-            const a2 = f.a + off;
-            if (this.maskAt(f.x + Math.cos(a2) * look, f.y + Math.sin(a2) * look) === CELL_FREE) {
-              desired = wrapA(desired + wrapA(a2 - desired) * 0.6);
-              break;
+        if (sx || sy) desired = Math.atan2(Math.sin(desired) + sy * 0.02, Math.cos(desired) + sx * 0.02);
+        const here = this.waterAt(f.x, f.y);
+        if (here < need && (f.vis > 0 || here > 0)) {
+          // Drifting out of open water (or near it): head back to the deepest
+          // water close by, never straight across the page.
+          f.home = null;
+          let best = desired, bw = -1;
+          for (let k = 0; k < 12; k++) {
+            const a2 = desired + (k * Math.PI) / 6;
+            const w = this.waterAt(f.x + Math.cos(a2) * C * 3, f.y + Math.sin(a2) * C * 3);
+            if (w > bw) { bw = w; best = a2; }
+          }
+          desired = best;
+          speed *= 0.8;
+        } else if (here < need) {
+          // Hidden and under the page: swim to a home in open water.
+          if (!f.home || Math.hypot(f.home.x - f.x, f.home.y - f.y) < C * 2) f.home = this.pickHome(f);
+          if (f.home) desired = Math.atan2(f.home.y - f.y, f.home.x - f.x);
+        } else {
+          f.home = null;
+          // In open water: if the way ahead gets shallow, turn toward deeper water.
+          const look = need * C;
+          if (this.waterAt(f.x + Math.cos(desired) * look, f.y + Math.sin(desired) * look) < need) {
+            let best = desired, bw = -1;
+            for (const off of [0.5, -0.5, 1.1, -1.1, 1.8, -1.8, Math.PI]) {
+              const a2 = desired + off;
+              const w = this.waterAt(f.x + Math.cos(a2) * look, f.y + Math.sin(a2) * look);
+              if (w > bw) { bw = w; best = a2; }
             }
+            desired = best;
+            speed *= 0.8;
           }
         }
         f.dartT -= dt;
         if (f.dartT <= 0) {
           f.dart = 0.35;
           f.dartT = 4 + this.rand() * 6;
-          f.a += (this.rand() - 0.5) * 0.6;
         }
       }
       // Give the cursor room: a koi never parks where you point.
       const md = Math.hypot(this.mouse.x - f.x, this.mouse.y - f.y);
       if (md < 90) desired = Math.atan2(f.y - this.mouse.y, f.x - this.mouse.x);
-      // Stay in the pond (koi arriving from outside swim in first).
-      const m = 36;
-      const inside = f.x > -10 && f.x < W + 10 && f.y > -10 && f.y < H + 10;
-      if (inside) {
-        if (f.x < m) desired = Math.atan2(Math.sin(desired), Math.abs(Math.cos(desired)) + 1);
-        if (f.x > W - m) desired = Math.atan2(Math.sin(desired), -Math.abs(Math.cos(desired)) - 1);
-        if (f.y < m) desired = Math.atan2(Math.abs(Math.sin(desired)) + 1, Math.cos(desired));
-        if (f.y > H - m) desired = Math.atan2(-Math.abs(Math.sin(desired)) - 1, Math.cos(desired));
-      } else {
-        desired = Math.atan2(H / 2 - f.y, W / 2 - f.x);
-      }
+      // Koi arriving from outside swim in first.
+      if (!(f.x > -10 && f.x < W + 10 && f.y > -10 && f.y < H + 10) && !f.home) desired = Math.atan2(H / 2 - f.y, W / 2 - f.x);
       if (f.dart > 0) {
         f.dart -= dt;
-        speed *= 1.7;
+        speed *= 1.6;
       }
-      f.a += wrapA(desired - f.a) * Math.min(1, dt * (v.special === "big" ? 0.9 : 1.4));
+      f.a += wrapA(desired - f.a) * Math.min(1, dt * (v.special === "big" ? 1.2 : 1.8));
       const sp = speed * (1 + 0.15 * Math.sin(this.t * 3 + f.seed));
       f.x += Math.cos(f.a) * sp * dt;
       f.y += Math.sin(f.a) * sp * dt;
       const tr = f.trail;
-      if (!tr.length || Math.hypot(tr[0] - f.x, tr[1] - f.y) > this.C * 0.85) {
+      if (!tr.length || Math.hypot(tr[0] - f.x, tr[1] - f.y) > C * 0.85) {
         tr.unshift(f.x, f.y);
         if (tr.length > f.len * 2) tr.length = f.len * 2;
       }
-      // Wake: a faint V behind the tail, denser on a dart or a hard turn.
+      // Wake: a faint V behind the tail, only behind a koi you can see.
       const da = Math.abs(wrapA(f.a - f.pa)) / Math.max(dt, 1e-3);
       f.pa = f.a;
       f.wt -= dt;
-      if (f.wt <= 0 && tr.length >= 4) {
+      if (f.vis > 0.95 && f.wt <= 0 && tr.length >= 4) {
         f.wt = f.dart > 0 || da > 2 ? 0.08 : 0.16;
         this.wake.push({ x: tr[tr.length - 2], y: tr[tr.length - 1], a: f.a, life: 0.6 });
       }
     }
     if (this.lily) {
       const L = this.lily;
-      L.x += L.vx * dt;
-      L.y += L.vy * dt;
-      if (L.x < 40 || L.x > W - 40) L.vx = -L.vx;
-      if (L.y < 40 || L.y > H - 40) L.vy = -L.vy;
+      L.ph += dt * 0.25;
+      L.x = L.ax + Math.cos(L.ph) * 14;
+      L.y = L.ay + Math.sin(L.ph * 0.8) * 9;
+      const ok = this.waterAt(L.x, L.y) >= 5;
+      if (ok) L.vis = Math.min(1, L.vis + dt / FADE);
+      else L.vis = Math.max(0, L.vis - dt / FADE);
     }
-    // Surfacing: one koi at a time comes up over a card's rim for 1.2 s.
-    if (this.surf && (this.t > this.surf.until || !this.fish.includes(this.surf.f))) {
-      this.rings.push({ x: this.surf.f.x, y: this.surf.f.y, r: 4, a: 0.5 });
-      this.surf = null;
-      this.nextSurf = this.t + 10 + this.rand() * 6;
-    }
-    if (!this.surf && v.surface && this.t > this.nextSurf) {
-      this.nextSurf = this.t + 0.5;
-      for (const f of this.fish) {
-        if (this.maskAt(f.x, f.y) === CELL_EDGE) {
-          this.surf = { f, until: this.t + 1.2 };
-          this.rings.push({ x: f.x, y: f.y, r: 4, a: 0.5 });
-          break;
-        }
-      }
-    }
-    // Rain: a drop now and then, only where nothing is written.
+    // Rain: a drop now and then, only in open water.
     if (v.special === "rain" && this.t > this.nextDrop) {
       this.nextDrop = this.t + 2.5 + this.rand() * 3;
       for (let tries = 0; tries < 12; tries++) {
         const x = 30 + this.rand() * (W - 60), y = 30 + this.rand() * (H - 60);
-        if (this.maskAt(x, y) === CELL_FREE) {
+        if (this.waterAt(x, y) >= 6) {
           this.rings.push({ x, y, r: 3, a: 0.55 });
           break;
         }
@@ -442,13 +535,20 @@ export class PondSim {
     const C = this.C, cols = this.cols, rows = this.rows;
     const ci = x / C, cj = y / C, R = Math.ceil(r);
     for (let j = (cj | 0) - R; j <= (cj | 0) + R; j++) {
-      if (j < 0 || j >= rows) continue;
       for (let i = (ci | 0) - R; i <= (ci | 0) + R; i++) {
-        if (i < 0 || i >= cols) continue;
         const dx = i + 0.5 - ci, dy = j + 0.5 - cj;
         if (dx * dx + dy * dy > r * r) continue;
+        this.stamped++;
+        // Off the pond counts as cut, like a cell under the page.
+        if (j < 0 || j >= rows || i < 0 || i >= cols) {
+          this.cutCells++;
+          continue;
+        }
         const q = j * cols + i;
-        if (this.val[q] === 0) this.touched.push(q);
+        if (this.val[q] === 0) {
+          this.touched.push(q);
+          if (this.mask[q] !== CELL_FREE) this.cutCells++;
+        }
         if (this.val[q] < v) {
           this.val[q] = v;
           this.col[q] = c;
@@ -485,46 +585,35 @@ export class PondSim {
     }
   }
 
-  /** Cells to paint this frame, already clipped. */
+  /** Emits the stamped cells that are in open water, at `alpha`, and clears the grid. */
+  private flush(colors: string[], alpha: number, out: PaintCell[]) {
+    for (const q of this.touched) {
+      if (alpha > 0 && this.mask[q] === CELL_FREE) out.push({ index: q, color: colors[this.col[q]], alpha: this.val[q] >= 0.9 ? alpha : alpha * 0.65 });
+      this.val[q] = 0;
+    }
+    this.touched.length = 0;
+  }
+
+  /** Cells to paint this frame, already clipped. Also records how much of each koi is cut. */
   cells(): PaintCell[] {
     const out: PaintCell[] = [];
     const v = this.variant;
     if (!v) return out;
     const colors: string[] = [];
-    const alpha = v.alpha;
-    const emit = (allowEdgeNear: Fish | null) => {
-      const C = this.C;
-      let hx = 0, hy = 0, R2 = 0;
-      if (allowEdgeNear && allowEdgeNear.trail.length) {
-        hx = allowEdgeNear.trail[0];
-        hy = allowEdgeNear.trail[1];
-        const R = allowEdgeNear.len * C * 0.85 * 0.4;
-        R2 = R * R;
-      }
-      for (const q of this.touched) {
-        const m = this.mask[q];
-        let ok = m === CELL_FREE;
-        if (!ok && m === CELL_EDGE && allowEdgeNear) {
-          const dx = ((q % this.cols) + 0.5) * C - hx, dy = (((q / this.cols) | 0) + 0.5) * C - hy;
-          ok = dx * dx + dy * dy < R2;
-        }
-        if (ok) out.push({ index: q, color: colors[this.col[q]], alpha: this.val[q] >= 0.9 ? alpha : alpha * 0.65 });
-        this.val[q] = 0;
-      }
-      this.touched.length = 0;
-    };
-    for (const f of this.fish) if (!this.surf || f !== this.surf.f) this.drawFish(f, colors);
-    emit(null);
-    if (this.surf) {
-      this.drawFish(this.surf.f, colors);
-      emit(this.surf.f);
+    for (const f of this.fish) {
+      this.stamped = this.cutCells = 0;
+      this.drawFish(f, colors);
+      f.cut = this.stamped ? this.cutCells / this.stamped : 1;
+      f.clear = this.stamped > 0 && this.cutCells === 0;
+      // Round to steps of 0.05 so a fade paints in a few batches, not one per cell.
+      this.flush(colors, Math.round(v.alpha * f.vis * 20) / 20, out);
     }
-    if (this.lily) {
+    const L = this.lily;
+    if (L && L.vis > 0) {
       // Drawn after the koi: they pass under the pad.
       const pal = LILY[this.dark ? "dark" : "light"];
       const b = colors.length;
       colors.push(pal[0], pal[1]);
-      const L = this.lily;
       const r = this.phone ? 2.6 : 3.2;
       const C = this.C;
       const ci = L.x / C, cj = L.y / C;
@@ -541,16 +630,16 @@ export class PondSim {
           this.col[q] = i === Math.round(ci - 1) && j === Math.round(cj) ? b + 1 : b;
         }
       }
-      emit(null);
+      this.flush(colors, Math.round(v.alpha * L.vis * 20) / 20, out);
     }
     return out;
   }
 
-  /** Wake and ring dots (in px), clipped like the koi. */
+  /** Wake and ring dots (in px), only in open water. */
   marks(): { x: number; y: number; alpha: number }[] {
     const out: { x: number; y: number; alpha: number }[] = [];
     const C = this.C;
-    const ok = (x: number, y: number) => x >= 0 && y >= 0 && x < this.W && y < this.H && this.maskAt(x, y) === CELL_FREE;
+    const ok = (x: number, y: number) => this.waterAt(x, y) >= 2;
     for (const e of this.wake) {
       const al = (e.life / 0.6) * 0.3;
       for (let sd = -1; sd <= 1; sd += 2) {
@@ -610,6 +699,12 @@ export interface PondStats {
   /** Mean time to re-read the page for clipping, ms. */
   clipMs: number;
   cells: number;
+  /** Koi drawn this frame. */
+  shown: number;
+  /** Koi drawn this frame while part of the body is cut (should stay 0, or briefly while fading out). */
+  partial: number;
+  /** Largest cut share among koi drawn this frame. */
+  maxCut: number;
 }
 
 declare global {
@@ -772,6 +867,9 @@ export function createPond(canvas: HTMLCanvasElement, opts: PondOptions): PondHa
     frameMs: frames ? frameMs / frames : 0,
     clipMs: clipRuns ? clipMs / clipRuns : 0,
     cells: lastCells,
+    shown: sim.fish.filter((f) => f.vis > 0.05).length,
+    partial: sim.fish.filter((f) => f.vis > 0.05 && f.cut > 0).length,
+    maxCut: Math.max(0, ...sim.fish.filter((f) => f.vis > 0.05).map((f) => f.cut)),
   });
 
   return {
