@@ -23,5 +23,9 @@ function fnv1a(text: string): string {
 
 /** Stable id for an item: kind prefix + hash of its normalized text. */
 export function itemId(kind: ItemKind, text: string): string {
-  return PREFIX[kind] + fnv1a(normalizeKey(text));
+  // normalizeKey drops everything outside [a-z0-9], so text in other scripts
+  // (Cyrillic, CJK, Arabic...) or symbols only would all hash alike; fall back
+  // to the raw text, lowercased with whitespace collapsed.
+  const key = normalizeKey(text) || text.toLowerCase().replace(/\s+/g, " ").trim();
+  return PREFIX[kind] + fnv1a(key);
 }

@@ -16,4 +16,11 @@ describe('itemId', () => {
     expect(itemId('card', 'hola')).toMatch(/^f_[0-9a-f]{8}$/);
     expect(itemId('concept', 'hola')).toMatch(/^c_[0-9a-f]{8}$/);
   });
+
+  it('keeps text with no Latin letters or digits distinct', () => {
+    expect(itemId('quiz', 'Что такое ген?')).not.toBe(itemId('quiz', 'Что такое клетка?'));
+    expect(itemId('quiz', 'Что такое ген?')).toBe(itemId('quiz', '  что   ТАКОЕ  ген? '));
+    expect(itemId('quiz', 'Что такое ген?')).not.toBe('q_811c9dc5');
+    expect(itemId('card', '日本語')).not.toBe(itemId('card', '中文'));
+  });
 });
