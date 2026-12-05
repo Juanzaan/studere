@@ -50,6 +50,32 @@ test('koi do not jump back on scroll', async ({ page }) => {
   expect(Math.abs(after.y - before.y)).toBeLessThan(Math.max(12, (after.t - before.t) * 0.2));
 });
 
+/** Samples the pond canvas opacity every 25 ms. */
+async function opacities(page: Page, ms: number) {
+  return page.evaluate((ms) => new Promise<number[]>((done) => {
+    const cv = document.getElementById('pond')!, out: number[] = [], t0 = performance.now();
+    (function tick() { out.push(+getComputedStyle(cv).opacity); performance.now() - t0 < ms ? setTimeout(tick, 25) : done(out); })();
+  }), ms);
+}
+
+test('koi fade in past the hero and fade out back over it', async ({ page }) => {
+  await open(page);
+  await page.mouse.move(700, 450);
+  // Down past the hero in one go: they fade in over ~0.3 s instead of popping.
+  const sample = opacities(page, 700);
+  await page.evaluate(() => scrollTo({ top: document.getElementById('hero')!.offsetHeight, behavior: 'instant' }));
+  let o = await sample;
+  expect(o.some((v) => v > 0.05 && v < 0.95), `in: ${o.join(',')}`).toBe(true);
+  expect(o[o.length - 1]).toBe(1);
+  // Back up over the hero: they fade out, then the pond stops.
+  const back = opacities(page, 700);
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  o = await back;
+  expect(o.some((v) => v > 0.05 && v < 0.95), `out: ${o.join(',')}`).toBe(true);
+  expect(o[o.length - 1]).toBe(0);
+  await expect.poll(() => page.evaluate(() => (window as any).__pond.running)).toBe(false);
+});
+
 test('feeding shows no toast and brings a gold companion', async ({ page }) => {
   await open(page);
   await restAfterHero(page);

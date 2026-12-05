@@ -1178,12 +1178,20 @@ section.block.pinned{padding:0;height:400vh}
       for(var s=0;s<n;s++){var a=s/n*6.283;cx.fillRect(((r.x+Math.cos(a)*r.r)/C|0)*C+1,((r.y+Math.sin(a)*r.r*.6)/C|0)*C+1,C-2,C-2)}}
     cx.globalAlpha=1;
   }
-  function loop(ts){raf=0;if(!running)return;var dt=Math.min(.033,(ts-last)/1000||.016);last=ts;step(dt);paint();raf=requestAnimationFrame(loop)}
-  function live(){return (heroOut||tourLive())&&document.documentElement.dataset.motion!=='paused'&&!document.hidden}
+  // The pond fades in and out in 0.3 s (like the app's ponds) as you cross the hero's edge, instead of
+  // popping; pausing or hiding the tab still stops it at once.
+  var fade=0;cv.style.opacity=0;
+  function loop(ts){raf=0;if(!running)return;var dt=Math.min(.033,(ts-last)/1000||.016);last=ts;
+    var on=live(),f=on?Math.min(1,fade+dt/.3):Math.max(0,fade-dt/.3);if(f!==fade){fade=f;cv.style.opacity=f}
+    if(!on&&!fade){stop();return}
+    step(dt);paint();raf=requestAnimationFrame(loop)}
+  function canRun(){return document.documentElement.dataset.motion!=='paused'&&!document.hidden}
+  function live(){return (heroOut||tourLive())&&canRun()}
   function tourLive(){return typeof tour!=='undefined'&&(tour.on||tour.offer)}
   function start(){if(running||!live())return;running=true;last=performance.now();raf=requestAnimationFrame(loop)}
-  function stop(){running=false;if(raf)cancelAnimationFrame(raf);raf=0;cx.clearRect(0,0,W,H);if(hooks.stop)hooks.stop()}
-  function sync(){live()?start():stop()}
+  function stop(){running=false;if(raf)cancelAnimationFrame(raf);raf=0;fade=0;cv.style.opacity=0;cx.clearRect(0,0,W,H);if(hooks.stop)hooks.stop()}
+  // Back over the hero a running pond fades out first (the loop stops it); anything else stops it now.
+  function sync(){if(live())start();else if(!running||!canRun())stop()}
   // Extension points for el profe, the walkthrough and the finale (below, same scope).
   var hooks={};
   measure();
