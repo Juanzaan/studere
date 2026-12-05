@@ -203,16 +203,82 @@ describe("hydrateStorage", () => {
     expect(getSessionById("t")).not.toBeNull();
   });
 
-  it("does not let legacy data overwrite a newer copy already in the database", async () => {
+  it("legacy copy edited after migration wins while the database copy is unedited", async () => {
     const user = newUser();
+    localStorage.setItem(SESSIONS_KEY, JSON.stringify([session("x", "Original")]));
     await hydrateStorage(user);
-    upsertSession(session("x", "Editada"));
+    await flushStorageWrites();
+    expect(localStorage.getItem(SESSIONS_KEY)).toBeNull();
+    // An old-version tab keeps editing and writes the legacy key again.
+    localStorage.setItem(SESSIONS_KEY, JSON.stringify([session("x", "Editada en la pestaña vieja")]));
+    resetStorageForTests();
+    await hydrateStorage(user);
+    expect(getSessionById("x")?.title).toBe("Editada en la pestaña vieja");
+    expect(localStorage.getItem(SESSIONS_KEY)).toBeNull();
+    // And it is persisted, not only on screen.
     await flushStorageWrites();
     resetStorageForTests();
-    localStorage.setItem(SESSIONS_KEY, JSON.stringify([session("x", "Vieja")]));
     await hydrateStorage(user);
-    expect(getSessionById("x")?.title).toBe("Editada");
+    expect(getSessionById("x")?.title).toBe("Editada en la pestaña vieja");
+  });
+
+  it("keeps the legacy key when both copies were edited after migration (conflict)", async () => {
+    const user = newUser();
+    localStorage.setItem(SESSIONS_KEY, JSON.stringify([session("x", "Original")]));
+    await hydrateStorage(user);
+    patchSession("x", { title: "Editada en la app nueva" });
+    await flushStorageWrites();
+    localStorage.setItem(SESSIONS_KEY, JSON.stringify([session("x", "Editada en la pestaña vieja")]));
+    resetStorageForTests();
+    await hydrateStorage(user);
+    expect(getSessionById("x")?.title).toBe("Editada en la app nueva");
+    expect(JSON.parse(localStorage.getItem(SESSIONS_KEY)!)[0].title).toBe("Editada en la pestaña vieja");
+  });
+
+  it("drops a legacy copy identical to the database copy", async () => {
+    const user = newUser();
+    await hydrateStorage(user);
+    upsertSession(session("x", "Igual"));
+    await flushStorageWrites();
+    localStorage.setItem(SESSIONS_KEY, JSON.stringify([session("x", "Igual")]));
+    resetStorageForTests();
+    await hydrateStorage(user);
     expect(localStorage.getItem(SESSIONS_KEY)).toBeNull();
+    expect(getSessions()).toHaveLength(1);
+  });
+
+  it("later legacy data only goes to the account that received the first migration", async () => {
+    const a = newUser();
+    const b = newUser();
+    seedLegacy();
+    await hydrateStorage(a);
+    await flushStorageWrites();
+    // An old-version tab of A writes the unscoped keys again.
+    localStorage.setItem(SESSIONS_KEY, JSON.stringify([session("late")]));
+    localStorage.setItem(QUIZ_KEY, JSON.stringify([{ sessionId: "late", timestamp: "2026-11-05T10:00:00.000Z", correct: 1, total: 1 }]));
+    resetStorageForTests();
+    await hydrateStorage(b);
+    expect(getSessions()).toEqual([]);
+    expect(getQuizAttempts()).toEqual([]);
+    expect(localStorage.getItem(SESSIONS_KEY)).not.toBeNull();
+    expect(localStorage.getItem(QUIZ_KEY)).not.toBeNull();
+    // A gets it on the next visit.
+    await flushStorageWrites();
+    resetStorageForTests();
+    await hydrateStorage(a);
+    expect(getSessionById("late")).not.toBeNull();
+    expect(localStorage.getItem(SESSIONS_KEY)).toBeNull();
+  });
+
+  it("an account in localStorage fallback owns the legacy keys it writes", async () => {
+    const a = newUser();
+    vi.mocked(dbModule.openUserDb).mockResolvedValueOnce(null);
+    await hydrateStorage(a);
+    upsertSession(session("fallback"));
+    resetStorageForTests();
+    await hydrateStorage(newUser());
+    expect(getSessions()).toEqual([]);
+    expect(localStorage.getItem(SESSIONS_KEY)).not.toBeNull();
   });
 
   it("holds materias in both modes", async () => {

@@ -5,12 +5,20 @@
  * Migration rules (no class may be lost or duplicated):
  * - Records are written by id, so running the migration again is harmless;
  *   attempts without ids get content-derived ids (see `legacyAttemptRecords`).
- * - A legacy record never overwrites a newer copy (or a deletion) already in
- *   the database.
- * - A legacy key is removed only after every one of its records was written.
- *   A corrupt key (not a JSON array) or an entry without an id keeps its key.
+ * - Each run stamps the records it writes with one `updatedAt`, remembered in
+ *   the `meta` record `{id: "migrated", at, stamps}`. A legacy session (an
+ *   old-version tab may still write the key during a deploy) replaces the
+ *   database copy only while that copy still carries a migration stamp, i.e.
+ *   nobody edited it since. If both were edited, it is a conflict: the
+ *   database copy stays and the legacy key is kept, never dropped. Deletions
+ *   made in the new app win.
+ * - A legacy key is removed only after every one of its records was written
+ *   or found identical. A corrupt key (not a JSON array), an entry without an
+ *   id, or a conflict keeps its key.
  * - Whoever signs in first on a browser receives that browser's legacy data
- *   (documented spec decision); the next account finds the keys gone.
+ *   (documented spec decision) and is recorded in {@link LEGACY_OWNER_KEY};
+ *   legacy data written later (an old-version tab, or that account's
+ *   localStorage-fallback writes) only ever migrates into the same account.
  *
  * If IndexedDB cannot open or read, the app keeps working on localStorage.
  */
@@ -41,6 +49,49 @@ import {
 } from "@/lib/analytics-storage";
 
 export { isStorageReady } from "@/lib/storage-cache";
+
+/** localStorage key naming the account that owns this browser's unscoped legacy keys. */
+export const LEGACY_OWNER_KEY = "studere.legacy-owner";
+
+type MigrationMeta = { id: "migrated"; at: string; stamps?: string[] };
+
+function readOwner(): string | null {
+  try {
+    return window.localStorage.getItem(LEGACY_OWNER_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeOwner(userId: string) {
+  try {
+    window.localStorage.setItem(LEGACY_OWNER_KEY, userId);
+  } catch {
+    // Blocked storage: nothing can be migrated or written there either.
+  }
+}
+
+function legacyKeys(): string[] {
+  return [STORAGE_KEY, ...Object.values(LEGACY_ATTEMPT_KEYS)];
+}
+
+function anyLegacyKey(): boolean {
+  try {
+    return legacyKeys().some((key) => window.localStorage.getItem(key) !== null);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * An account settling on localStorage writes the unscoped keys itself, so it
+ * owns them: unless another account still has data waiting there.
+ */
+function claimForFallback(userId: string) {
+  if (typeof window === "undefined") return;
+  const owner = readOwner();
+  if (owner === null || (owner !== userId && !anyLegacyKey())) writeOwner(userId);
+}
 
 let inflight: { userId: string; promise: Promise<StorageMode> } | null = null;
 
@@ -73,7 +124,10 @@ async function hydrate(userId: string): Promise<StorageMode> {
   };
 
   const db = await openUserDb(userId);
-  if (!db) return settle("localstorage");
+  if (!db) {
+    claimForFallback(userId);
+    return settle("localstorage");
+  }
 
   let rows: [StoredRecord[], StoredRecord[], StoredRecord[]];
   try {
@@ -84,13 +138,14 @@ async function hydrate(userId: string): Promise<StorageMode> {
     ]);
   } catch (error) {
     console.error("[Storage] Could not read IndexedDB, using localStorage", error);
+    claimForFallback(userId);
     return settle("localstorage");
   }
   if (hydratedUserId() !== userId) return storageMode();
 
   installCache(db, { sessions: rows[0], materias: rows[1], attempts: rows[2] });
   try {
-    await migrateLegacy(db);
+    await migrateLegacy(db, userId);
   } catch (error) {
     // Keys are only removed after their writes resolved, so nothing is lost.
     console.error("[Storage] Legacy migration stopped early", error);
@@ -106,14 +161,43 @@ function hasId(value: unknown): value is StoredRecord {
   return !!value && typeof value === "object" && typeof (value as StoredRecord).id === "string";
 }
 
-/** Legacy records that should be written: absent here, or newer than what is here. */
-function wanted(collection: Collection, records: StoredRecord[]): StoredRecord[] {
-  return records
-    .filter((record) => {
-      const existing = cacheGet(collection, record.id) ?? cacheTombstone(collection, record.id);
-      return !existing || isNewer(record, existing);
-    })
-    .map((record) => (record.updatedAt ? record : { ...record, updatedAt: now() }));
+/** Same record apart from `updatedAt`. */
+function sameContent(a: StoredRecord, b: StoredRecord): boolean {
+  const { updatedAt: _a, ...restA } = a;
+  const { updatedAt: _b, ...restB } = b;
+  return JSON.stringify(restA) === JSON.stringify(restB);
+}
+
+type Plan = { records: StoredRecord[]; conflicts: number };
+
+/** Which legacy sessions to write, stamped with `stamp`; see the rules at the top. */
+function planSessions(records: StoredRecord[], stamps: Set<string>, stamp: string): Plan {
+  const plan: Plan = { records: [], conflicts: 0 };
+  for (const record of records) {
+    const live = cacheGet("sessions", record.id);
+    const existing = live ?? cacheTombstone("sessions", record.id);
+    let take: boolean;
+    if (!existing) take = true;
+    else if (record.updatedAt) take = isNewer(record, existing); // written by this version (fallback mode)
+    else if (!live || sameContent(record, live)) take = false; // deleted here, or nothing new
+    else if (live.updatedAt && stamps.has(live.updatedAt)) take = true; // unedited since migration
+    else {
+      take = false;
+      plan.conflicts += 1;
+    }
+    if (take) plan.records.push(record.updatedAt ? record : { ...record, updatedAt: stamp });
+  }
+  return plan;
+}
+
+/** Attempt ids derive from their content: an id already here is the same attempt. */
+function planAttempts(records: StoredRecord[], stamp: string): Plan {
+  return {
+    records: records
+      .filter((record) => !cacheGet("attempts", record.id) && !cacheTombstone("attempts", record.id))
+      .map((record) => ({ ...record, updatedAt: stamp })),
+    conflicts: 0,
+  };
 }
 
 function removeKey(key: string) {
@@ -124,8 +208,19 @@ function removeKey(key: string) {
   }
 }
 
-async function migrateLegacy(db: UserDb): Promise<void> {
-  if (typeof window === "undefined") return;
+async function migrateLegacy(db: UserDb, userId: string): Promise<void> {
+  if (typeof window === "undefined" || !anyLegacyKey()) return;
+  const owner = readOwner();
+  if (owner !== null && owner !== userId) {
+    console.info("[Storage] Legacy data belongs to another account on this browser; leaving it in place");
+    return;
+  }
+  if (owner === null) writeOwner(userId);
+
+  const meta = (await db.getAll<StoredRecord>("meta")).find((record) => record.id === "migrated") as MigrationMeta | undefined;
+  const stamps = new Set(meta?.stamps ?? []);
+  const stamp = now();
+
   const batches: Batch[] = [];
   const present = (key: string) => {
     try {
@@ -141,7 +236,16 @@ async function migrateLegacy(db: UserDb): Promise<void> {
       console.warn("[Storage] Legacy session list is corrupt; leaving it in place");
     } else {
       const valid = list.filter(hasId);
-      batches.push({ key: STORAGE_KEY, collection: "sessions", records: wanted("sessions", valid), complete: valid.length === list.length });
+      const plan = planSessions(valid, stamps, stamp);
+      if (plan.conflicts > 0) {
+        console.warn(`[Storage] ${plan.conflicts} legacy session(s) conflict with newer edits; key kept`);
+      }
+      batches.push({
+        key: STORAGE_KEY,
+        collection: "sessions",
+        records: plan.records,
+        complete: valid.length === list.length && plan.conflicts === 0,
+      });
     }
   }
 
@@ -150,7 +254,7 @@ async function migrateLegacy(db: UserDb): Promise<void> {
     if (!present(key)) continue;
     const list = readLegacyAttempts(type);
     if (list === null) continue;
-    batches.push({ key, collection: "attempts", records: wanted("attempts", legacyAttemptRecords(type, list)), complete: true });
+    batches.push({ key, collection: "attempts", records: planAttempts(legacyAttemptRecords(type, list), stamp).records, complete: true });
   }
 
   if (batches.length === 0) return;
@@ -164,23 +268,24 @@ async function migrateLegacy(db: UserDb): Promise<void> {
     }),
   );
 
-  let allDone = true;
+  // Remember this run's stamp first: until it is stored, its records count as
+  // edited, which only ever keeps a key (the safe direction).
+  const wroteStamped = results.some((result, index) => result.status === "fulfilled" && batches[index].records.length > 0);
+  if (wroteStamped) {
+    try {
+      const next: MigrationMeta = { id: "migrated", at: meta?.at ?? stamp, stamps: [...stamps, stamp] };
+      await db.put("meta", next);
+    } catch (error) {
+      console.error("[Storage] Could not record the migration stamp", error);
+    }
+  }
+
   results.forEach((result, index) => {
     const batch = batches[index];
     if (result.status === "fulfilled" && batch.complete) {
       removeKey(batch.key);
-    } else {
-      allDone = false;
-      if (result.status === "rejected") console.error(`[Storage] Migration of ${batch.key} failed; key kept`, result.reason);
+    } else if (result.status === "rejected") {
+      console.error(`[Storage] Migration of ${batch.key} failed; key kept`, result.reason);
     }
   });
-
-  if (allDone) {
-    try {
-      const meta = await db.getAll<StoredRecord>("meta");
-      if (!meta.some((record) => record.id === "migrated")) await db.put("meta", { id: "migrated", at: now() });
-    } catch {
-      // The marker is informational; the data itself is already written.
-    }
-  }
 }

@@ -40,6 +40,19 @@ describe("openUserDb", () => {
     expect(await a!.getAll("meta")).toEqual([{ id: "x" }]);
   });
 
+  it("returns null when opening hangs (e.g. blocked by another tab) for 5 s", async () => {
+    vi.useFakeTimers();
+    try {
+      const hanging = { onsuccess: null, onerror: null, onupgradeneeded: null, onblocked: null };
+      vi.stubGlobal("indexedDB", { open: vi.fn(() => hanging) });
+      const result = openUserDb("hangs");
+      await vi.advanceTimersByTimeAsync(5000);
+      await expect(result).resolves.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("returns null when indexedDB is unavailable", async () => {
     vi.stubGlobal("indexedDB", undefined);
     expect(await openUserDb("none")).toBeNull();

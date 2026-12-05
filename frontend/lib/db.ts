@@ -7,6 +7,8 @@ export type StoreName = "sessions" | "materias" | "attempts" | "meta";
 
 const STORE_NAMES: StoreName[] = ["sessions", "materias", "attempts", "meta"];
 const DB_VERSION = 1;
+/** After this long without an answer (e.g. an upgrade blocked by another tab), use the localStorage fallback. */
+const OPEN_TIMEOUT_MS = 5000;
 
 export interface UserDb {
   getAll<T>(store: StoreName): Promise<T[]>;
@@ -86,7 +88,21 @@ export async function openUserDb(userId: string): Promise<UserDb | null> {
         }
       }
     };
-    const db = await requestToPromise(request);
+    let timedOut = false;
+    const opened = requestToPromise(request).then((db) => {
+      // Opened after we gave up: release it so it does not block other tabs.
+      if (timedOut) db.close();
+      return db;
+    });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<null>((resolve) => {
+      timer = setTimeout(() => {
+        timedOut = true;
+        resolve(null);
+      }, OPEN_TIMEOUT_MS);
+    });
+    const db = await Promise.race([opened, timeout]).finally(() => clearTimeout(timer));
+    if (!db) return null;
     db.onversionchange = () => db.close();
     return wrap(db);
   } catch {
