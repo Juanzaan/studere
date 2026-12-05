@@ -274,9 +274,14 @@ export function DashboardHome() {
             </div>
             <SessionRecordsTable
               sessions={filteredSessions}
-              emptyTitle="Sin clases todavía"
-              emptyDescription="Subí una grabación o pegá apuntes arriba, o cargá clases de ejemplo para recorrer la app."
-              emptyAction={{ label: "Cargar clases de ejemplo", onClick: loadExamples }}
+              emptyTitle={sessions.length === 0 ? "Sin clases todavía" : "Nada por aquí"}
+              emptyDescription={
+                sessions.length === 0
+                  ? "Subí una grabación o pegá apuntes arriba, o cargá clases de ejemplo para recorrer la app."
+                  : "Probá con otro filtro."
+              }
+              // The examples replace the account's data: offer them only to an empty account.
+              emptyAction={sessions.length === 0 ? { label: "Cargar clases de ejemplo", onClick: loadExamples } : undefined}
               onToggleStar={toggleStar}
             />
           </section>
