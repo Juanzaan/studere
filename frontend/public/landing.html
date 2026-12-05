@@ -64,7 +64,8 @@ p{margin:0}
 @media (hover:hover) and (pointer:fine){.btn:hover svg{transform:translateX(2px)}}
 
 /* Nav */
-.nav{position:sticky;top:0;z-index:50;background:rgba(244,239,230,.94);border-bottom:1px solid transparent;transition:border-color .2s ease}
+/* Opaque: at 94% the dark hero, its marker and its deck showed through the bar where no light card sat under it. */
+.nav{position:sticky;top:0;z-index:50;background:var(--paper);border-bottom:1px solid transparent;transition:border-color .2s ease}
 .nav.scrolled{border-bottom-color:var(--rule)}
 .nav .wrap{display:flex;align-items:center;height:68px;gap:28px}
 .wordmark{font:italic 600 24px/1 var(--serif);text-decoration:none;letter-spacing:-.01em;display:inline-flex;align-items:center;gap:8px}
@@ -1040,9 +1041,11 @@ section.block.pinned{padding:0;height:400vh}
   // Koi swim under the cards and never over what you read: rects of cards and text, cached per scroll/resize.
   var clips=[],clipDirty=true,clipAt=0,sval,scol,wake=[],surf=null,nextSurf=performance.now()/1000+4,T={freeze:false,noSurface:false};
   var CLIP_SEL='.frame,.deck,.panel,.plan,.faq details,h1,h2,h3,h4,p,li,.amount,a,button,.btn,input',CARD_SEL='.frame,.deck,.panel,.plan',HARD_SEL='a,button,.btn,.amount,input';
+  // Not obstacles: the hero, the profe's line once it fades (it keeps its box while invisible) and screen-reader-only copies.
+  var SKIP_SEL='#hero,.profe-line:not(.on),.sr-only';
   function measureClips(){clipDirty=false;clipAt=performance.now();clips=[];
     var els=document.querySelectorAll(CLIP_SEL);
-    for(var i=0;i<els.length;i++){var el=els[i];if(el.closest('#hero'))continue;var r=el.getBoundingClientRect();
+    for(var i=0;i<els.length;i++){var el=els[i];if(el.closest(SKIP_SEL))continue;var r=el.getBoundingClientRect();
       if(!r.width||!r.height||r.bottom<0||r.top>H||r.right<0||r.left>W)continue;
       clips.push({l:r.left,t:r.top,r:r.right,b:r.bottom,el:el,card:el.matches(CARD_SEL),hard:el.matches(HARD_SEL)})}}
   // True when the grid cell around a point touches any clip rect.
@@ -1075,7 +1078,9 @@ section.block.pinned{padding:0;height:400vh}
       if(f.mode!=='swim'){if(hooks.step)hooks.step(f,dt,t);continue}
       var tx=null,ty=null,speed=f.sp,turn=1.4;
       if(f.leave){tx=f.x<W/2?-200:W+200;ty=f.y;speed=f.sp*1.4;turn=2;if(f.x<-100||f.x>W+100){fish.splice(i,1);continue}}
-      else if(f.goal){tx=f.goal.x;ty=f.goal.y;speed=f.sp*(f.goal.speed||1.6);turn=3}
+      else if(f.goal){tx=f.goal.x;ty=f.goal.y;speed=f.sp*(f.goal.speed||1.6);turn=3;
+        // A fast trip turns tighter and brakes near the goal, so it lands instead of circling it.
+        if(f.goal.fast){turn=9;speed=Math.min(speed,60+Math.hypot(tx-f.x,ty-f.y)*4)}}
       else{
         var best=1e9;for(k=0;k<food.length;k++){var d=Math.hypot(food[k].x-f.x,food[k].y-f.y);if(d<best){best=d;tx=food[k].x;ty=food[k].y}}
         var md=Math.hypot(mouse.x-f.x,mouse.y-f.y);
@@ -1174,12 +1179,20 @@ section.block.pinned{padding:0;height:400vh}
       for(var s=0;s<n;s++){var a=s/n*6.283;cx.fillRect(((r.x+Math.cos(a)*r.r)/C|0)*C+1,((r.y+Math.sin(a)*r.r*.6)/C|0)*C+1,C-2,C-2)}}
     cx.globalAlpha=1;
   }
-  function loop(ts){raf=0;if(!running)return;var dt=Math.min(.033,(ts-last)/1000||.016);last=ts;step(dt);paint();raf=requestAnimationFrame(loop)}
-  function live(){return (heroOut||tourLive())&&document.documentElement.dataset.motion!=='paused'&&!document.hidden}
+  // The pond fades in and out in 0.3 s (like the app's ponds) as you cross the hero's edge, instead of
+  // popping; pausing or hiding the tab still stops it at once.
+  var fade=0;cv.style.opacity=0;
+  function loop(ts){raf=0;if(!running)return;var dt=Math.min(.033,(ts-last)/1000||.016);last=ts;
+    var on=live(),f=on?Math.min(1,fade+dt/.3):Math.max(0,fade-dt/.3);if(f!==fade){fade=f;cv.style.opacity=f}
+    if(!on&&!fade){stop();return}
+    step(dt);paint();raf=requestAnimationFrame(loop)}
+  function canRun(){return document.documentElement.dataset.motion!=='paused'&&!document.hidden}
+  function live(){return (heroOut||tourLive())&&canRun()}
   function tourLive(){return typeof tour!=='undefined'&&(tour.on||tour.offer)}
   function start(){if(running||!live())return;running=true;last=performance.now();raf=requestAnimationFrame(loop)}
-  function stop(){running=false;if(raf)cancelAnimationFrame(raf);raf=0;cx.clearRect(0,0,W,H);if(hooks.stop)hooks.stop()}
-  function sync(){live()?start():stop()}
+  function stop(){running=false;if(raf)cancelAnimationFrame(raf);raf=0;fade=0;cv.style.opacity=0;cx.clearRect(0,0,W,H);if(hooks.stop)hooks.stop()}
+  // Back over the hero a running pond fades out first (the loop stops it); anything else stops it now.
+  function sync(){if(live())start();else if(!running||!canRun())stop()}
   // Extension points for el profe, the walkthrough and the finale (below, same scope).
   var hooks={};
   measure();
@@ -1210,7 +1223,8 @@ section.block.pinned{padding:0;height:400vh}
   // Read-only view for tests and curious people in the console; flags stay live.
   Object.defineProperty(window,'__pond',{get:function(){var v={wake:wake.length,put:function(i,x,y,a){var f=fish[i];f.x=x;f.y=y;f.a=a;makeTrail(f)},surface:function(i){startSurf(fish[i],performance.now()/1000)}};
     Object.defineProperties(v,{freeze:{get:function(){return T.freeze},set:function(x){T.freeze=x}},noSurface:{get:function(){return T.noSurface},set:function(x){T.noSurface=x}}});
-    return Object.assign(v,{running:running,fish:fish.map(function(f){return {x:f.x,y:f.y,mode:f.mode,kind:f.kind,gold:!!f.gold}}),feed:function(n){for(var i=0;i<n;i++)fedOne()},profe:hooks.profeView?hooks.profeView():null,flags:flags,pickFinale:pickFinale})}});
+    return Object.assign(v,{running:running,fish:fish.map(function(f){return {x:f.x,y:f.y,mode:f.mode,kind:f.kind,gold:!!f.gold}}),feed:function(n){for(var i=0;i<n;i++)fedOne()},profe:hooks.profeView?hooks.profeView():null,flags:flags,pickFinale:pickFinale,
+      clips:clips.map(function(c){return {l:c.l,t:c.t,r:c.r,b:c.b,cls:c.el.className,line:!!c.el.closest('.profe-line'),sr:!!c.el.closest('.sr-only')}})})}});
   // ---------- El profe: the gold koi; when you stop he inflates into a balloon head with a mortarboard ----------
   // "Cabeza B": the koi's tail hangs below as the balloon's string (rows 10-13).
   var HC={k:'#1F1A15',b:'#B8741F',y:'#EFC75F',d:'#8A590B'};
@@ -1230,8 +1244,8 @@ section.block.pinned{padding:0;height:400vh}
   function nearest(){var best=null,bd=1e9;spots().forEach(function(el){var b=el.getBoundingClientRect(),d=Math.abs((b.top+b.bottom)/2-H/2);if(d<bd){bd=d;best=el}});return best}
   // Where the head rests for a target: the gutter beside it on wide screens, else just outside its top corner
   // or a bottom corner, whichever covers no button (the CTA above all).
-  function perch(el){var hw=HW*C,hh=HH*C,g=(W-1120)/2,cand=[];
-    function clamp(p){return {x:Math.max(8,Math.min(W-hw-8,p.x)),y:Math.max(80,Math.min(H-hh-16,p.y))}}
+  function clampHead(p){return {x:Math.max(8,Math.min(W-HW*C-8,p.x)),y:Math.max(80,Math.min(H-HH*C-16,p.y))}}
+  function perch(el){var hw=HW*C,hh=HH*C,g=(W-1120)/2,cand=[],clamp=clampHead;
     measureClips();function box(c){return {left:c.l,right:c.r,top:c.t,bottom:c.b}}
     // Links, buttons, inputs and the price weigh like the CTA; cards and text much less.
     var btns=clips.filter(function(c){return c.hard}).map(box),soft=clips.filter(function(c){return !c.hard}).map(box);
@@ -1249,13 +1263,43 @@ section.block.pinned{padding:0;height:400vh}
     cand.push({x:W-hw-8,y:my},{x:8,y:my},{x:12,y:H-hh-16},{x:W-hw-12,y:H-hh-16},{x:12,y:80},{x:W-hw-12,y:80});
     var best=null,ba=1e18;for(var k=0;k<cand.length;k++){var p=clamp(cand[k]),a=hits(p);if(!a)return p;if(a<ba){ba=a;best=p}}
     return best}
-  function profeView(){var head=P.mode!=='koi';return {x:head?P.x:prof.x,y:head?P.y:prof.y,w:head?HW*C:0,h:head?HH*C:0,mode:P.mode,hidden:!!P.tourScroll}}
+  function profeView(){var head=P.mode!=='koi';return {x:head?P.x:prof.x,y:head?P.y:prof.y,w:head?HW*C:0,h:head?HH*C:0,mode:P.mode,hidden:!!P.tourScroll,travel:!!P.travel}}
   hooks.profeView=profeView;
-  function aim(el){var p=perch(el);P.spot=el;P.tx=p.x;P.ty=p.y;P.arrived=false}
-  // Inflates where the koi is, then floats over to the target.
-  function inflate(el,line){if(P.mode!=='koi')return;
-    P.x=Math.max(8,Math.min(W-HW*C-8,prof.x-HW*C/2));P.y=Math.max(70,Math.min(H-HH*C-10,prof.y-HH*C*.4));P.vx=P.vy=0;P.tilt=0;P.line=line||'';aim(el);
+  // The head never glides across the page. He talks from where he is when there is room there, else he
+  // swims as the gold koi (under the cards, like the others) to the perch and inflates on the spot.
+  // Room: the head, and the line beside it if he is going to talk, cover no card, text, button or the
+  // element he is explaining (the hero's own copy included).
+  function lineBoxAt(p){var hw=HW*C,lx=p.x+hw/2<W/2?p.x+hw+8:p.x-248;return {l:lx,t:p.y+C*3,r:lx+240,b:p.y+C*3+60}}
+  function obstacles(el){var els=[].slice.call(document.querySelectorAll(CLIP_SEL)),out=[];if(el)els.push(el);
+    for(var i=0;i<els.length;i++){if(els[i].closest('.profe-line,.sr-only'))continue;var r=els[i].getBoundingClientRect();
+      if(r.width&&r.height&&r.bottom>0&&r.top<H&&r.right>0&&r.left<W)out.push(r)}return out}
+  function roomAt(p,el,talk,obs){var hw=HW*C,hh=HH*C,q=clampHead(p),bx=[{l:p.x-8,t:p.y-8,r:p.x+hw+8,b:p.y+hh+8}];
+    if(Math.abs(q.x-p.x)>1||Math.abs(q.y-p.y)>1)return false;
+    if(talk){var lb=lineBoxAt(p);if(lb.l<8||lb.r>W-8||lb.b>H-8)return false;bx.push(lb)}
+    obs=obs||obstacles(el);
+    for(var i=0;i<obs.length;i++){var r=obs[i];for(var k=0;k<bx.length;k++)if(bx[k].l<r.right&&bx[k].r>r.left&&bx[k].t<r.bottom&&bx[k].b>r.top)return false}
+    return true}
+  // Where to swim: the perch if it has room, else the free spot closest to what he explains (or to him,
+  // with nothing to explain), on a coarse grid; the perch's least-bad spot if the screen has no room at all.
+  function spotFor(el,talk){var obs=obstacles(el),p0=perch(el);if(roomAt(p0,el,talk,obs))return p0;
+    var hw=HW*C,hh=HH*C,b=el&&el.getBoundingClientRect(),best=null,bd=1e18;
+    for(var y=80;y<=H-hh-16;y+=28)for(var x=8;x<=W-hw-8;x+=28){var p={x:x,y:y};if(!roomAt(p,el,talk,obs))continue;
+      var cx0=x+hw/2,cy0=y+hh/2,d=b?Math.hypot(Math.max(b.left-cx0,0,cx0-b.right),Math.max(b.top-cy0,0,cy0-b.bottom)):0,k=koiFor(p);
+      d+=Math.hypot(k.x-prof.x,k.y-prof.y)*.3;if(d<bd){bd=d;best=p}}
+    return best||p0}
+  // Where the head inflates from the koi, and where the koi must be for the head to land on p.
+  function headOfKoi(){return clampHead({x:prof.x-HW*C/2,y:prof.y-HH*C*.4})}
+  function koiFor(p){return {x:p.x+HW*C/2,y:p.y+HH*C*.4}}
+  function inflateAt(p,el,line,cb){P.travel=null;prof.goal=null;P.x=P.tx=p.x;P.y=P.ty=p.y;P.vx=P.vy=0;P.tilt=0;P.ox=P.oy=0;P.line=line||'';P.spot=el;P.arrived=false;P.onArrive=cb||null;
     prof.mode='profe';P.parts=pair(fishCells(prof),headCells(P.x,P.y,0));P.T=0;setMode('inflate')}
+  // Shows up for el, then says line (if not said yet) and calls cb. talk: whether a line will sit beside the head.
+  function appear(el,line,talk,cb){
+    if(P.mode==='finale'){if(cb)cb();return}
+    if(P.mode==='float'){var here={x:P.x-P.ox,y:P.y-P.oy};
+      if(roomAt(here,el,talk)){P.spot=el;P.line=line||'';P.tx=here.x;P.ty=here.y;P.arrived=false;P.onArrive=cb||null;return}
+      P.travel={el:el,line:line,cb:cb,p:spotFor(el,talk),t0:performance.now()};deflate();return}
+    var h=headOfKoi();if(roomAt(h,el,talk)){inflateAt(h,el,line,cb);return}
+    P.travel={el:el,line:line,cb:cb,p:spotFor(el,talk),t0:performance.now()}}
   // Deflates where the head is; the koi swims on from there, the way you are scrolling.
   function deflate(){if(P.mode==='koi'||P.mode==='deflate'||P.mode==='finale')return;unsay();
     var down=sv>=0;prof.x=P.x+HW*C/2;prof.y=P.y+HH*C*.4;prof.a=down?Math.PI/2:-Math.PI/2;prof.trail=[];
@@ -1277,17 +1321,20 @@ section.block.pinned{padding:0;height:400vh}
         if(P.onArrive){var cb=P.onArrive;P.onArrive=null;cb()}}
       placeLine()}};
   hooks.after=function(dt,t){
+    if(P.travel&&P.mode==='koi'&&prof.mode==='swim'){var tv=P.travel,g=koiFor(tv.p);
+      // Close enough, or (rarely) stuck: the head inflates on the spot.
+      if(Math.hypot(g.x-prof.x,g.y-prof.y)<24||performance.now()-tv.t0>4000)inflateAt(tv.p,tv.el,tv.line,tv.cb);else prof.goal={x:g.x,y:g.y,speed:7,fast:true};return}
     if(P.mode==='koi'&&prof.mode==='swim'){var now=performance.now();
       // While you scroll he swims along that way, staying on screen; otherwise he keeps to the free side.
       if(now-P.lastScroll<900){var gy=H*(sv>0?.7:.3);prof.goal=Math.abs(gy-prof.y)>60?{x:Math.max(W*.1,Math.min(W*.9,prof.x)),y:gy,speed:1.4}:null}
       else{var gx=W*(prof.x<W/2?.12:.88),gy2=H*.6;prof.goal=Math.hypot(gx-prof.x,gy2-prof.y)>220?{x:gx,y:gy2,speed:1.3}:null}
-      if(heroOut&&!P.busy&&!P.rest&&now-P.lastScroll>900){prof.goal=null;var el=nearest();inflate(el,el?el.dataset.spotSay:'')}}};
+      if(heroOut&&!P.busy&&!P.rest&&now-P.lastScroll>900){prof.goal=null;var el=nearest(),ln=el?el.dataset.spotSay||'':'';appear(el,ln,!!ln&&!P.seen[ln])}}};
   hooks.paint=function(){if(P.parts){drawParts(P.parts,P.T);return}
     // While the walkthrough scrolls the page the head would slide over whatever passes under it: it hides until the next stop.
     if(P.mode==='float'&&!P.tourScroll)drawCells(headCells(P.x,P.y+Math.sin(performance.now()/1000*2.2)*3,P.tilt),1)};
-  hooks.scroll=function(dy){if(Math.abs(dy)<2)return;P.lastScroll=performance.now();P.rest=false;if(!P.tourScroll&&!P.busy)deflate()};
+  hooks.scroll=function(dy){if(Math.abs(dy)<2)return;P.lastScroll=performance.now();P.rest=false;if(!P.tourScroll&&!P.busy){P.travel=null;deflate()}};
   // Pausing or leaving the tab ends a running walkthrough or offer: its steps wait on the head, which is gone now.
-  hooks.stop=function(){unsay();P.onArrive=null;if(tour.on)endTour();else if(tour.offer)declineTour();if(P.mode!=='koi'){P.parts=null;prof.mode='swim';setMode('koi')}};
+  hooks.stop=function(){unsay();P.onArrive=null;P.travel=null;prof.goal=null;if(tour.on)endTour();else if(tour.offer)declineTour();if(P.mode!=='koi'){P.parts=null;prof.mode='swim';setMode('koi')}};
   // His words: a plain line next to the head, no box.
   var line=document.createElement('p');line.className='profe-line';document.body.appendChild(line);
   // One live region for his words, there from the start: a region inserted already filled is often not read.
@@ -1307,8 +1354,8 @@ section.block.pinned{padding:0;height:400vh}
       var x=c.textContent;lineT=setTimeout(next,35+('.?!'.indexOf(x)>=0?300:x===','?120:0))}
     typed.addEventListener('click',function(){if(tk!==lineTok)return;clearTimeout(lineT);k=letters.length;done()});
     if(opts&&opts.buttons){var row=document.createElement('span');row.className='profe-btns';opts.buttons.forEach(function(x){var bt=document.createElement('button');bt.type='button';bt.textContent=x[0];bt.className=x[2]||'';bt.addEventListener('click',x[1]);row.appendChild(bt)});line.appendChild(row)}
-    line.classList.add('on');placeLine();next()}
-  function unsay(){lineTok++;clearTimeout(lineT);line.classList.remove('on')}
+    line.classList.add('on');placeLine();clipDirty=true;next()}
+  function unsay(){lineTok++;clearTimeout(lineT);line.classList.remove('on');clipDirty=true}
   function placeLine(){if(!line.classList.contains('on'))return;var w=HW*C,left=P.x+w/2<W/2;line.style.top=Math.round(P.y+C*3)+'px';
     if(left){line.style.left=Math.round(P.x+w+8)+'px';line.style.right='auto'}else{line.style.right=Math.round(W-P.x+8)+'px';line.style.left='auto'}
     // Paper on the dark sections, ink on the light ones.
@@ -1337,9 +1384,9 @@ section.block.pinned{padding:0;height:400vh}
   function sleep(ms,tk){var left=ms;return new Promise(function(r){(function tick(){if(tk!==tour.token)return r();if(!document.hidden)left-=100;left<=0?r():setTimeout(tick,100)})()})}
   // Brings the profe (as a tutor) next to an element and resolves when he is there.
   // Brings the head next to an element and resolves when it gets there.
-  function profeTo(el){return waitUntil(function(){return P.mode!=='deflate'}).then(function(){return new Promise(function(r){
-    if(P.mode==='koi'){inflate(el,'');P.onArrive=r}
-    else{P.line='';aim(el);P.onArrive=r}})})}
+  // Every stop is followed by a line, so he needs room to talk.
+  function profeTo(el){return waitUntil(function(){return P.mode!=='deflate'&&P.mode!=='inflate'}).then(function(){return new Promise(function(r){
+    P.travel=null;appear(el,'',true,r)})})}
   function offerTour(){tour.offer=true;markTour('offered');P.busy=true;setTour('offer');tour.prevFocus=document.activeElement;
     var go=function(){profeTo(null).then(function(){if(!tour.offer)return;
       say('¿Vas rápido? Te muestro lo importante en 20 segundos.',{buttons:[['Mostrame',startTour,'go'],['No, gracias',declineTour]]});
@@ -1514,7 +1561,7 @@ section.block.pinned{padding:0;height:400vh}
     // Whatever is swimming now, profe included, becomes the word.
     var src=[];fish.forEach(function(f){if(f.mode==='swim'&&!f.isProfe)src=src.concat(fishCells(f))});
     if(P.mode!=='koi')src=src.concat(headCells(P.x,P.y,P.tilt));else if(prof.mode==='swim')src=src.concat(fishCells(prof));
-    unsay();P.busy=true;P.parts=null;P.onArrive=null;setMode('finale');prof.mode='fin';fish.length=0;fish.push(prof);
+    unsay();P.busy=true;P.parts=null;P.onArrive=null;P.travel=null;prof.goal=null;setMode('finale');prof.mode='fin';fish.length=0;fish.push(prof);
     fin.kind=kind;fin.word=wd;fin.cy=b.top+Math.max(6,(free-wh)/2)+wh/2;fin.right=wd.letters[6].x+wd.letters[6].w;fin.oy=0;fin.t=0;fin.T=0;fin.drops=[];fin.hide=true;
     fin.parts=pair(src,wd.cells);fin.A={};fin.state='word';
     document.documentElement.dataset.finaleKind=kind;setFin('word');try{sessionStorage.setItem('studere-final',kind)}catch(e){}}
@@ -1522,8 +1569,8 @@ section.block.pinned{padding:0;height:400vh}
     fin.state='done';fin.parts=null;fin.A=null;fin.drops=[];fin.hide=false;setFin('done');showTag(fin.kind);P.busy=false;
     if(P.mode==='finale'){prof.mode='swim';setMode('koi');prof.a=ride?Math.PI:0;
       prof.x=play&&!ride?fin.word.letters[0].cx:ride?W+40:W*.12;prof.y=play&&!ride?fin.cy+fin.oy:H*.6;makeTrail(prof);
-      // He inflates where the S was and floats to a corner clear of the CTA; the other koi swim back in from the sides.
-      if(play&&!ride)inflate(null,'')}}
+      // He inflates where the S was if there is room (else swims to a corner clear of the CTA first); the other koi swim back in from the sides.
+      if(play&&!ride)appear(null,'',false)}}
   function finStep(dt){fin.t+=dt;var b=band.getBoundingClientRect();if(b.bottom<0||b.top>H){finish(false);return}
     for(var d=fin.drops,k=d.length-1;k>=0;k--){var p=d[k];p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(p.life<=0)d.splice(k,1)}
     if(fin.state==='word'){fin.T=Math.min(1,fin.t/1.2);if(fin.t>=2.2){fin.parts=null;fin.state=fin.kind;fin.t=0;setFin(fin.kind);showTag(fin.kind);END[fin.kind].setup(fin.A)}return}
