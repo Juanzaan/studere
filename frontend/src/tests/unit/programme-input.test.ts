@@ -120,6 +120,12 @@ describe('what was left out is reported', () => {
     expect(result.notice).toBe('El PDF es muy largo: leímos las primeras 4 páginas. Revisá que estén todos los temas.');
   });
 
+  it('says "la primera página" when only one page fits', async () => {
+    pdfWith(['a'.repeat(30000), 'b'.repeat(30000)]);
+    const result = await readProgrammeFile(file('largo.pdf', '%PDF', 'application/pdf'));
+    expect(result.notice).toBe('El PDF es muy largo: leímos la primera página. Revisá que estén todos los temas.');
+  });
+
   it('a text file over the limit says it was cut', async () => {
     const result = await readProgrammeFile(file('programa.txt', 'a'.repeat(MAX_PROGRAMME_TEXT + 10)));
     expect(result.notice).toBe('El archivo es muy largo: leímos el principio. Revisá que estén todos los temas.');

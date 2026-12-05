@@ -219,7 +219,9 @@ async function readPdfNow(file: File): Promise<ProgrammeRead> {
       const notice =
         read === 0
           ? `El PDF es muy largo: leímos el principio. ${CHECK_TOPICS}`
-          : `El PDF es muy largo: leímos las primeras ${read} páginas. ${CHECK_TOPICS}`;
+          : read === 1
+            ? `El PDF es muy largo: leímos la primera página. ${CHECK_TOPICS}`
+            : `El PDF es muy largo: leímos las primeras ${read} páginas. ${CHECK_TOPICS}`;
       return { text, notice };
     }
 
