@@ -12,7 +12,7 @@ vi.mock("@/lib/db", async (importOriginal) => {
 
 import * as dbModule from "@/lib/db";
 import { hydrateStorage } from "@/lib/storage-hydrate";
-import { flushStorageWrites, isStorageReady, resetStorage, resetStorageForTests } from "@/lib/storage-cache";
+import { flushStorageWrites, hydratedUserId, isStorageReady, resetStorage, resetStorageForTests, storageMode } from "@/lib/storage-cache";
 import {
   deleteSession,
   getCachedMaterias,
@@ -475,5 +475,49 @@ describe("hydrateStorage", () => {
     // The same account signs back in: its classes are there again.
     await hydrateStorage(user);
     expect(getSessions().map((s) => s.id)).toEqual(["mine"]);
+  });
+
+  it("when IndexedDB opens after the timeout, loads the account from it, keeping the fallback writes", async () => {
+    const user = newUser();
+    // An earlier visit stored a class in the account's database.
+    const earlier = (await actualDb.openUserDb(user)) as UserDb;
+    await earlier.put("sessions", { ...session("in-db", "Guardada"), updatedAt: "2026-11-01T10:00:00.000Z" });
+
+    let lateOpen: (() => void) | undefined;
+    vi.mocked(dbModule.openUserDb).mockImplementationOnce(async (_id, options) => {
+      lateOpen = options?.onLateOpen;
+      return null;
+    });
+    await expect(hydrateStorage(user)).resolves.toBe("localstorage");
+    // Written while on the fallback.
+    upsertSession(session("in-fallback", "Durante la espera"));
+    expect(lateOpen).toBeTypeOf("function");
+
+    const seen = vi.fn();
+    window.addEventListener("studere:sessions-updated", seen);
+    lateOpen!();
+    await vi.waitFor(() => expect(storageMode()).toBe("indexeddb"));
+    await vi.waitFor(() => expect(isStorageReady()).toBe(true));
+    window.removeEventListener("studere:sessions-updated", seen);
+    expect(seen).toHaveBeenCalled();
+    expect(getSessions().map((s) => s.id).sort()).toEqual(["in-db", "in-fallback"]);
+    await flushStorageWrites();
+    expect(localStorage.getItem(SESSIONS_KEY)).toBeNull();
+  });
+
+  it("a late open for an account that is no longer signed in is ignored", async () => {
+    const user = newUser();
+    let lateOpen: (() => void) | undefined;
+    vi.mocked(dbModule.openUserDb).mockImplementationOnce(async (_id, options) => {
+      lateOpen = options?.onLateOpen;
+      return null;
+    });
+    await hydrateStorage(user);
+    const other = newUser();
+    await hydrateStorage(other);
+    lateOpen!();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(storageMode()).toBe("indexeddb");
+    expect(hydratedUserId()).toBe(other);
   });
 });

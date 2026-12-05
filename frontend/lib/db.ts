@@ -67,8 +67,17 @@ function isRetryable(error: unknown): boolean {
   return !!error && typeof error === "object" && RETRYABLE_ERRORS.has((error as { name?: unknown }).name as string);
 }
 
+export type OpenOptions = {
+  /**
+   * Called when the open gave up after the timeout but the database answered
+   * later in the same page load (that late connection is closed): opening it
+   * again should now be quick.
+   */
+  onLateOpen?: () => void;
+};
+
 /** Opens `name` (at `version`, or whatever version it has now), with the 5 s timeout. Null on failure. */
-async function openRaw(name: string, version?: number): Promise<IDBDatabase | null> {
+async function openRaw(name: string, version?: number, options: OpenOptions = {}): Promise<IDBDatabase | null> {
   try {
     const request = version === undefined ? indexedDB.open(name) : indexedDB.open(name, version);
     request.onupgradeneeded = () => {
@@ -82,7 +91,14 @@ async function openRaw(name: string, version?: number): Promise<IDBDatabase | nu
     let timedOut = false;
     const opened = requestToPromise(request).then((db) => {
       // Opened after we gave up: release it so it does not block other tabs.
-      if (timedOut) db.close();
+      if (timedOut) {
+        db.close();
+        try {
+          options.onLateOpen?.();
+        } catch (error) {
+          console.error("[Storage] Late-open handler failed", error);
+        }
+      }
       return db;
     });
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -175,11 +191,14 @@ function connection(name: string, initial: IDBDatabase): UserDb {
   };
 }
 
-/** Opens `studere-${userId}`; resolves null when IndexedDB is unavailable or fails to open. */
-export async function openUserDb(userId: string): Promise<UserDb | null> {
+/**
+ * Opens `studere-${userId}`; resolves null when IndexedDB is unavailable or
+ * fails to open (or does not answer within 5 s; see {@link OpenOptions}).
+ */
+export async function openUserDb(userId: string, options?: OpenOptions): Promise<UserDb | null> {
   if (typeof indexedDB === "undefined" || !indexedDB) return null;
   const name = `studere-${userId}`;
-  const db = await openRaw(name, DB_VERSION);
+  const db = await openRaw(name, DB_VERSION, options);
   return db ? connection(name, db) : null;
 }
 

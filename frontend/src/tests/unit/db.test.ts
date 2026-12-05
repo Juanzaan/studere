@@ -53,6 +53,26 @@ describe("openUserDb", () => {
     }
   });
 
+  it("an open that succeeds after the timeout is closed and reported through onLateOpen", async () => {
+    vi.useFakeTimers();
+    try {
+      const close = vi.fn();
+      const late: Record<string, unknown> = { onsuccess: null, onerror: null, onupgradeneeded: null, result: { close } };
+      vi.stubGlobal("indexedDB", { open: vi.fn(() => late) });
+      const onLateOpen = vi.fn();
+      const result = openUserDb("late", { onLateOpen });
+      await vi.advanceTimersByTimeAsync(5000);
+      await expect(result).resolves.toBeNull();
+      expect(onLateOpen).not.toHaveBeenCalled();
+      (late.onsuccess as () => void)();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(close).toHaveBeenCalled();
+      expect(onLateOpen).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("returns null when indexedDB is unavailable", async () => {
     vi.stubGlobal("indexedDB", undefined);
     expect(await openUserDb("none")).toBeNull();

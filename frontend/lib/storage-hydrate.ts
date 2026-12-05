@@ -23,6 +23,9 @@
  *   (`studere.materias.v1`) follow the session rules once IndexedDB opens.
  *
  * If IndexedDB cannot open or read, the app keeps working on localStorage.
+ * If the open only timed out and the database answers later in the same page
+ * load, hydration runs again for the same account (once): the writes made on
+ * the fallback meanwhile are in localStorage and migrate like legacy data.
  */
 
 import { openUserDb, requestPersistence, type UserDb } from "@/lib/db";
@@ -35,6 +38,7 @@ import {
   finishHydration,
   hydratedUserId,
   installCache,
+  isHydrating,
   isNewer,
   now,
   readPendingWrites,
@@ -117,6 +121,22 @@ export function hydrateStorage(userId: string): Promise<StorageMode> {
   return promise;
 }
 
+/** Accounts whose late-opening database already triggered a second hydration. */
+const lateRetried = new Set<string>();
+
+/**
+ * The database answered after the open timed out: if this account is still
+ * the one signed in and settled on the fallback, load it from IndexedDB now.
+ */
+function retryAfterLateOpen(userId: string) {
+  if (lateRetried.has(userId)) return;
+  if (hydratedUserId() !== userId || isHydrating() || storageMode() !== "localstorage") return;
+  lateRetried.add(userId);
+  const promise = hydrate(userId);
+  inflight = { userId, promise };
+  promise.catch((error: unknown) => console.error("[Storage] Hydration after a late open failed", error));
+}
+
 function emitAll() {
   if (typeof window === "undefined") return;
   for (const event of [SESSIONS_UPDATED_EVENT, ANALYTICS_UPDATED_EVENT, MATERIAS_UPDATED_EVENT]) {
@@ -134,7 +154,7 @@ async function hydrate(userId: string): Promise<StorageMode> {
     return mode;
   };
 
-  const db = await openUserDb(userId);
+  const db = await openUserDb(userId, { onLateOpen: () => retryAfterLateOpen(userId) });
   if (!db) {
     claimForFallback(userId);
     return settle("localstorage");
