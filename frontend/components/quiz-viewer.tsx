@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, RotateCcw, Trophy, XCircle } from "lucide-react";
 import { QuizItem } from "@/lib/types";
-import { saveQuizAttempt } from "@/lib/analytics-storage";
+import { itemId } from "@/lib/item-ids";
+import { saveItemAttempt, saveQuizAttempt } from "@/lib/analytics-storage";
 
 import Md from "@/components/lazy-md";
 
@@ -102,6 +103,16 @@ export function QuizViewer({ quiz, sessionId, onQuizComplete }: QuizViewerProps)
   function choose(questionIndex: number, optionIndex: number) {
     if (answers.has(questionIndex)) return; // already answered
     const next = new Map(answers).set(questionIndex, optionIndex);
+    const item = quiz[questionIndex];
+    if (item) {
+      saveItemAttempt({
+        sessionId,
+        itemId: item.id || itemId("quiz", item.question),
+        kind: "quiz",
+        correct: optionIndex === item.correct,
+        at: new Date().toISOString(),
+      });
+    }
     setAnswers(next);
     // Keep the keyboard moving: the next unanswered question, or the result.
     requestAnimationFrame(() => {

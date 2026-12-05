@@ -11,6 +11,7 @@
  */
 
 import { StudySession, TranscriptSegment, Concept, Flashcard, QuizItem, ActionItem } from "@/lib/types";
+import { itemId } from "@/lib/item-ids";
 import { createActionItems, createMindMap, createInsights, createWelcomeChat } from "@/lib/session-utils";
 
 function normalizeTranscriptSegment(segment: TranscriptSegment, index: number): TranscriptSegment {
@@ -32,7 +33,7 @@ function normalizeTranscriptSegment(segment: TranscriptSegment, index: number): 
  * item: this runs on every read.
  */
 
-function normalizeKey(text: string): string {
+export function normalizeKey(text: string): string {
   return text
     .toLowerCase()
     .normalize("NFD")
@@ -51,7 +52,7 @@ function filterConcepts(concepts: Concept[]): Concept[] {
     const key = normalizeKey(term);
     if (seenTerms.has(key)) continue;
     seenTerms.add(key);
-    filtered.push({ term, description });
+    filtered.push({ id: c.id || itemId("concept", term), term, description });
   }
   return filtered;
 }
@@ -68,6 +69,7 @@ function dedupeFlashcards(cards: Flashcard[]): Flashcard[] {
     if (seen.has(key)) continue;
     seen.add(key);
     deduped.push({
+      id: f.id || itemId("card", question),
       question,
       answer,
       confidence: ["easy", "good", "hard", "again"].includes(f.confidence || "") ? f.confidence : undefined,
@@ -86,7 +88,7 @@ function validateQuiz(questions: QuizItem[]): QuizItem[] {
     // True/false questions have two options and are kept.
     if (!question || options.length < 2) continue;
     if (correct < 0 || correct >= options.length) continue;
-    validated.push({ question, options, correct, explanation });
+    validated.push({ id: q.id || itemId("quiz", question), question, options, correct, explanation });
   }
   return validated;
 }

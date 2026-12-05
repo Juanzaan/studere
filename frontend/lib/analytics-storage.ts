@@ -5,11 +5,12 @@
  * Dispatches {@link ANALYTICS_UPDATED_EVENT} on writes for reactive UI updates.
  */
 
-import { QuizAttempt, FlashcardAttempt } from "@/lib/types";
+import { QuizAttempt, FlashcardAttempt, ItemAttempt } from "@/lib/types";
 import { canUseStorage, safeGetItem, safeSetItem } from "@/lib/local-storage-guard";
 
 const QUIZ_KEY = "studere.quiz-attempts.v1";
 const FLASHCARD_KEY = "studere.flashcard-attempts.v1";
+const ITEM_KEY = "studere.item-attempts.v1";
 const MAX_ATTEMPTS = 200;
 
 /** @internal — exported for seed-data.ts */
@@ -75,6 +76,33 @@ export function saveFlashcardAttempt(attempt: FlashcardAttempt) {
   const trimmed = attempts.slice(-MAX_ATTEMPTS);
   const success = safeSetItem(FLASHCARD_KEY, JSON.stringify(trimmed));
   if (success) {
+    emitAnalyticsUpdated();
+  }
+}
+
+/**
+ * Retrieve per-item attempts, optionally for one session.
+ * Returns empty array if storage is unavailable or data is corrupt.
+ */
+export function getItemAttempts(sessionId?: string): ItemAttempt[] {
+  if (!canUseStorage()) return [];
+  const raw = safeGetItem(ITEM_KEY);
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw) as ItemAttempt[];
+    if (!Array.isArray(parsed)) return [];
+    return sessionId === undefined ? parsed : parsed.filter((a) => a.sessionId === sessionId);
+  } catch {
+    return [];
+  }
+}
+
+/** Append a per-item attempt. Not capped: item history feeds per-item stats. */
+export function saveItemAttempt(attempt: ItemAttempt) {
+  if (!canUseStorage()) return;
+  const attempts = getItemAttempts();
+  attempts.push(attempt);
+  if (safeSetItem(ITEM_KEY, JSON.stringify(attempts))) {
     emitAnalyticsUpdated();
   }
 }

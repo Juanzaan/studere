@@ -6,7 +6,8 @@ import { animate, type AnimationPlaybackControls } from "motion";
 const EASE: [number, number, number, number] = [0.23, 1, 0.32, 1];
 import { ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
 import { Flashcard } from "@/lib/types";
-import { saveFlashcardAttempt } from "@/lib/analytics-storage";
+import { itemId } from "@/lib/item-ids";
+import { saveFlashcardAttempt, saveItemAttempt } from "@/lib/analytics-storage";
 
 import Md from "@/components/lazy-md";
 
@@ -265,6 +266,15 @@ export function FlashcardViewer({ flashcards, sessionId, onReviewComplete, onGen
               key={btn.value}
               onClick={() => {
                 onConfidence(cardIndex, btn.value);
+                if (sessionId && card) {
+                  saveItemAttempt({
+                    sessionId,
+                    itemId: card.id || itemId("card", card.question),
+                    kind: "card",
+                    correct: btn.value !== "again",
+                    at: new Date().toISOString(),
+                  });
+                }
                 handleNext(requeue(btn.value));
                 // Keep the keyboard on the deck: focus the next card.
                 cardButtonRef.current?.focus();

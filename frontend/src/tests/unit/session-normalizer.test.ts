@@ -487,3 +487,29 @@ describe('normalizeSession — insights', () => {
     expect(normalized.insights[0].id).toBe('custom');
   });
 });
+
+describe('stable item ids', () => {
+  it('backfills ids on concepts, cards and quiz items and keeps existing ones', () => {
+    const base = makeMinimalSession();
+    const s = normalizeSession({
+      ...base,
+      keyConcepts: [
+        { term: 'Alpha', description: 'desc' },
+        { term: 'Beta', description: 'desc', id: 'keep-me' },
+      ],
+      flashcards: [{ question: 'Q1', answer: 'A1' }],
+      quiz: [{ question: 'Q2', options: ['a', 'b'], correct: 0, explanation: '' }],
+    });
+    expect(s.keyConcepts[0].id).toMatch(/^c_[0-9a-f]{8}$/);
+    expect(s.keyConcepts[1].id).toBe('keep-me');
+    expect(s.flashcards[0].id).toMatch(/^f_[0-9a-f]{8}$/);
+    expect(s.quiz[0].id).toMatch(/^q_[0-9a-f]{8}$/);
+  });
+
+  it('gives the same id to the same question in two sessions', () => {
+    const quiz = [{ question: '¿Qué es V?', options: ['a', 'b'], correct: 0, explanation: '' }];
+    const a = normalizeSession(makeMinimalSession({ id: 'a', quiz }));
+    const b = normalizeSession(makeMinimalSession({ id: 'b', quiz }));
+    expect(a.quiz[0].id).toBe(b.quiz[0].id);
+  });
+});

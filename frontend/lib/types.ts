@@ -6,11 +6,15 @@ export type TranscriptSegment = {
 };
 
 export type Concept = {
+  /** Stable id derived from the term (see lib/item-ids.ts); backfilled on read. */
+  id?: string;
   term: string;
   description: string;
 };
 
 export type Flashcard = {
+  /** Stable id derived from the question; backfilled on read. */
+  id?: string;
   question: string;
   answer: string;
   confidence?: "easy" | "good" | "hard" | "again";
@@ -20,6 +24,8 @@ export type Flashcard = {
 };
 
 export type QuizItem = {
+  /** Stable id derived from the question; backfilled on read. */
+  id?: string;
   question: string;
   options: string[];
   correct: number;
@@ -97,6 +103,16 @@ export type FlashcardAttempt = {
   sessionId: string;
   timestamp: string;
   reviewed: number;
+};
+
+/** One answered quiz question or graded flashcard. */
+export type ItemAttempt = {
+  sessionId: string;
+  itemId: string;
+  kind: "quiz" | "card";
+  correct: boolean;
+  confidence?: "sure" | "unsure" | "guess";
+  at: string;
 };
 
 export type StudySession = {

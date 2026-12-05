@@ -2,8 +2,9 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import { QuizViewer } from "@/components/quiz-viewer";
 import type { QuizItem } from "@/lib/types";
+import { saveItemAttempt } from "@/lib/analytics-storage";
 
-vi.mock("@/lib/analytics-storage", () => ({ saveQuizAttempt: vi.fn() }));
+vi.mock("@/lib/analytics-storage", () => ({ saveQuizAttempt: vi.fn(), saveItemAttempt: vi.fn() }));
 vi.mock("@/components/lazy-md", () => ({ default: ({ children }: { children: string }) => <span>{children}</span> }));
 
 const QUIZ: QuizItem[] = [
@@ -17,6 +18,15 @@ function answer(question: string, option: string) {
 }
 
 describe("QuizViewer", () => {
+  it("records one item attempt per answered question", () => {
+    render(<QuizViewer quiz={QUIZ} sessionId="s1" />);
+    answer("Capital", "Montevideo");
+    expect(saveItemAttempt).toHaveBeenCalledTimes(1);
+    expect(saveItemAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({ sessionId: "s1", kind: "quiz", correct: true, itemId: expect.stringMatching(/^q_/) }),
+    );
+  });
+
   it("scores by the option chosen, whatever order it is shown in", () => {
     const onComplete = vi.fn();
     render(<QuizViewer quiz={QUIZ} sessionId="s1" onQuizComplete={onComplete} />);
