@@ -94,6 +94,11 @@ on phones and a docked panel on desktop. "Insights" is folded into concepts. The
 7. In parallel: class screen redesign, split by file from the materia work.
 
 ## Owner decisions after the builder check
+- **No AI in this phase.** The owner is reworking Stude and the AI separately; programme extraction by AI
+  (step 5's AI route) and AI topic placement (step 6) move to that rework. This phase ships: weeks and
+  topics entered by hand or imported from a CSV/pasted table (columns semana, fecha, tema) parsed without AI,
+  the week taken from the class date, and topics picked by hand. Data fields (`topicsPlacement`, etc.) stay
+  so the AI can fill them later.
 - **Deleting a materia** moves its classes to "Sin materia". A separate, explicit option
   ("Borrar también sus N clases", with confirmation) deletes them too.
 - **Privacy text:** replace "localStorage" with "el almacenamiento de tu navegador" (and the English
