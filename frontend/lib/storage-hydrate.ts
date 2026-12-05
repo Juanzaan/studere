@@ -183,7 +183,7 @@ async function hydrate(userId: string): Promise<StorageMode> {
     console.error("[Storage] Legacy migration stopped early", error);
   }
   const mode = settle("indexeddb");
-  if (mode === "indexeddb") void requestPersistence();
+  if (mode === "indexeddb") void requestPersistence(userId);
   return mode;
 }
 

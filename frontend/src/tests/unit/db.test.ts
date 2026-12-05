@@ -142,6 +142,25 @@ describe("openUserDb connection recovery", () => {
 describe("requestPersistence", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    localStorage.clear();
+  });
+
+  it("does not ask when the storage is already persistent", async () => {
+    const persist = vi.fn().mockResolvedValue(true);
+    vi.stubGlobal("navigator", { storage: { persist, persisted: vi.fn().mockResolvedValue(true) } });
+    expect(await requestPersistence("user-p1")).toBe(true);
+    expect(persist).not.toHaveBeenCalled();
+  });
+
+  it("asks at most once per account (Firefox shows a prompt each time)", async () => {
+    const persist = vi.fn().mockResolvedValue(false);
+    vi.stubGlobal("navigator", { storage: { persist, persisted: vi.fn().mockResolvedValue(false) } });
+    expect(await requestPersistence("user-p2")).toBe(false);
+    expect(await requestPersistence("user-p2")).toBe(false);
+    expect(persist).toHaveBeenCalledTimes(1);
+    // Another account on this browser is asked once too.
+    await requestPersistence("user-p3");
+    expect(persist).toHaveBeenCalledTimes(2);
   });
 
   it("returns the result of navigator.storage.persist()", async () => {

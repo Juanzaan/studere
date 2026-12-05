@@ -202,10 +202,25 @@ export async function openUserDb(userId: string, options?: OpenOptions): Promise
   return db ? connection(name, db) : null;
 }
 
-/** Asks the browser not to evict this origin's storage. Resolves false if unsupported or denied. */
-export async function requestPersistence(): Promise<boolean> {
+/** localStorage key remembering that the account was already asked for persistent storage. */
+export function persistAskedKey(userId: string): string {
+  return `studere.persist-asked.${userId}`;
+}
+
+/**
+ * Asks the browser not to evict this origin's storage. Resolves false if
+ * unsupported or denied. Skipped when the storage is already persistent;
+ * with a `userId`, asked at most once per account on this browser (Firefox
+ * shows a prompt for every call).
+ */
+export async function requestPersistence(userId?: string): Promise<boolean> {
   try {
     if (typeof navigator === "undefined" || !navigator.storage?.persist) return false;
+    if (navigator.storage.persisted && (await navigator.storage.persisted())) return true;
+    if (userId !== undefined) {
+      if (window.localStorage.getItem(persistAskedKey(userId)) !== null) return false;
+      window.localStorage.setItem(persistAskedKey(userId), new Date().toISOString());
+    }
     return await navigator.storage.persist();
   } catch {
     return false;

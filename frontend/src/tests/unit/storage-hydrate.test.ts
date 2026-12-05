@@ -118,6 +118,7 @@ describe("hydrateStorage", () => {
     const meta = await db.getAll<{ id: string; at: string }>("meta");
     expect(meta.find((m) => m.id === "migrated")?.at).toEqual(expect.any(String));
     expect(dbModule.requestPersistence).toHaveBeenCalledTimes(1);
+    expect(dbModule.requestPersistence).toHaveBeenCalledWith(user);
   });
 
   it("keeps the old key when a write fails", async () => {
