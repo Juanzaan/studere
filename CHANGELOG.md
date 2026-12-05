@@ -5,6 +5,14 @@ All notable changes to the Studere project will be documented in this file.
 ## [Unreleased]
 
 ### Fixed
+- **Signing out and in again, or switching accounts, never shows other data.** After a sign-out nothing is read from or written to the browser's shared keys until the next account loads, signing back in waits for that account's classes instead of flashing an empty library ("Cargar clases de ejemplo"), and an account switch clears the previous account's classes before the next frame is painted.
+- **A slow database no longer leaves the library empty for the visit.** If IndexedDB answers after the 5 s wait, the account's classes load from it then; what was saved meanwhile is moved in.
+- **Classes made across midnight keep their day.** "Fecha de la clase" stays on the day the composer opened, or the day a recording started, instead of becoming the next day after midnight; a date picked by hand stays as picked.
+- **Firefox no longer asks about persistent storage on every load.** The app asks once per account, and not at all when the storage is already persistent.
+- **Quiz history cannot fill the browser's storage in fallback mode.** Where IndexedDB is unavailable, the newest 200 quiz and 200 flashcard attempts and the newest 2000 per-question attempts are kept; with IndexedDB nothing is capped.
+- **Long programmes place classes better.** When a materia has more than 80 topics, the ones sent with a class are those of its week and the weeks around it, then those with no class yet, instead of the first 80.
+- **Programme import says what it left out.** The review screen says when a PDF or text file was too long ("El PDF es muy largo: leímos las primeras N páginas…") or when pages or photos were left out for size ("Usamos N de M fotos por el tamaño…").
+- **Repeated questions in one class are tracked apart.** The same question twice in a quiz or deck (with other options or answers) no longer shares its per-question history.
 - **Collapsed sidebar could not be opened again.** With the sidebar collapsed there was no way back: the rail now has an "Expandir menú" button under the logo. The collapse is a desktop choice, so the drawer on phones always opens full width, and the collapse button only shows on desktop.
 
 ### Changed
