@@ -29,6 +29,7 @@ import { openUserDb, requestPersistence, type UserDb } from "@/lib/db";
 import {
   beginHydration,
   cacheAdopt,
+  clearPendingWrites,
   cacheGet,
   cacheTombstone,
   finishHydration,
@@ -36,6 +37,7 @@ import {
   installCache,
   isNewer,
   now,
+  readPendingWrites,
   storageMode,
   type Collection,
   type StorageMode,
@@ -150,9 +152,10 @@ async function hydrate(userId: string): Promise<StorageMode> {
     claimForFallback(userId);
     return settle("localstorage");
   }
+  const loaded = await replayPending(db, userId, { sessions: rows[0], materias: rows[1], attempts: rows[2] });
   if (hydratedUserId() !== userId) return storageMode();
 
-  installCache(db, { sessions: rows[0], materias: rows[1], attempts: rows[2] });
+  installCache(db, loaded);
   try {
     await migrateLegacy(db, userId);
   } catch (error) {
@@ -162,6 +165,42 @@ async function hydrate(userId: string): Promise<StorageMode> {
   const mode = settle("indexeddb");
   if (mode === "indexeddb") void requestPersistence();
   return mode;
+}
+
+/**
+ * Writes that failed on an earlier visit (see `queuePending` in
+ * storage-cache) go into the database now, where newer than the stored copy.
+ * The queue is cleared only once they are written; they show either way.
+ */
+async function replayPending(
+  db: UserDb,
+  userId: string,
+  rows: Record<Collection, StoredRecord[]>,
+): Promise<Record<Collection, StoredRecord[]>> {
+  if (typeof window === "undefined") return rows;
+  const pending = readPendingWrites(userId);
+  const collections = Object.keys(pending) as Collection[];
+  if (collections.length === 0) return rows;
+  const merged = { ...rows };
+  let allWritten = true;
+  for (const collection of collections) {
+    const byId = new Map(rows[collection].map((record) => [record.id, record]));
+    const newer = (pending[collection] ?? []).filter((record) => {
+      const stored = byId.get(record.id);
+      return !stored || isNewer(record, stored);
+    });
+    if (newer.length === 0) continue;
+    for (const record of newer) byId.set(record.id, record);
+    merged[collection] = Array.from(byId.values());
+    try {
+      await db.putMany(collection, newer);
+    } catch (error) {
+      allWritten = false;
+      console.error(`[Storage] Could not replay pending ${collection} writes; kept for the next load`, error);
+    }
+  }
+  if (allWritten) clearPendingWrites(userId);
+  return merged;
 }
 
 type Batch = { key: string; collection: Collection; records: StoredRecord[]; complete: boolean };
@@ -280,8 +319,9 @@ async function migrateLegacy(db: UserDb, userId: string): Promise<void> {
 
   const results = await Promise.allSettled(
     batches.map((batch) => {
-      // On screen for this visit whatever the write does; the key stays if it fails.
-      cacheAdopt(batch.collection, batch.records);
+      // On screen for this visit whatever the write does; the key stays if it
+      // fails. Not if another account signed in meanwhile: its cache is not ours.
+      if (hydratedUserId() === userId) cacheAdopt(batch.collection, batch.records);
       if (batch.records.length === 0) return Promise.resolve();
       return Promise.resolve().then(() => db.putMany(batch.collection, batch.records));
     }),

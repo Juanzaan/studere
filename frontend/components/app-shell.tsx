@@ -11,7 +11,7 @@ import { ToastProvider, useToastContext } from "@/components/toast-provider";
 import { STORAGE_FULL_EVENT } from "@/lib/local-storage-guard";
 import { SESSIONS_UPDATED_EVENT } from "@/lib/storage";
 import { measureStorageUsage, STORAGE_WARN_RATIO } from "@/lib/storage-usage";
-import { STORAGE_WRITE_FAILED_EVENT } from "@/lib/storage-cache";
+import { STORAGE_WRITE_FAILED_EVENT, type StorageWriteFailedDetail } from "@/lib/storage-cache";
 import { StorageGate } from "@/components/storage-gate";
 import { useRouter } from "next/navigation";
 import { PLAN_REQUIRED_EVENT } from "@/lib/api";
@@ -97,6 +97,16 @@ function AppLayoutInner({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Toast text for a background save that failed. `queued`: the change waits
+ * in this browser and is written on the next visit, so reloading is safe.
+ */
+export function storageWriteFailedMessage(queued: boolean): string {
+  return queued
+    ? "El navegador no dejó guardar el último cambio. Lo guardamos aparte y se completa la próxima vez que abras Studere. Si sigue pasando, exportá una copia desde la biblioteca."
+    : "El navegador no dejó guardar el último cambio. Antes de cerrar o recargar esta pestaña, exportá una copia desde la biblioteca para no perderlo.";
+}
+
 /** One toast for any save that failed because the browser storage is full. */
 function StorageFullNotice() {
   const toast = useToastContext();
@@ -158,14 +168,12 @@ function StorageFullNotice() {
   // A background write to the browser's database failed for another reason.
   useEffect(() => {
     let last = 0;
-    const onFailed = () => {
+    const onFailed = (event: Event) => {
       const now = Date.now();
       if (now - last < 5000) return;
       last = now;
-      toast.error(
-        "No se pudo guardar",
-        "El navegador no dejó guardar el último cambio. Recargá la página y, si sigue pasando, exportá una copia desde la biblioteca.",
-      );
+      const queued = (event as CustomEvent<StorageWriteFailedDetail | undefined>).detail?.queued ?? false;
+      toast.error("No se pudo guardar", storageWriteFailedMessage(queued));
     };
     window.addEventListener(STORAGE_WRITE_FAILED_EVENT, onFailed);
     return () => window.removeEventListener(STORAGE_WRITE_FAILED_EVENT, onFailed);

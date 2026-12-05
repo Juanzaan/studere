@@ -59,6 +59,66 @@ describe("openUserDb", () => {
   });
 });
 
+describe("openUserDb connection recovery", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("returns null when the open request fails", async () => {
+    const failing: Record<string, unknown> = { onsuccess: null, onerror: null, onupgradeneeded: null, error: new DOMException("no", "UnknownError") };
+    vi.stubGlobal("indexedDB", {
+      open: vi.fn(() => {
+        queueMicrotask(() => (failing.onerror as () => void)?.());
+        return failing;
+      }),
+    });
+    expect(await openUserDb("open-error")).toBeNull();
+  });
+
+  it("reopens and retries once when the connection was lost (InvalidStateError)", async () => {
+    const db = await openUserDb("lost-once");
+    const transaction = vi.spyOn(IDBDatabase.prototype, "transaction").mockImplementationOnce(() => {
+      throw new DOMException("Connection to Indexed Database server lost", "InvalidStateError");
+    });
+    await expect(db!.put("sessions", { id: "kept" })).resolves.toBeUndefined();
+    expect(transaction).toHaveBeenCalledTimes(2);
+    expect(await db!.getAll("sessions")).toEqual([{ id: "kept" }]);
+  });
+
+  it("retries an UnknownError once, then gives up with the error", async () => {
+    const db = await openUserDb("lost-twice");
+    vi.spyOn(IDBDatabase.prototype, "transaction").mockImplementation(() => {
+      throw new DOMException("gone", "UnknownError");
+    });
+    await expect(db!.putMany("sessions", [{ id: "x" }])).rejects.toMatchObject({ name: "UnknownError" });
+    expect(IDBDatabase.prototype.transaction).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not retry other errors", async () => {
+    const db = await openUserDb("data-error");
+    vi.spyOn(IDBDatabase.prototype, "transaction").mockImplementation(() => {
+      throw new DOMException("bad", "DataError");
+    });
+    await expect(db!.put("sessions", { id: "x" })).rejects.toMatchObject({ name: "DataError" });
+    expect(IDBDatabase.prototype.transaction).toHaveBeenCalledTimes(1);
+  });
+
+  it("reopens after another tab upgraded the database (versionchange)", async () => {
+    const db = await openUserDb("upgraded");
+    await db!.put("sessions", { id: "before" });
+    const other = indexedDB.open("studere-upgraded", 2);
+    const upgraded = await new Promise<IDBDatabase>((resolve, reject) => {
+      other.onsuccess = () => resolve(other.result);
+      other.onerror = () => reject(other.error);
+    });
+    upgraded.close();
+    await db!.put("sessions", { id: "after" });
+    const rows = await db!.getAll<{ id: string }>("sessions");
+    expect(rows.map((r) => r.id).sort()).toEqual(["after", "before"]);
+  });
+});
+
 describe("requestPersistence", () => {
   afterEach(() => {
     vi.unstubAllGlobals();

@@ -33,8 +33,20 @@ const COLLECTION_EVENTS: Record<"sessions" | "materias" | "attempts", string> = 
   attempts: ANALYTICS_UPDATED_EVENT,
 };
 
-/** Dispatched on `window` when a background write to IndexedDB fails. */
+/**
+ * Dispatched on `window` when a background write to IndexedDB fails (after
+ * the database layer's reopen-and-retry). A `CustomEvent` whose
+ * `detail.queued` says whether the records were kept in the pending queue.
+ */
 export const STORAGE_WRITE_FAILED_EVENT = "studere:storage-write-failed";
+export type StorageWriteFailedDetail = { queued: boolean };
+
+/** localStorage key of an account's writes that never reached IndexedDB. */
+export function pendingWritesKey(userId: string): string {
+  return `studere.pending-writes.${userId}`;
+}
+
+export type PendingWrites = Partial<Record<Collection, StoredRecord[]>>;
 
 const COLLECTIONS: Collection[] = ["sessions", "materias", "attempts"];
 
@@ -139,18 +151,73 @@ export function cacheTombstones(collection: Collection): Tombstone[] {
   return Array.from(state.dead[collection].values());
 }
 
-function reportFailure(error: unknown) {
+/** The account's queued writes (empty when none or unreadable). */
+export function readPendingWrites(userId: string): PendingWrites {
+  try {
+    const raw = typeof window === "undefined" ? null : window.localStorage.getItem(pendingWritesKey(userId));
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    if (!parsed || typeof parsed !== "object") return {};
+    const pending: PendingWrites = {};
+    for (const collection of COLLECTIONS) {
+      const list = (parsed as Record<string, unknown>)[collection];
+      if (Array.isArray(list)) {
+        pending[collection] = list.filter(
+          (record): record is StoredRecord => !!record && typeof record === "object" && typeof record.id === "string",
+        );
+      }
+    }
+    return pending;
+  } catch {
+    return {};
+  }
+}
+
+export function clearPendingWrites(userId: string): void {
+  try {
+    window.localStorage.removeItem(pendingWritesKey(userId));
+  } catch {
+    // Blocked storage: the next load replays it again (harmless, newest wins).
+  }
+}
+
+/**
+ * Keep records whose database write failed in localStorage, so the next
+ * hydration can replay them. Returns false if even that failed.
+ */
+function queuePending(userId: string, collection: Collection, records: StoredRecord[]): boolean {
+  try {
+    const pending = readPendingWrites(userId);
+    const byId = new Map((pending[collection] ?? []).map((record) => [record.id, record]));
+    for (const record of records) {
+      const queued = byId.get(record.id);
+      if (!queued || !isNewer(queued, record)) byId.set(record.id, record);
+    }
+    pending[collection] = Array.from(byId.values());
+    window.localStorage.setItem(pendingWritesKey(userId), JSON.stringify(pending));
+    return true;
+  } catch (error) {
+    console.error("[Storage] Could not queue the failed write", error);
+    return false;
+  }
+}
+
+function reportFailure(error: unknown, queued: boolean) {
   console.error("[Storage] IndexedDB write failed", error);
   if (typeof window === "undefined") return;
   const quota = error instanceof DOMException && error.name === "QuotaExceededError";
-  window.dispatchEvent(new Event(quota ? STORAGE_FULL_EVENT : STORAGE_WRITE_FAILED_EVENT));
+  if (quota) {
+    window.dispatchEvent(new Event(STORAGE_FULL_EVENT));
+    return;
+  }
+  window.dispatchEvent(
+    new CustomEvent<StorageWriteFailedDetail>(STORAGE_WRITE_FAILED_EVENT, { detail: { queued } }),
+  );
 }
 
 function track(write: Promise<void>): Promise<void> {
-  const tracked = write.catch(reportFailure);
-  state.writes.add(tracked);
-  void tracked.finally(() => state.writes.delete(tracked));
-  return tracked;
+  state.writes.add(write);
+  void write.finally(() => state.writes.delete(write));
+  return write;
 }
 
 /** Resolves once every write started so far has settled (tests, export). */
@@ -203,8 +270,18 @@ function persist(collection: Collection, records: StoredRecord[]) {
       // Other tabs pick the change up on their next load.
     }
   }
+  const userId = state.userId;
   // putMany can throw synchronously in odd browsers; keep it inside the promise.
-  track(Promise.resolve().then(() => db.putMany(collection, records)));
+  // The database layer already reopened and retried once: what still fails
+  // waits in the pending queue for the next load.
+  track(
+    Promise.resolve()
+      .then(() => db.putMany(collection, records))
+      .catch((error: unknown) => {
+        const queued = userId !== null && typeof window !== "undefined" && queuePending(userId, collection, records);
+        reportFailure(error, queued);
+      }),
+  );
 }
 
 /**
@@ -250,6 +327,12 @@ export function cacheDelete<T extends StoredRecord>(collection: Collection, ids:
   return removed;
 }
 
+/** Tell every subscriber (sidebar, hooks) to re-read: the cache was swapped. */
+function emitAllCollections() {
+  if (typeof window === "undefined") return;
+  for (const event of Object.values(COLLECTION_EVENTS)) window.dispatchEvent(new Event(event));
+}
+
 /** Called by hydration: begin loading for `userId`, reads return nothing until done. */
 export function beginHydration(userId: string): void {
   closeChannel();
@@ -260,6 +343,26 @@ export function beginHydration(userId: string): void {
   state.live = emptyMaps();
   state.dead = emptyMaps();
   state.version += 1;
+  // Whatever is on screen belongs to the previous account (or none).
+  emitAllCollections();
+}
+
+/**
+ * Forget the signed-in account's cache (sign-out): back to the
+ * pre-hydration state, and subscribers re-read. Writes already started
+ * still finish against that account's database.
+ */
+export function resetStorage(): void {
+  closeChannel();
+  state.mode = "localstorage";
+  state.ready = false;
+  state.pending = false;
+  state.userId = null;
+  state.db = null;
+  state.live = emptyMaps();
+  state.dead = emptyMaps();
+  state.version += 1;
+  emitAllCollections();
 }
 
 /** Called by hydration with the user's records (tombstones included). */

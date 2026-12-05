@@ -46,45 +46,36 @@ function run(
   });
 }
 
-function wrap(db: IDBDatabase): UserDb {
-  return {
-    getAll<T>(store: StoreName) {
-      return new Promise<T[]>((resolve, reject) => {
-        try {
-          const request = db.transaction(store, "readonly").objectStore(store).getAll();
-          requestToPromise(request).then((rows) => resolve(rows as T[]), reject);
-        } catch (error) {
-          reject(error);
-        }
-      });
-    },
-    put(store, value) {
-      return run(db, store, "readwrite", (s) => void s.put(value));
-    },
-    putMany(store, values) {
-      return run(db, store, "readwrite", (s) => {
-        for (const value of values) s.put(value);
-      });
-    },
-    delete(store, id) {
-      return run(db, store, "readwrite", (s) => void s.delete(id));
-    },
-    clear(store) {
-      return run(db, store, "readwrite", (s) => void s.clear());
-    },
-  };
+function getAllFrom<T>(db: IDBDatabase, store: StoreName): Promise<T[]> {
+  return new Promise<T[]>((resolve, reject) => {
+    try {
+      const request = db.transaction(store, "readonly").objectStore(store).getAll();
+      requestToPromise(request).then((rows) => resolve(rows as T[]), reject);
+    } catch (error) {
+      reject(error);
+    }
+  });
 }
 
-/** Opens `studere-${userId}`; resolves null when IndexedDB is unavailable or fails to open. */
-export async function openUserDb(userId: string): Promise<UserDb | null> {
-  if (typeof indexedDB === "undefined" || !indexedDB) return null;
+/**
+ * Errors after which the connection is presumed dead (iOS Safari: "Connection
+ * to Indexed Database server lost" after backgrounding; a closed connection).
+ */
+const RETRYABLE_ERRORS = new Set(["InvalidStateError", "UnknownError"]);
+
+function isRetryable(error: unknown): boolean {
+  return !!error && typeof error === "object" && RETRYABLE_ERRORS.has((error as { name?: unknown }).name as string);
+}
+
+/** Opens `name` (at `version`, or whatever version it has now), with the 5 s timeout. Null on failure. */
+async function openRaw(name: string, version?: number): Promise<IDBDatabase | null> {
   try {
-    const request = indexedDB.open(`studere-${userId}`, DB_VERSION);
+    const request = version === undefined ? indexedDB.open(name) : indexedDB.open(name, version);
     request.onupgradeneeded = () => {
       const db = request.result;
-      for (const name of STORE_NAMES) {
-        if (!db.objectStoreNames.contains(name)) {
-          db.createObjectStore(name, { keyPath: "id" });
+      for (const store of STORE_NAMES) {
+        if (!db.objectStoreNames.contains(store)) {
+          db.createObjectStore(store, { keyPath: "id" });
         }
       }
     };
@@ -101,13 +92,95 @@ export async function openUserDb(userId: string): Promise<UserDb | null> {
         resolve(null);
       }, OPEN_TIMEOUT_MS);
     });
-    const db = await Promise.race([opened, timeout]).finally(() => clearTimeout(timer));
-    if (!db) return null;
-    db.onversionchange = () => db.close();
-    return wrap(db);
+    return await Promise.race([opened, timeout]).finally(() => clearTimeout(timer));
   } catch {
     return null;
   }
+}
+
+/**
+ * A UserDb over a connection that heals: when the connection closes (the
+ * browser dropped it, or another tab upgraded the database) or an operation
+ * fails with a connection error, the next attempt reopens it, and a failed
+ * operation is retried once on the new connection.
+ */
+function connection(name: string, initial: IDBDatabase): UserDb {
+  let current: IDBDatabase | null = null;
+  let reopening: Promise<IDBDatabase> | null = null;
+
+  const adopt = (db: IDBDatabase) => {
+    db.onversionchange = () => {
+      db.close();
+      if (current === db) current = null;
+    };
+    db.onclose = () => {
+      if (current === db) current = null;
+    };
+    current = db;
+  };
+  adopt(initial);
+
+  const get = (): Promise<IDBDatabase> => {
+    if (current) return Promise.resolve(current);
+    reopening ??= openRaw(name)
+      .then((db) => {
+        if (!db) throw new DOMException("Could not reopen the database", "UnknownError");
+        adopt(db);
+        return db;
+      })
+      .finally(() => {
+        reopening = null;
+      });
+    return reopening;
+  };
+
+  const withRetry = async <T>(op: (db: IDBDatabase) => Promise<T>): Promise<T> => {
+    const db = await get();
+    try {
+      return await op(db);
+    } catch (error) {
+      if (!isRetryable(error) && current === db) throw error;
+      if (current === db) {
+        current = null;
+        try {
+          db.close();
+        } catch {
+          // Already closed.
+        }
+      }
+      return op(await get());
+    }
+  };
+
+  return {
+    getAll<T>(store: StoreName) {
+      return withRetry((db) => getAllFrom<T>(db, store));
+    },
+    put(store, value) {
+      return withRetry((db) => run(db, store, "readwrite", (s) => void s.put(value)));
+    },
+    putMany(store, values) {
+      return withRetry((db) =>
+        run(db, store, "readwrite", (s) => {
+          for (const value of values) s.put(value);
+        }),
+      );
+    },
+    delete(store, id) {
+      return withRetry((db) => run(db, store, "readwrite", (s) => void s.delete(id)));
+    },
+    clear(store) {
+      return withRetry((db) => run(db, store, "readwrite", (s) => void s.clear()));
+    },
+  };
+}
+
+/** Opens `studere-${userId}`; resolves null when IndexedDB is unavailable or fails to open. */
+export async function openUserDb(userId: string): Promise<UserDb | null> {
+  if (typeof indexedDB === "undefined" || !indexedDB) return null;
+  const name = `studere-${userId}`;
+  const db = await openRaw(name, DB_VERSION);
+  return db ? connection(name, db) : null;
 }
 
 /** Asks the browser not to evict this origin's storage. Resolves false if unsupported or denied. */

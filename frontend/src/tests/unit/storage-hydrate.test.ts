@@ -326,6 +326,92 @@ describe("hydrateStorage", () => {
     expect(getCachedMaterias()).toHaveLength(1);
   });
 
+  it("starting another account's hydration tells subscribers to drop the old cache at once", async () => {
+    await hydrateStorage(newUser());
+    upsertSession(session("from-a"));
+    const events = ["studere:sessions-updated", "studere:materias-updated", "studere:analytics-updated"];
+    const seen: string[] = [];
+    const listeners = events.map((name) => {
+      const listener = () => {
+        // Subscribers re-read right away: they must not get the old account's data.
+        if (name === "studere:sessions-updated") expect(getSessions()).toEqual([]);
+        seen.push(name);
+      };
+      window.addEventListener(name, listener);
+      return () => window.removeEventListener(name, listener);
+    });
+    const next = hydrateStorage(newUser());
+    expect(seen.sort()).toEqual([...events].sort());
+    listeners.forEach((off) => off());
+    await next;
+  });
+
+  it("an account switch during the migration does not put the first account's classes in the second's cache", async () => {
+    seedLegacy();
+    const a = newUser();
+    const b = newUser();
+    let releaseMeta!: () => void;
+    const metaGate = new Promise<void>((resolve) => (releaseMeta = resolve));
+    vi.mocked(dbModule.openUserDb).mockImplementationOnce(async (id) => {
+      const db = (await actualDb.openUserDb(id))!;
+      return {
+        ...db,
+        getAll: async <T,>(store: Parameters<UserDb["getAll"]>[0]) => {
+          if (store === "meta") await metaGate;
+          return db.getAll<T>(store);
+        },
+      };
+    });
+    const first = hydrateStorage(a);
+    await vi.waitFor(() => expect(localStorage.getItem("studere.legacy-owner")).toBe(a));
+    await hydrateStorage(b);
+    expect(getSessions()).toEqual([]);
+    releaseMeta();
+    await first;
+    expect(getSessions()).toEqual([]);
+    expect(getQuizAttempts()).toEqual([]);
+  });
+
+  it("a write that still fails after the retry waits in a pending queue and lands on the next load", async () => {
+    const user = newUser();
+    vi.mocked(dbModule.openUserDb).mockImplementationOnce(async (id) => {
+      const db = await actualDb.openUserDb(id);
+      return { ...db!, putMany: () => Promise.reject(new DOMException("lost", "UnknownError")) };
+    });
+    const failed = vi.fn();
+    window.addEventListener("studere:storage-write-failed", failed);
+    await hydrateStorage(user);
+    upsertSession(session("kept", "No la pierdas"));
+    await flushStorageWrites();
+    window.removeEventListener("studere:storage-write-failed", failed);
+    expect(failed).toHaveBeenCalledTimes(1);
+    expect((failed.mock.calls[0][0] as CustomEvent).detail).toEqual({ queued: true });
+    expect(localStorage.getItem(`studere.pending-writes.${user}`)).not.toBeNull();
+
+    // Reload: the queue is replayed into the database, then cleared.
+    resetStorageForTests();
+    await hydrateStorage(user);
+    expect(getSessionById("kept")?.title).toBe("No la pierdas");
+    expect(localStorage.getItem(`studere.pending-writes.${user}`)).toBeNull();
+    const db = (await actualDb.openUserDb(user)) as UserDb;
+    expect((await db.getAll<{ id: string }>("sessions")).map((r) => r.id)).toEqual(["kept"]);
+  });
+
+  it("a pending write older than the database copy does not replace it", async () => {
+    const user = newUser();
+    await hydrateStorage(user);
+    upsertSession(session("x", "Nueva"));
+    await flushStorageWrites();
+    localStorage.setItem(
+      `studere.pending-writes.${user}`,
+      JSON.stringify({ sessions: [{ ...session("x", "Vieja"), updatedAt: "2000-01-01T00:00:00.000Z" }] }),
+    );
+    resetStorageForTests();
+    await hydrateStorage(user);
+    expect(getSessionById("x")?.title).toBe("Nueva");
+    expect(localStorage.getItem(`studere.pending-writes.${user}`)).toBeNull();
+  });
+
   it("adopts writes another tab made for the same account", async () => {
     const user = newUser();
     await hydrateStorage(user);
