@@ -4,7 +4,8 @@
  * the transcript (`topicPlacementRequest`), the route asks the model for the
  * ids of the topics the class covered, and the client merges the reply
  * (`applyTopicPlacement`). A placement made by hand (`"user"`) is never
- * changed. Shared by the route (caps) and the composers.
+ * changed. Shared by the route (caps, `keepSentIds`, `placementWeek`) and the
+ * composers: it imports only types, so neither side pulls the other's code.
  */
 
 import type { Materia } from "@/lib/materia-types";
@@ -30,7 +31,32 @@ export type PlacementRequest = { topics?: PlacementTopic[]; pickWeek?: boolean }
 /** The placement fields of the generate reply, untrusted. */
 export type PlacementReply = { topicIds?: unknown; weekIndex?: unknown };
 
-type PlacementFields = Pick<StudySession, "weekId" | "weekPlacement" | "topicsPlacement">;
+type PlacementFields = Pick<StudySession, "weekId" | "weekPlacement" | "topicsPlacement" | "topicIds">;
+
+/** The string ids of `ids` that are in `sent`, each once, in order, at most `max`. */
+export function keepSentIds(ids: unknown, sent: ReadonlySet<string>, max: number): string[] {
+  const list: unknown[] = Array.isArray(ids) ? ids : [];
+  return [...new Set(list.filter((id): id is string => typeof id === "string" && sent.has(id)))].slice(0, max);
+}
+
+/**
+ * The week number to keep from the model's `weekIndex`, made to agree with
+ * the class's topics (`kept`). A `weekIndex` that is not the week of a topic
+ * sent is ignored. With kept topics, the week must hold one of them; if it
+ * does not, the one week they share is used, and with no single shared week
+ * the week stays unset. Without kept topics the (valid) `weekIndex` decides.
+ */
+export function placementWeek(kept: readonly string[], topics: readonly PlacementTopic[], weekIndex: unknown): number | undefined {
+  const sentWeeks = new Set(topics.map((topic) => topic.week).filter((week): week is number => week !== undefined));
+  const candidate = typeof weekIndex === "number" && sentWeeks.has(weekIndex) ? weekIndex : undefined;
+  if (kept.length === 0) return candidate;
+  const keptSet = new Set(kept);
+  const keptWeeks = new Set(
+    topics.filter((topic) => keptSet.has(topic.id) && topic.week !== undefined).map((topic) => topic.week as number),
+  );
+  if (candidate !== undefined && keptWeeks.has(candidate)) return candidate;
+  return keptWeeks.size === 1 ? [...keptWeeks][0] : undefined;
+}
 
 /**
  * Topics to send with a class's transcript: the class's week's topics when it
@@ -74,8 +100,8 @@ export function topicPlacementRequest(materia: Materia | null, session: Placemen
 /**
  * The fields to write on the class from the generate reply. Topic ids are
  * kept only when they were sent, at most 2; a `weekIndex` only when the week
- * was asked for and names a week of the materia. Placements by hand are
- * never touched.
+ * was asked for, names a week of the materia and agrees with the class's
+ * topics (`placementWeek`). Placements by hand are never touched.
  */
 export function applyTopicPlacement(
   session: PlacementFields,
@@ -86,17 +112,18 @@ export function applyTopicPlacement(
   const patch: Partial<StudySession> = {};
   if (!materia || !request.topics?.length) return patch;
 
+  const sent = new Set(request.topics.map((topic) => topic.id));
   if (session.topicsPlacement !== "user") {
-    const sent = new Set(request.topics.map((topic) => topic.id));
-    const ids = Array.isArray(reply.topicIds) ? reply.topicIds : [];
-    const kept = [...new Set(ids.filter((id): id is string => typeof id === "string" && sent.has(id)))];
-    patch.topicIds = kept.slice(0, MAX_CLASS_TOPICS);
+    patch.topicIds = keepSentIds(reply.topicIds, sent, MAX_CLASS_TOPICS);
     patch.topicsPlacement = "ai";
   }
 
   const dated = materia.weeks.some((week) => week.startDate);
-  if (request.pickWeek && !dated && session.weekPlacement !== "user" && typeof reply.weekIndex === "number") {
-    const week = materia.weeks.find((w) => w.index === reply.weekIndex);
+  if (request.pickWeek && !dated && session.weekPlacement !== "user") {
+    // The class's topics after the merge decide which week agrees with them.
+    const topics = patch.topicIds ?? keepSentIds(session.topicIds, sent, MAX_CLASS_TOPICS);
+    const number = placementWeek(topics, request.topics, reply.weekIndex);
+    const week = number === undefined ? undefined : materia.weeks.find((w) => w.index === number);
     if (week) {
       patch.weekId = week.id;
       patch.weekPlacement = "ai";

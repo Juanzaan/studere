@@ -35,7 +35,7 @@ export const privacyEn: LegalDoc = {
       heading: "3. Where data is stored",
       paragraphs: [
         "The application is local-first: study data is stored in your browser's storage, on the User's device, and is not uploaded to Studere servers, except as needed for AI processing.",
-        "Audio, transcripts and images are sent transiently to third-party AI providers (a language model and, when audio is uploaded, a transcription service) for processing and are not persistently stored as part of the Service.",
+        "Audio, transcripts, images and, when the class belongs to a subject with a programme, the titles of its topics are sent transiently to third-party AI providers (a language model and, when audio is uploaded, a transcription service) for processing and are not persistently stored as part of the Service.",
         "A course programme the User uploads (pasted text, PDF, CSV or photos) is sent to the AI provider to be read. The result (weeks, topics and bibliography) is kept on the server for a short time, identified only by a fingerprint (hash) of the content and with no account data, so that if another User uploads the same programme they receive that result without it being processed again. The reviewed programme is saved in your browser's storage.",
         "Account data is managed by Clerk, which acts as a data processor.",
       ],

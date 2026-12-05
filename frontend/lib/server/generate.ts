@@ -16,6 +16,8 @@ import {
   MAX_PLACEMENT_TITLE,
   MAX_PLACEMENT_TOPICS,
   MAX_PLACEMENT_WEEK,
+  keepSentIds,
+  placementWeek,
   type PlacementTopic,
 } from "@/lib/topic-placement";
 
@@ -85,17 +87,16 @@ export function placementPrompt(input: Pick<GenerateInput, "topics" | "pickWeek"
 /**
  * Keep only the placement the request asked for: topic ids from the list
  * sent (deduplicated, at most 2) and, with `pickWeek`, a `weekIndex` that is
- * the week of a topic sent. Everything else the model wrote there is dropped.
+ * the week of a topic sent and agrees with the kept topics (`placementWeek`).
+ * Everything else the model wrote there is dropped.
  */
 export function sanitizePlacement(output: any, input: Pick<GenerateInput, "topics" | "pickWeek">): any {
   if (!output || typeof output !== "object") return output;
   const { topicIds, weekIndex, ...rest } = output;
   if (!input.topics?.length) return rest;
-  const sent = new Set(input.topics.map((topic) => topic.id));
-  const ids: unknown[] = Array.isArray(topicIds) ? topicIds : [];
-  const kept = [...new Set(ids.filter((id): id is string => typeof id === "string" && sent.has(id)))].slice(0, MAX_CLASS_TOPICS);
-  const weeks = new Set(input.topics.map((topic) => topic.week).filter((week) => week !== undefined));
-  const week = input.pickWeek && typeof weekIndex === "number" && weeks.has(weekIndex) ? { weekIndex } : {};
+  const kept = keepSentIds(topicIds, new Set(input.topics.map((topic) => topic.id)), MAX_CLASS_TOPICS);
+  const number = input.pickWeek ? placementWeek(kept, input.topics, weekIndex) : undefined;
+  const week = number === undefined ? {} : { weekIndex: number };
   return { ...rest, topicIds: kept, ...week };
 }
 

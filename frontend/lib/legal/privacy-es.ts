@@ -35,7 +35,7 @@ export const privacyEs: LegalDoc = {
       heading: "3. Dónde se guardan los datos",
       paragraphs: [
         "La aplicación es local-first: los datos de estudio se guardan en el almacenamiento de tu navegador, en el dispositivo del Usuario, y no se suben a servidores de Studere, salvo lo necesario para el procesamiento con IA.",
-        "El audio, la transcripción y las imágenes se envían de forma transitoria a proveedores de IA de terceros (un modelo de lenguaje y, si se sube audio, un servicio de transcripción) para su procesamiento y no se almacenan de forma persistente como parte del Servicio.",
+        "El audio, la transcripción, las imágenes y, si la clase pertenece a una materia con programa, los títulos de sus temas se envían de forma transitoria a proveedores de IA de terceros (un modelo de lenguaje y, si se sube audio, un servicio de transcripción) para su procesamiento y no se almacenan de forma persistente como parte del Servicio.",
         "El programa de una materia que el Usuario sube (texto pegado, PDF, CSV o fotos) se envía al proveedor de IA para que lo lea. El resultado (semanas, temas y bibliografía) se guarda en el servidor por un tiempo corto, identificado solo por una huella (hash) del contenido y sin datos de la cuenta, de modo que, si otro Usuario sube el mismo programa, recibe ese resultado sin procesarlo de nuevo. El programa revisado se guarda en el almacenamiento de tu navegador.",
         "Los datos de la cuenta se gestionan por Clerk, que actúa como encargado del tratamiento.",
       ],

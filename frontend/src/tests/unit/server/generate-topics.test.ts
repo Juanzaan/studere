@@ -7,7 +7,7 @@ import { POST as generate } from '@/app/api/generate-study-session/route';
 import { __resetMemoryStore } from '@/lib/server/rate-limit';
 import { __clearCache } from '@/lib/server/cache';
 import { buildUserPrompt } from '@/lib/server/generate';
-import { applyTopicPlacement, topicPlacementRequest } from '@/lib/topic-placement';
+import { applyTopicPlacement, keepSentIds, placementWeek, topicPlacementRequest } from '@/lib/topic-placement';
 import { topicStatus } from '@/lib/materias';
 import type { Materia } from '@/lib/materia-types';
 import type { StudySession } from '@/lib/types';
@@ -126,6 +126,24 @@ describe('generate route: topic placement', () => {
     vi.stubGlobal('fetch', fetchMock);
     res = await generate(post({ transcript: 'Clase C', topics: TOPICS }));
     expect((await res.json()).output).not.toHaveProperty('weekIndex');
+  });
+
+  it('makes the week agree with the kept topics', async () => {
+    const cases: [unknown[], unknown, number | undefined][] = [
+      [['t2'], 1, 2], // week 1 holds none of the kept topics: their one shared week wins
+      [['t2', 't3'], 1, 2],
+      [['t1', 't2'], 2, 2], // the returned week holds one of them: kept
+      [['t1', 't2'], 9, undefined], // no single shared week: left unset
+      [['t2'], null, 2],
+      [[], 1, 1], // no kept topics: the week alone decides
+    ];
+    vi.stubEnv('RATE_LIMIT_GENERATE_USER', '50');
+    vi.stubEnv('RATE_LIMIT_GENERATE_IP', '50');
+    for (const [i, [topicIds, weekIndex, expected]] of cases.entries()) {
+      vi.stubGlobal('fetch', replyWith({ topicIds, weekIndex }));
+      const res = await generate(post({ transcript: `Clase ${i}`, topics: TOPICS, pickWeek: true }));
+      expect((await res.json()).output.weekIndex).toBe(expected);
+    }
   });
 
   it('keys the cache on the topic list and on pickWeek', async () => {
@@ -331,6 +349,17 @@ describe('applyTopicPlacement', () => {
     });
   });
 
+  it('takes the week of the kept topics when the returned week holds none of them', () => {
+    const s = session();
+    const request = topicPlacementRequest(undated, s);
+    expect(applyTopicPlacement(s, undated, request, { topicIds: ['t2'], weekIndex: 1 })).toMatchObject({ weekId: 'w2' });
+    expect(applyTopicPlacement(s, undated, request, { topicIds: ['t1', 't2'], weekIndex: 7 })).not.toHaveProperty('weekId');
+    // Topics placed by hand decide the week, not the ids the model returned.
+    const byHand = session({ topicIds: ['t1'], topicsPlacement: 'user' });
+    const handRequest = topicPlacementRequest(undated, byHand);
+    expect(applyTopicPlacement(byHand, undated, handRequest, { topicIds: ['t2'], weekIndex: 2 })).toEqual({ weekId: 'w1', weekPlacement: 'ai' });
+  });
+
   it('ignores weekIndex when weeks are dated or the week was placed by hand', () => {
     const datedSession = session({ weekId: 'w2' });
     expect(applyTopicPlacement(datedSession, dated, topicPlacementRequest(dated, datedSession), { weekIndex: 1 })).not.toHaveProperty('weekId');
@@ -349,5 +378,23 @@ describe('applyTopicPlacement', () => {
     const status = topicStatus(undated, [merged], '2026-08-20');
     expect(status.t3).toBe('visto');
     expect(status.t2).toBe('pendiente');
+  });
+});
+
+describe('shared placement helpers', () => {
+  it('keepSentIds keeps sent string ids, once each, up to the max', () => {
+    expect(keepSentIds(['b', 7, 'x', 'b', 'a', 'c'], new Set(['a', 'b', 'c']), 2)).toEqual(['b', 'a']);
+    expect(keepSentIds('a', new Set(['a']), 2)).toEqual([]);
+  });
+
+  it('placementWeek reconciles the week with the kept topics', () => {
+    const topics = [{ id: 'a', title: 'A', week: 1 }, { id: 'b', title: 'B', week: 2 }, { id: 'c', title: 'C' }];
+    expect(placementWeek(['b'], topics, 1)).toBe(2);
+    expect(placementWeek(['a', 'b'], topics, 2)).toBe(2);
+    expect(placementWeek(['a', 'b'], topics, 5)).toBeUndefined();
+    expect(placementWeek(['c'], topics, 1)).toBeUndefined();
+    expect(placementWeek([], topics, 2)).toBe(2);
+    expect(placementWeek([], topics, 5)).toBeUndefined();
+    expect(placementWeek([], topics, '2')).toBeUndefined();
   });
 });
