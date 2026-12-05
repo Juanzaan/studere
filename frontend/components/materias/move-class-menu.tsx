@@ -9,7 +9,10 @@ import { DialogActions, DialogShell, fieldClass, labelClass, primaryButton, seco
 
 /**
  * "Mover a…" on a class: pick the materia, the week and the topics by hand.
- * Saving marks both placements `"user"`, so the AI never moves the class again.
+ * A week or topics the student picks from the lists are marked `"user"`, so
+ * the AI never moves them again. Parts left untouched keep the class's own
+ * placement in the same materia, or go back to `"ai"` in another one (the
+ * week then follows the class date, also once a programme is loaded).
  */
 export function MoveClassMenu({ session, materias }: { session: StudySession; materias: Materia[] }) {
   const [open, setOpen] = useState(false);
@@ -34,6 +37,8 @@ function MoveClassDialog({ session, materias, onClose }: { session: StudySession
   const target = materias.find((m) => m.id === materiaId) ?? null;
   const [weekId, setWeekId] = useState(() => (target ? classWeek(target, session)?.id ?? "" : ""));
   const [topicIds, setTopicIds] = useState<string[]>(session.topicIds ?? []);
+  const [weekTouched, setWeekTouched] = useState(false);
+  const [topicsTouched, setTopicsTouched] = useState(false);
 
   const weeks = useMemo(() => [...(target?.weeks ?? [])].sort((a, b) => a.index - b.index), [target]);
   // Topics of the chosen week first, then the rest of the programme.
@@ -47,11 +52,23 @@ function MoveClassDialog({ session, materias, onClose }: { session: StudySession
     setMateriaId(id);
     setWeekId("");
     setTopicIds([]);
+    setWeekTouched(false);
+    setTopicsTouched(false);
   }
 
   function save() {
     const known = new Set(target?.topics.map((t) => t.id) ?? []);
-    moveClass(session.id, { materiaId, weekId: weekId || undefined, topicIds: topicIds.filter((id) => known.has(id)) });
+    const sameMateria = materiaId === (session.materiaId ?? "");
+    // Only a week chosen from a list the student could see is theirs.
+    const weekChosen = weekTouched && weeks.length > 0;
+    const topicsChosen = topicsTouched && topics.length > 0;
+    moveClass(session.id, {
+      materiaId,
+      weekId: weekChosen ? weekId || undefined : sameMateria ? session.weekId : undefined,
+      topicIds: (topicsChosen ? topicIds : sameMateria ? session.topicIds ?? [] : []).filter((id) => known.has(id)),
+      weekPlacement: weekChosen ? "user" : sameMateria ? session.weekPlacement ?? "ai" : "ai",
+      topicsPlacement: topicsChosen ? "user" : sameMateria ? session.topicsPlacement ?? "ai" : "ai",
+    });
     onClose();
   }
 
@@ -74,7 +91,15 @@ function MoveClassDialog({ session, materias, onClose }: { session: StudySession
         {target && (
           <label className="block">
             <span className={labelClass}>Semana</span>
-            <select value={weekId} onChange={(e) => setWeekId(e.target.value)} className={fieldClass} disabled={weeks.length === 0}>
+            <select
+              value={weekId}
+              onChange={(e) => {
+                setWeekId(e.target.value);
+                setWeekTouched(true);
+              }}
+              className={fieldClass}
+              disabled={weeks.length === 0}
+            >
               <option value="">Fuera de programa</option>
               {weeks.map((w) => (
                 <option key={w.id} value={w.id}>{weekTitle(w.index, w.label)}</option>
@@ -91,7 +116,10 @@ function MoveClassDialog({ session, materias, onClose }: { session: StudySession
                   <input
                     type="checkbox"
                     checked={topicIds.includes(t.id)}
-                    onChange={(e) => setTopicIds((ids) => (e.target.checked ? [...ids, t.id] : ids.filter((id) => id !== t.id)))}
+                    onChange={(e) => {
+                      setTopicsTouched(true);
+                      setTopicIds((ids) => (e.target.checked ? [...ids, t.id] : ids.filter((id) => id !== t.id)));
+                    }}
                     className="h-4 w-4 accent-[var(--c-blue)]"
                   />
                   {t.title}

@@ -75,6 +75,8 @@ export function virtualMateriaId(course: string): string {
 export const MAX_PROGRAMME_TEXT = 40_000;
 /** Photos or scanned PDF pages per programme import. */
 export const MAX_PROGRAMME_IMAGES = 4;
+/** Decoded bytes of all the photos of one import together: base64 adds a third, so the body stays under ~4 MB. */
+export const MAX_PROGRAMME_IMAGES_BYTES = Math.floor(2.8 * 1024 * 1024);
 
 export type ProgrammeDraftTopic = { title: string; unit?: string };
 export type ProgrammeDraft = {

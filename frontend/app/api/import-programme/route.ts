@@ -47,7 +47,7 @@ export async function POST(request: Request) {
       sizes.some((size) => size === null) ||
       sizes.reduce<number>((sum, size) => sum + (size ?? 0), 0) > MAX_PROGRAMME_IMAGES_BYTES
     ) {
-      return jsonError(400, `Mandá hasta ${MAX_PROGRAMME_IMAGES} fotos JPG, PNG o WEBP, de hasta 3 MB entre todas.`);
+      return jsonError(400, `Mandá hasta ${MAX_PROGRAMME_IMAGES} fotos JPG, PNG o WEBP, de hasta 2,8 MB entre todas.`);
     }
     if (!isVisionConfigured()) {
       return jsonError(503, "La lectura de fotos no está habilitada en este servidor. Subí el programa en PDF con texto o pegalo.");

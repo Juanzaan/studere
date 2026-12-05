@@ -260,12 +260,20 @@ function sameSemester(a: Materia["semester"], b: Materia["semester"]): boolean {
 }
 
 /**
- * Place a class by hand ("Mover a…"): materia, week and topics. Both
- * placements become `"user"`, so the AI never moves it again.
+ * Place a class by hand ("Mover a…"): materia, week and topics. Placements
+ * default to `"user"` (the AI never moves the class again); the caller passes
+ * `"ai"` for a part the student did not choose, such as the week of a materia
+ * that has no programme yet, so the class can still fall in its date's week.
  */
 export function moveClass(
   sessionId: string,
-  target: { materiaId: string; weekId?: string; topicIds: string[] },
+  target: {
+    materiaId: string;
+    weekId?: string;
+    topicIds: string[];
+    weekPlacement?: "ai" | "user";
+    topicsPlacement?: "ai" | "user";
+  },
 ): void {
   const materia = target.materiaId ? getMateria(target.materiaId) : null;
   patchSession(sessionId, {
@@ -273,8 +281,8 @@ export function moveClass(
     ...(materia ? { course: materia.name } : target.materiaId ? {} : { course: "" }),
     weekId: target.weekId || undefined,
     topicIds: target.topicIds,
-    weekPlacement: "user",
-    topicsPlacement: "user",
+    weekPlacement: target.weekPlacement ?? "user",
+    topicsPlacement: target.topicsPlacement ?? "user",
   });
 }
 

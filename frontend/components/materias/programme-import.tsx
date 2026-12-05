@@ -6,7 +6,7 @@ import { FileUp, Loader2 } from "lucide-react";
 import { importProgramme, ProgrammeImportError } from "@/lib/api";
 import { programmeToMateria, replaceProgramme } from "@/lib/materias";
 import { MAX_PROGRAMME_IMAGES, type Materia } from "@/lib/materia-types";
-import { programmeKind, readProgrammeFile, type ProgrammeInput } from "@/lib/programme-input";
+import { programmeKind, readProgrammeFile, readProgrammePhotos, type ProgrammeInput } from "@/lib/programme-input";
 import { sessionToken } from "@/lib/session-token";
 import { DialogActions, DialogShell, labelClass, primaryButton, secondaryButton } from "@/components/materias/dialog-shell";
 import { ProgrammeEditor } from "@/components/materias/programme-editor";
@@ -37,6 +37,9 @@ export function ProgrammeImport({ materia, onDone }: { materia: Materia; onDone:
   const hasProgramme = materia.weeks.length > 0 || materia.topics.length > 0;
 
   async function read(load: () => Promise<{ input: ProgrammeInput; source: Source }>) {
+    // "Leyendo" from the start: a PDF can take a while to parse and render,
+    // and the picker stays locked meanwhile.
+    setStep({ kind: "reading" });
     let loaded: { input: ProgrammeInput; source: Source };
     try {
       loaded = await load();
@@ -44,18 +47,19 @@ export function ProgrammeImport({ materia, onDone }: { materia: Materia; onDone:
       setStep({ kind: "pick", error: error instanceof Error ? error.message : FAILED });
       return;
     }
-    setStep({ kind: "reading" });
     try {
       const draft = await importProgramme(loaded.input, await sessionToken(getToken));
       setStep({ kind: "review", draft: programmeToMateria(draft, materia), source: loaded.source });
     } catch (error) {
-      // Out of quota or plan: say why; anything else gets the hand-made route.
-      const quota = error instanceof ProgrammeImportError && (error.status === 402 || error.status === 429);
+      // A refusal with a reason the student can act on (bad input, photos
+      // disabled, plan, quota) shows the server's message; anything else
+      // (unreadable, provider down) gets the hand-made route.
+      const explained = error instanceof ProgrammeImportError && [400, 402, 429, 503].includes(error.status);
       const { programmeSource: _previous, ...base } = materia;
       setStep({
         kind: "review",
         draft: { ...base, weeks: [], topics: [], bibliography: [] },
-        failed: quota ? `${error.message} Mientras tanto, armalo a mano.` : FAILED,
+        failed: explained ? `${error.message} Mientras tanto, armalo a mano.` : FAILED,
       });
     }
   }
@@ -69,14 +73,7 @@ export function ProgrammeImport({ materia, onDone }: { materia: Materia; onDone:
         const input = await readProgrammeFile(file);
         return { input, source: { fileName: file.name, kind: programmeKind(file) ?? "text", importedAt } };
       }
-      if (files.length > MAX_PROGRAMME_IMAGES || files.some((file) => programmeKind(file) !== "image")) {
-        throw new Error(`Elegí un solo archivo, o hasta ${MAX_PROGRAMME_IMAGES} fotos.`);
-      }
-      const images: string[] = [];
-      for (const file of files) {
-        const input = await readProgrammeFile(file);
-        if ("images" in input) images.push(...input.images);
-      }
+      const images = await readProgrammePhotos(files);
       return { input: { images }, source: { fileName: files.map((file) => file.name).join(", "), kind: "image", importedAt } };
     });
   }

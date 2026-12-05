@@ -1,10 +1,8 @@
 import type { ProgrammeDraft, ProgrammeDraftTopic } from "@/lib/materia-types";
 
 export type { ProgrammeDraft } from "@/lib/materia-types";
-export { MAX_PROGRAMME_IMAGES, MAX_PROGRAMME_TEXT } from "@/lib/materia-types";
+export { MAX_PROGRAMME_IMAGES, MAX_PROGRAMME_IMAGES_BYTES, MAX_PROGRAMME_TEXT } from "@/lib/materia-types";
 
-/** Decoded bytes of all the photos together: base64 adds a third, so the body stays under ~4 MB. */
-export const MAX_PROGRAMME_IMAGES_BYTES = Math.floor(2.8 * 1024 * 1024);
 
 /** Caps on what one imported programme can hold. */
 export const PROGRAMME_LIMITS = { weeks: 30, topicsPerWeek: 12, looseTopics: 60, bibliography: 60, text: 200 } as const;

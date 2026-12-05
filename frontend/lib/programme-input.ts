@@ -2,17 +2,18 @@
  * Reading a course programme in the browser before it goes to
  * `/api/import-programme`: text and CSV files as text, photos downscaled,
  * PDFs as their text, or (when the pages have little or no text, as in a
- * scan) the first four pages rendered as downscaled images. PDF.js is loaded
- * only when a PDF is chosen.
+ * scan) the first four pages rendered as downscaled images. Images are
+ * re-encoded until together they fit the route's cap. PDF.js is loaded only
+ * when a PDF is chosen.
  */
 
 import { photoToDataUrl } from "@/lib/image-downscale";
-import { MAX_PROGRAMME_IMAGES, MAX_PROGRAMME_TEXT } from "@/lib/materia-types";
+import { MAX_PROGRAMME_IMAGES, MAX_PROGRAMME_IMAGES_BYTES, MAX_PROGRAMME_TEXT } from "@/lib/materia-types";
 
 export type ProgrammeInput = { text: string } | { images: string[] };
 export type ProgrammeKind = "text" | "csv" | "pdf" | "image";
 
-/** Longest side of a photo or rendered page: four of them stay well under the ~4 MB body limit. */
+/** Longest side of a photo or rendered page; smaller when several do not fit the cap together. */
 const IMAGE_MAX_SIDE = 1400;
 const IMAGE_QUALITY = 0.8;
 /** Below this many letters per page on average, a PDF is treated as scanned. */
@@ -61,7 +62,7 @@ export async function readProgrammeFile(file: File): Promise<ProgrammeInput> {
   if (isSpreadsheet(file)) throw new Error(EXCEL_MESSAGE);
   const kind = programmeKind(file);
   if (kind === "text" || kind === "csv") return { text: cleanText(await file.text()) };
-  if (kind === "image") return { images: [await photoToDataUrl(file, IMAGE_MAX_SIDE, IMAGE_QUALITY)] };
+  if (kind === "image") return { images: await readProgrammePhotos([file]) };
   if (kind === "pdf") return readPdf(file);
   throw new Error(UNSUPPORTED_MESSAGE);
 }
@@ -81,7 +82,74 @@ async function loadPdfJs(): Promise<PdfJs> {
   return pdfjs;
 }
 
-async function readPdf(file: File): Promise<ProgrammeInput> {
+/**
+ * Encodings tried in turn until the images fit `MAX_PROGRAMME_IMAGES_BYTES`
+ * together: first full size, then lower quality, then smaller.
+ */
+const ENCODINGS = [
+  { side: IMAGE_MAX_SIDE, quality: IMAGE_QUALITY },
+  { side: IMAGE_MAX_SIDE, quality: 0.65 },
+  { side: 1100, quality: 0.6 },
+  { side: 900, quality: 0.55 },
+  { side: 700, quality: 0.5 },
+] as const;
+
+/** Decoded size in bytes of a base64 data URL. */
+function dataUrlBytes(url: string): number {
+  return Math.floor(((url.length - url.indexOf(",") - 1) * 3) / 4);
+}
+
+/**
+ * Encode images with the first of {@link ENCODINGS} under which all of them
+ * fit the server's cap. If even the smallest does not fit, the last pages are
+ * left out (at least one is kept).
+ */
+async function fitImages(count: number, encode: (index: number, side: number, quality: number) => Promise<string>): Promise<string[]> {
+  let images: string[] = [];
+  for (const { side, quality } of ENCODINGS) {
+    images = [];
+    for (let i = 0; i < count; i++) images.push(await encode(i, side, quality));
+    if (images.reduce((sum, url) => sum + dataUrlBytes(url), 0) <= MAX_PROGRAMME_IMAGES_BYTES) return images;
+  }
+  while (images.length > 1 && images.reduce((sum, url) => sum + dataUrlBytes(url), 0) > MAX_PROGRAMME_IMAGES_BYTES) images.pop();
+  return images;
+}
+
+/**
+ * Several photos of one programme (up to four), downscaled so that together
+ * they fit the server's cap.
+ */
+export async function readProgrammePhotos(files: File[]): Promise<string[]> {
+  if (files.length === 0 || files.length > MAX_PROGRAMME_IMAGES || files.some((file) => programmeKind(file) !== "image")) {
+    throw new Error(`Elegí un solo archivo, o hasta ${MAX_PROGRAMME_IMAGES} fotos.`);
+  }
+  return fitImages(files.length, (i, side, quality) => photoToDataUrl(files[i], side, quality));
+}
+
+/** A canvas scaled down to `side` on its longest edge (the same canvas when it is already that small). */
+function scaledCanvas(source: HTMLCanvasElement, side: number): HTMLCanvasElement {
+  const scale = Math.min(1, side / Math.max(source.width, source.height));
+  if (scale === 1) return source;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(source.width * scale));
+  canvas.height = Math.max(1, Math.round(source.height * scale));
+  canvas.getContext("2d")?.drawImage(source, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+/**
+ * PDFs are read one at a time: they share one worker port, and a document is
+ * destroyed (awaited) before the next one opens, as PDF.js requires.
+ */
+let pdfQueue: Promise<unknown> = Promise.resolve();
+
+function readPdf(file: File): Promise<ProgrammeInput> {
+  const run = pdfQueue.then(() => readPdfNow(file));
+  pdfQueue = run.catch(() => undefined);
+  return run;
+}
+
+async function readPdfNow(file: File): Promise<ProgrammeInput> {
   const pdfjs = await loadPdfJs();
   const data = new Uint8Array(await file.arrayBuffer());
   let doc: Awaited<ReturnType<PdfJs["getDocument"]>["promise"]>;
@@ -106,8 +174,9 @@ async function readPdf(file: File): Promise<ProgrammeInput> {
     const letters = texts.join("").replace(/\s+/g, "").length;
     if (letters >= MIN_TEXT_PER_PAGE * pages) return { text: cleanText(texts.join("\n\n")) };
 
-    // A scan: send the first pages as images instead.
-    const images: string[] = [];
+    // A scan: render the first pages once, at the largest size, then encode
+    // them as small as needed to fit the server's cap.
+    const canvases: HTMLCanvasElement[] = [];
     for (let n = 1; n <= Math.min(doc.numPages, MAX_PROGRAMME_IMAGES); n++) {
       const page = await doc.getPage(n);
       const base = page.getViewport({ scale: 1 });
@@ -117,11 +186,15 @@ async function readPdf(file: File): Promise<ProgrammeInput> {
       canvas.width = Math.max(1, Math.round(viewport.width));
       canvas.height = Math.max(1, Math.round(viewport.height));
       await page.render({ canvas, viewport }).promise;
-      images.push(canvas.toDataURL("image/jpeg", IMAGE_QUALITY));
+      canvases.push(canvas);
       page.cleanup();
     }
-    return { images };
+    return {
+      images: await fitImages(canvases.length, async (i, side, quality) =>
+        scaledCanvas(canvases[i], side).toDataURL("image/jpeg", quality),
+      ),
+    };
   } finally {
-    void doc.destroy();
+    await doc.destroy().catch(() => undefined);
   }
 }

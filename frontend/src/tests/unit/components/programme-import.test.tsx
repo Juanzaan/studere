@@ -124,6 +124,30 @@ describe('ProgrammeImport', () => {
     expect(screen.getByRole('button', { name: 'Guardar programa' })).toBeInTheDocument();
   });
 
+  it("shows the server's own message for a refused request", async () => {
+    readProgrammeFile.mockResolvedValue({ images: ['data:image/jpeg;base64,AAAA'] });
+    importProgramme.mockRejectedValue(
+      new ProgrammeImportError('La lectura de fotos no está habilitada en este servidor. Subí el programa en PDF con texto o pegalo.', 503),
+    );
+    render(<ProgrammeImport materia={EMPTY} onDone={vi.fn()} />);
+    pickFile('foto.jpg');
+    expect(await screen.findByText(/La lectura de fotos no está habilitada/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Guardar programa' })).toBeInTheDocument();
+  });
+
+  it('shows "Leyendo" and locks the picker while the file itself is read', async () => {
+    let finish: (value: unknown) => void = () => {};
+    readProgrammeFile.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    importProgramme.mockResolvedValue(DRAFT);
+    render(<ProgrammeImport materia={EMPTY} onDone={vi.fn()} />);
+    pickFile('programa.pdf');
+    expect(await screen.findByText('Leyendo el programa…')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Subí el programa/)).toBeDisabled();
+    expect(screen.getByLabelText(/pegá el texto/i)).toBeDisabled();
+    finish({ text: 'Programa' });
+    expect(await screen.findByDisplayValue('Cinemática')).toBeInTheDocument();
+  });
+
   it('shows the CSV message for an Excel file and stays on the picker', async () => {
     readProgrammeFile.mockRejectedValue(new Error('Guardalo como CSV y subilo de nuevo'));
     render(<ProgrammeImport materia={EMPTY} onDone={vi.fn()} />);

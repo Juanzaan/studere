@@ -10,7 +10,12 @@ vi.mock('pdfjs-dist/legacy/build/pdf.mjs', () => ({
   GlobalWorkerOptions: { workerPort: {} },
 }));
 
-import { programmeKind, readProgrammeFile } from '@/lib/programme-input';
+import { programmeKind, readProgrammeFile, readProgrammePhotos } from '@/lib/programme-input';
+import { MAX_PROGRAMME_IMAGES_BYTES } from '@/lib/materia-types';
+
+const bytesOf = (images: string[]) => images.reduce((sum, url) => sum + Math.floor(((url.length - url.indexOf(',') - 1) * 3) / 4), 0);
+/** A JPEG data URL whose size follows the requested quality and side, like a real encoder. */
+const jpeg = (kb: number) => 'data:image/jpeg;base64,' + 'A'.repeat(Math.round((kb * 1024 * 4) / 3));
 
 function pdfWith(pages: string[]) {
   const render = vi.fn(() => ({ promise: Promise.resolve() }));
@@ -86,6 +91,70 @@ describe('readProgrammeFile', () => {
     const result = await readProgrammeFile(file('escaneado.pdf', '%PDF', 'application/pdf'));
     expect(result).toEqual({ images: Array(4).fill('data:image/jpeg;base64,BBBB') });
     expect(render).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe('image budget and repeated reads', () => {
+  beforeEach(() => {
+    photoToDataUrl.mockReset();
+    getDocument.mockReset();
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('re-encodes scanned pages until all four fit under the server cap', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: vi.fn() } as never);
+    // ~1 MB a page at the first quality: four of them are over the cap.
+    const toDataURL = vi
+      .spyOn(HTMLCanvasElement.prototype, 'toDataURL')
+      .mockImplementation(function (this: HTMLCanvasElement, _type?: string, quality?: number) {
+        return jpeg(((quality ?? 0.8) / 0.8) * (this.width / 1400) * 1000);
+      });
+    pdfWith(['', '', '', '']);
+    const result = await readProgrammeFile(file('escaneado.pdf', '%PDF', 'application/pdf'));
+    expect('images' in result && result.images).toHaveLength(4);
+    const images = (result as { images: string[] }).images;
+    expect(bytesOf(images)).toBeLessThanOrEqual(MAX_PROGRAMME_IMAGES_BYTES);
+    expect(toDataURL.mock.calls.length).toBeGreaterThan(4);
+  });
+
+  it('shrinks photos that together are over the cap', async () => {
+    photoToDataUrl.mockImplementation(async (_file: File, side: number, quality: number) => jpeg((side / 1400) * (quality / 0.8) * 1000));
+    const photos = [1, 2, 3, 4].map((n) => file(`foto${n}.jpg`, 'x', 'image/jpeg'));
+    const images = await readProgrammePhotos(photos);
+    expect(images).toHaveLength(4);
+    expect(bytesOf(images)).toBeLessThanOrEqual(MAX_PROGRAMME_IMAGES_BYTES);
+  });
+
+  it('refuses more than four photos or a file that is not a photo', async () => {
+    const photos = [1, 2, 3, 4, 5].map((n) => file(`foto${n}.jpg`, 'x', 'image/jpeg'));
+    await expect(readProgrammePhotos(photos)).rejects.toThrow(/hasta 4 fotos/);
+    await expect(readProgrammePhotos([file('a.jpg', 'x', 'image/jpeg'), file('b.pdf', 'x')])).rejects.toThrow(/hasta 4 fotos/);
+  });
+
+  it('reads two PDFs one after the other, the first destroyed before the second opens', async () => {
+    const order: string[] = [];
+    const docFor = (text: string) => ({
+      numPages: 1,
+      getPage: async () => ({
+        getTextContent: async () => ({ items: [{ str: text }] }),
+        cleanup: vi.fn(),
+      }),
+      destroy: vi.fn(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        order.push(`destroyed ${text.slice(0, 5)}`);
+      }),
+    });
+    getDocument.mockImplementation(() => {
+      order.push('open');
+      return { promise: Promise.resolve(docFor(order.length === 1 ? 'Primero programa con texto suficiente para leer' : 'Segundo programa con texto suficiente para leer')) };
+    });
+    const pdf = (name: string) => file(name, '%PDF', 'application/pdf');
+    const [first, second] = await Promise.all([readProgrammeFile(pdf('a.pdf')), readProgrammeFile(pdf('b.pdf'))]);
+    expect(first).toEqual({ text: expect.stringContaining('Primero') });
+    expect(second).toEqual({ text: expect.stringContaining('Segundo') });
+    expect(order).toEqual(['open', 'destroyed Prime', 'open', 'destroyed Segun']);
   });
 });
 
