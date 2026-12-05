@@ -7,6 +7,7 @@ import { usePageEntrance } from "@/src/shared/hooks/useAnimations";
 import { getSessions, SESSIONS_UPDATED_EVENT } from "@/lib/storage";
 import { ANALYTICS_UPDATED_EVENT, getQuizAttempts, getFlashcardAttempts } from "@/lib/analytics-storage";
 import { formatMinutes, summarizeAnalytics } from "@/lib/analytics-summary";
+import { getMaterias, MATERIAS_UPDATED_EVENT, type Materia } from "@/lib/materias";
 import type { StudySession, QuizAttempt, FlashcardAttempt } from "@/lib/types";
 import { PageHeader } from "@/src/shared/components/PageHeader";
 
@@ -50,6 +51,7 @@ export function AnalyticsDashboard() {
   const [sessions, setSessions] = useState<StudySession[]>([]);
   const [quizAttempts, setQuizAttempts] = useState<QuizAttempt[]>([]);
   const [flashcardAttempts, setFlashcardAttempts] = useState<FlashcardAttempt[]>([]);
+  const [materias, setMaterias] = useState<Materia[]>([]);
   const [mounted, setMounted] = useState(false);
 
   usePageEntrance(rootRef);
@@ -60,10 +62,12 @@ export function AnalyticsDashboard() {
         setSessions(getSessions());
         setQuizAttempts(getQuizAttempts());
         setFlashcardAttempts(getFlashcardAttempts());
+        setMaterias(getMaterias());
       } catch {
         setSessions([]);
         setQuizAttempts([]);
         setFlashcardAttempts([]);
+        setMaterias([]);
       }
       setMounted(true);
     }
@@ -71,17 +75,19 @@ export function AnalyticsDashboard() {
     syncAnalytics();
     window.addEventListener(SESSIONS_UPDATED_EVENT, syncAnalytics);
     window.addEventListener(ANALYTICS_UPDATED_EVENT, syncAnalytics);
+    window.addEventListener(MATERIAS_UPDATED_EVENT, syncAnalytics);
     return () => {
       window.removeEventListener(SESSIONS_UPDATED_EVENT, syncAnalytics);
       window.removeEventListener(ANALYTICS_UPDATED_EVENT, syncAnalytics);
+      window.removeEventListener(MATERIAS_UPDATED_EVENT, syncAnalytics);
     };
   }, []);
 
   // Memoized so the charts get the same arrays until the data really changes
   // (new arrays would make Recharts replay its entrance animation).
   const summary = useMemo(
-    () => summarizeAnalytics(sessions, quizAttempts, flashcardAttempts),
-    [sessions, quizAttempts, flashcardAttempts],
+    () => summarizeAnalytics(sessions, quizAttempts, flashcardAttempts, undefined, materias),
+    [sessions, quizAttempts, flashcardAttempts, materias],
   );
 
   const stats = [

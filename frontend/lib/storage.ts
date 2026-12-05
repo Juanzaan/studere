@@ -106,8 +106,17 @@ let idbNormalized: { version: number; sessions: StudySession[] } = { version: -1
  * JSON array (corrupt), as opposed to `[]` (nothing stored).
  */
 export function readLegacySessionList(): unknown[] | null {
+  return readLegacyList(STORAGE_KEY);
+}
+
+/** Same as {@link readLegacySessionList}, for the fallback-mode materias ({@link MATERIAS_KEY}). */
+export function readLegacyMateriaList(): unknown[] | null {
+  return readLegacyList(MATERIAS_KEY);
+}
+
+function readLegacyList(key: string): unknown[] | null {
   if (!canUseStorage()) return [];
-  const raw = safeGetItem(STORAGE_KEY);
+  const raw = safeGetItem(key);
   if (!raw) return [];
   try {
     const parsed = JSON.parse(raw) as unknown;

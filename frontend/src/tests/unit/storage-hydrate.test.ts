@@ -301,6 +301,31 @@ describe("hydrateStorage", () => {
     expect(getCachedMaterias()).toHaveLength(1);
   });
 
+  it("moves fallback-mode materias into the database once IndexedDB works, only for their owner", async () => {
+    const a = newUser();
+    vi.mocked(dbModule.openUserDb).mockResolvedValueOnce(null);
+    await hydrateStorage(a);
+    writeMaterias([{ id: "m-fb", name: "Física" }]);
+    expect(localStorage.getItem("studere.materias.v1")).not.toBeNull();
+
+    // Another account on this browser does not receive them.
+    resetStorageForTests();
+    await hydrateStorage(newUser());
+    expect(getCachedMaterias()).toEqual([]);
+    expect(localStorage.getItem("studere.materias.v1")).not.toBeNull();
+
+    // Their owner does, and the key goes once they are written.
+    await flushStorageWrites();
+    resetStorageForTests();
+    await hydrateStorage(a);
+    expect(getCachedMaterias<{ id: string; name: string }>().map((m) => m.name)).toEqual(["Física"]);
+    expect(localStorage.getItem("studere.materias.v1")).toBeNull();
+    await flushStorageWrites();
+    resetStorageForTests();
+    await hydrateStorage(a);
+    expect(getCachedMaterias()).toHaveLength(1);
+  });
+
   it("adopts writes another tab made for the same account", async () => {
     const user = newUser();
     await hydrateStorage(user);

@@ -101,8 +101,16 @@ export function cacheVersion(): number {
   return state.version;
 }
 
+let lastStamp = 0;
+
+/**
+ * The current time as ISO, strictly later than the previous call's: an edit
+ * made in the same millisecond as the migration stamp must not pass for
+ * "unedited since migration".
+ */
 export function now(): string {
-  return new Date().toISOString();
+  lastStamp = Math.max(Date.now(), lastStamp + 1);
+  return new Date(lastStamp).toISOString();
 }
 
 /** Strict "a was written after b" on `updatedAt` (missing counts as oldest). */

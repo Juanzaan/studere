@@ -95,8 +95,9 @@ frontend/app/api/
 
 ### State Management
 - **Storage:** IndexedDB per Clerk user (`lib/db.ts`), loaded into an in-memory cache by `hydrateStorage` (`lib/storage-hydrate.ts`, run by `components/storage-gate.tsx`) so `lib/storage.ts` stays synchronous and writes through; localStorage fallback when IndexedDB cannot open. Backups in `lib/backup.ts`
+- **Materias:** types in `lib/materia-types.ts`, operations in `lib/materias.ts` (stored materias plus virtual ones derived from each class's `materiaId`, backfilled on read from `course`); persisted through `lib/storage.ts` (`writeMaterias`, `removeMateria`)
 - **Auth:** Clerk (custom UI in components/auth/, sign-in/sign-up public routes; API routes call `auth()` from `@clerk/nextjs/server`)
-- **Emit SESSIONS_UPDATED_EVENT / INTEGRATIONS_UPDATED_EVENT** after storage changes
+- **Emit SESSIONS_UPDATED_EVENT / MATERIAS_UPDATED_EVENT / INTEGRATIONS_UPDATED_EVENT** after storage changes (the storage functions emit them)
 
 ### AI Integration
 - **Provider:** configurable via `AI_BASE_URL` / `AI_API_KEY` / `AI_MODEL` (e.g. AgentRouter + `deepseek-v4.1-flash`)

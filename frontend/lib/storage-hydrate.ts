@@ -19,6 +19,8 @@
  *   (documented spec decision) and is recorded in {@link LEGACY_OWNER_KEY};
  *   legacy data written later (an old-version tab, or that account's
  *   localStorage-fallback writes) only ever migrates into the same account.
+ * - Materias an account wrote in localStorage fallback mode
+ *   (`studere.materias.v1`) follow the session rules once IndexedDB opens.
  *
  * If IndexedDB cannot open or read, the app keeps working on localStorage.
  */
@@ -39,7 +41,14 @@ import {
   type StorageMode,
   type StoredRecord,
 } from "@/lib/storage-cache";
-import { readLegacySessionList, SESSIONS_UPDATED_EVENT, STORAGE_KEY, MATERIAS_UPDATED_EVENT } from "@/lib/storage";
+import {
+  MATERIAS_KEY,
+  MATERIAS_UPDATED_EVENT,
+  readLegacyMateriaList,
+  readLegacySessionList,
+  SESSIONS_UPDATED_EVENT,
+  STORAGE_KEY,
+} from "@/lib/storage";
 import {
   ANALYTICS_UPDATED_EVENT,
   LEGACY_ATTEMPT_KEYS,
@@ -72,7 +81,7 @@ function writeOwner(userId: string) {
 }
 
 function legacyKeys(): string[] {
-  return [STORAGE_KEY, ...Object.values(LEGACY_ATTEMPT_KEYS)];
+  return [STORAGE_KEY, MATERIAS_KEY, ...Object.values(LEGACY_ATTEMPT_KEYS)];
 }
 
 function anyLegacyKey(): boolean {
@@ -170,12 +179,15 @@ function sameContent(a: StoredRecord, b: StoredRecord): boolean {
 
 type Plan = { records: StoredRecord[]; conflicts: number };
 
-/** Which legacy sessions to write, stamped with `stamp`; see the rules at the top. */
-function planSessions(records: StoredRecord[], stamps: Set<string>, stamp: string): Plan {
+/**
+ * Which legacy sessions (or fallback-mode materias) to write, stamped with
+ * `stamp`; see the rules at the top.
+ */
+function planRecords(collection: "sessions" | "materias", records: StoredRecord[], stamps: Set<string>, stamp: string): Plan {
   const plan: Plan = { records: [], conflicts: 0 };
   for (const record of records) {
-    const live = cacheGet("sessions", record.id);
-    const existing = live ?? cacheTombstone("sessions", record.id);
+    const live = cacheGet(collection, record.id);
+    const existing = live ?? cacheTombstone(collection, record.id);
     let take: boolean;
     if (!existing) take = true;
     else if (record.updatedAt) take = isNewer(record, existing); // written by this version (fallback mode)
@@ -230,23 +242,30 @@ async function migrateLegacy(db: UserDb, userId: string): Promise<void> {
     }
   };
 
-  if (present(STORAGE_KEY)) {
-    const list = readLegacySessionList();
+  // Sessions, and the materias an account wrote while on the localStorage
+  // fallback: same rules, same owner check (above).
+  const lists = [
+    { key: STORAGE_KEY, collection: "sessions" as const, read: readLegacySessionList },
+    { key: MATERIAS_KEY, collection: "materias" as const, read: readLegacyMateriaList },
+  ];
+  for (const { key, collection, read } of lists) {
+    if (!present(key)) continue;
+    const list = read();
     if (list === null) {
-      console.warn("[Storage] Legacy session list is corrupt; leaving it in place");
-    } else {
-      const valid = list.filter(hasId);
-      const plan = planSessions(valid, stamps, stamp);
-      if (plan.conflicts > 0) {
-        console.warn(`[Storage] ${plan.conflicts} legacy session(s) conflict with newer edits; key kept`);
-      }
-      batches.push({
-        key: STORAGE_KEY,
-        collection: "sessions",
-        records: plan.records,
-        complete: valid.length === list.length && plan.conflicts === 0,
-      });
+      console.warn(`[Storage] Legacy ${collection} list is corrupt; leaving it in place`);
+      continue;
     }
+    const valid = list.filter(hasId);
+    const plan = planRecords(collection, valid, stamps, stamp);
+    if (plan.conflicts > 0) {
+      console.warn(`[Storage] ${plan.conflicts} legacy ${collection} record(s) conflict with newer edits; key kept`);
+    }
+    batches.push({
+      key,
+      collection,
+      records: plan.records,
+      complete: valid.length === list.length && plan.conflicts === 0,
+    });
   }
 
   for (const type of Object.keys(LEGACY_ATTEMPT_KEYS) as AttemptType[]) {
