@@ -98,7 +98,7 @@ async function postChat(body: Record<string, unknown>, timeoutMs: number): Promi
 }
 
 /**
- * One chat completion. Retries 5xx, 429 and network errors (up to three
+ * One chat completion. Retries 5xx, 429, network errors and empty replies (up to three
  * attempts in all, never past `options.deadline`); other 4xx are the
  * caller's fault and fail fast. If the provider rejects `response_format`
  * (a 400 some OpenAI-compatible routers return), the call is repeated once
@@ -113,10 +113,11 @@ export async function chatCompletion(messages: ChatMessage[], options: ChatOptio
   const wantJson = Boolean(options.json) && env("AI_JSON_MODE") !== "off";
   const timeoutMs = options.timeoutMs ?? 90_000;
 
+  let maxTokens = options.maxTokens;
   const buildBody = (withJson: boolean) => ({
     model,
     messages,
-    max_tokens: options.maxTokens,
+    max_tokens: maxTokens,
     temperature: options.temperature,
     ...(withJson ? { response_format: { type: "json_object" } } : {}),
   });
@@ -140,11 +141,16 @@ export async function chatCompletion(messages: ChatMessage[], options: ChatOptio
 
     if (res.ok) {
       const data = await res.json().catch(() => null);
-      const content = data?.choices?.[0]?.message?.content;
-      if (typeof content !== "string" || content.trim() === "") {
-        throw new AIError("AI returned an empty response", 502);
-      }
-      return content.trim();
+      const choice = data?.choices?.[0];
+      const content = choice?.message?.content;
+      if (typeof content === "string" && content.trim() !== "") return content.trim();
+      // Empty replies happen now and then (the router hiccups), and a
+      // thinking model returns nothing when its reasoning used the whole
+      // budget. Both are worth another attempt; the second needs more room.
+      const reason = typeof choice?.finish_reason === "string" ? choice.finish_reason : "unknown";
+      if (reason === "length") maxTokens *= 2;
+      lastError = new AIError(`AI returned an empty response (finish_reason: ${reason})`, 502);
+      continue;
     }
 
     const detail = await res.text().catch(() => "");
