@@ -11,9 +11,12 @@
  * path in `api.ts` replaces these outputs when available.
  */
 
-import { splitSentences } from "@/lib/sentences";
+import { localDayKey } from "@/lib/local-date";
+import { splitSentences, talkedAboutFrom } from "@/lib/sentences";
 import { SessionDraftInput, StudySession } from "@/lib/types";
 import { createActionItems, createInsights, createMindMap, createWelcomeChat } from "@/lib/session-utils";
+
+const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
 const stopWords = new Set([
   "de",
@@ -379,6 +382,13 @@ export function createStudySession(input: SessionDraftInput): StudySession {
 
   return {
     ...baseSession,
+    // Placement: written as given (`""` is "Sin materia"); left out only for
+    // callers that send no materia, whose subject text is resolved on read.
+    ...(typeof input.materiaId === "string" ? { materiaId: input.materiaId } : {}),
+    classDate: input.classDate && DAY_KEY.test(input.classDate) ? input.classDate : localDayKey(baseSession.createdAt),
+    ...(input.weekId ? { weekId: input.weekId } : {}),
+    weekPlacement: input.weekPlacement === "user" ? "user" : "ai",
+    talkedAbout: talkedAboutFrom(summary),
     actionItems: createActionItems(baseSession),
     mindMap: createMindMap(baseSession),
     bookmarks: [],

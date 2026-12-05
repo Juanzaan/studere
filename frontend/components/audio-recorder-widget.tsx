@@ -18,6 +18,8 @@ import { upsertSession } from "@/lib/storage";
 import { createInsights, createWelcomeChat, createMindMap } from "@/lib/session-utils";
 import { useToastContext } from "@/components/toast-provider";
 import { SessionSkeleton } from "@/components/session-skeleton";
+import { ClassPlacementFields, useClassPlacement } from "@/components/materias/class-placement-fields";
+import { talkedAboutFrom } from "@/lib/sentences";
 
 /**
  * Audio recorder widget — records from the browser mic, transcribes with
@@ -27,14 +29,19 @@ import { SessionSkeleton } from "@/components/session-skeleton";
  * Shows a {@link SessionSkeleton} during processing phases.
  * Falls back to local content generation if the AI endpoint fails.
  */
-export function AudioRecorderWidget() {
+export function AudioRecorderWidget({ initialMateriaId = "" }: { initialMateriaId?: string } = {}) {
   const router = useRouter();
   const toast = useToastContext();
   const { getToken } = useAuth();
   const [state, setState] = useState<"idle" | "recording" | "transcribing" | "generating" | "processing" | "error">("idle");
   const [elapsed, setElapsed] = useState(0);
   const [errorMsg, setErrorMsg] = useState("");
-  const [course, setCourse] = useState("");
+  const placement = useClassPlacement(initialMateriaId);
+  // Read when the recording stops, so the class lands where the picker shows then.
+  const placementRef = useRef(placement.placement);
+  useEffect(() => {
+    placementRef.current = placement.placement;
+  });
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const busyRef = useRef(false);
   // The last recording, kept so a failed transcription never loses the class.
@@ -153,7 +160,8 @@ export function AudioRecorderWidget() {
       // Step 2: Create local session with transcript
       const session = createStudySession({
         title: `Grabación del ${stamp.toLocaleDateString("es-UY", { day: "numeric", month: "numeric" })}, ${stamp.toLocaleTimeString("es-UY", { hour: "2-digit", minute: "2-digit", hour12: false })}`,
-        course: course.trim(),
+        // Always written, "" ("Sin materia") included: no subject is guessed.
+        ...placementRef.current(),
         fileName,
         fileType: result.mimeType,
         notes: rawText,
@@ -175,6 +183,7 @@ export function AudioRecorderWidget() {
           if (ai.mindMap?.children?.length) session.mindMap = ai.mindMap;
           if (!session.mindMap?.children?.length) session.mindMap = createMindMap(session);
           session.chatHistory = createWelcomeChat(session);
+          session.talkedAbout = talkedAboutFrom(session.summary);
         } catch (aiErr) {
           toast.warning("La IA no respondió", `${friendlyError(aiErr)} Armamos el material con lo que hay en el navegador.`);
         }
@@ -197,7 +206,7 @@ export function AudioRecorderWidget() {
     } finally {
       busyRef.current = false;
     }
-  }, [router, course, toast]);
+  }, [router, toast, getToken]);
 
   // At the demo's limit the recording stops by itself and goes on to transcription.
   useEffect(() => {
@@ -254,15 +263,9 @@ export function AudioRecorderWidget() {
 
       {state === "idle" && (
         <div className="mt-4">
-          <label className="block max-w-sm space-y-1">
-            <span className="block text-[10px] font-medium uppercase tracking-wide text-c-muted">Materia / curso (opcional)</span>
-            <input
-              value={course}
-              onChange={(e) => setCourse(e.target.value)}
-              placeholder="Ej. Historia económica"
-              className="h-9 w-full rounded-input border border-c-border bg-c-surface-2 px-4 text-[12px] text-c-text outline-hidden placeholder:text-c-muted focus:border-c-blue-border"
-            />
-          </label>
+          <div className="max-w-md">
+            <ClassPlacementFields state={placement} />
+          </div>
         </div>
       )}
 

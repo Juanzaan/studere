@@ -192,9 +192,10 @@ export function Sidebar() {
           </div>
         )}
 
-        {/* ── Search, nav, Materias and Recientes scroll together, so the
-             footer stays on screen on short phones and with many materias. ── */}
-        <div data-sidebar-scroll className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+        {/* ── In the phone drawer search, nav, Materias and Recientes scroll
+             together, so the footer stays on screen on short phones and with
+             many materias. On desktop only the Recientes list scrolls. ── */}
+        <div data-sidebar-scroll className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain lg:overflow-visible">
 
         {/* ── SEARCH ── */}
         <div className="shrink-0 p-[8px] pb-0">
@@ -319,7 +320,7 @@ export function Sidebar() {
         )}
 
         {/* ── RECIENTES list ── */}
-        <div className="flex-1">
+        <div data-sidebar-recent className="flex-1 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain">
           <div className={`flex flex-col gap-px ${collapsed ? "p-[4px]" : "p-[2px_8px_8px]"}`}>
             {collapsed ? (
               recentSessions.slice(0, 4).map((session) => {

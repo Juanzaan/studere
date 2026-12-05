@@ -32,7 +32,21 @@ export const composer = (page: Page) => page.locator('[data-tutorial="composer"]
  * skipped its own body.
  */
 export const titleField = (card: Locator) => card.getByPlaceholder('Ej. Marketing digital — clase 3');
-export const courseField = (card: Locator) => card.getByPlaceholder('Ej. Historia económica');
+/**
+ * The materia picker, class date and week. Native controls named by their
+ * wrapping `<label>`; the free-text subject they replaced is gone.
+ */
+export const materiaField = (card: Locator) => card.getByRole('combobox', { name: 'Materia' });
+export const classDateField = (card: Locator) => card.getByLabel('Fecha de la clase');
+export const weekField = (card: Locator) => card.getByRole('combobox', { name: 'Semana' });
+
+/** Create a materia inline from the picker ("Nueva materia…"); it comes selected. */
+export async function createMateriaInline(card: Locator, name: string) {
+  await materiaField(card).selectOption({ label: 'Nueva materia…' });
+  await card.getByRole('textbox', { name: 'Nombre de la materia' }).fill(name);
+  await card.getByRole('button', { name: 'Crear materia' }).click();
+  await expect(materiaField(card)).toHaveValue(/^m_/);
+}
 export const notesField = (card: Locator) => card.getByPlaceholder(/^Pegá apuntes/);
 
 /**

@@ -1,8 +1,9 @@
 "use client";
 
 import { localDayKey } from "@/lib/local-date";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { usePageEntrance } from "@/src/shared/hooks/useAnimations";
 import { UsageCard } from "@/components/usage-chip";
 import { seedMockData } from "@/lib/seed-data";
@@ -54,6 +55,22 @@ function greetingByHour() {
   return "Buenas noches";
 }
 
+/**
+ * Reads `?nueva=1&materia=<id>` (the materia page's "Grabar clase") and asks
+ * the dashboard to open the composer with that materia. Its own component
+ * inside a Suspense boundary: `useSearchParams` would otherwise opt the whole
+ * dashboard out of the static render.
+ */
+function NewClassRequest({ onRequest }: { onRequest: (materiaId: string) => void }) {
+  const params = useSearchParams();
+  const nueva = params.get("nueva") === "1";
+  const materia = params.get("materia") ?? "";
+  useEffect(() => {
+    if (nueva) onRequest(materia);
+  }, [nueva, materia, onRequest]);
+  return null;
+}
+
 const noSubscribe = () => () => {};
 /** The greeting depends on the visitor's clock, which the server does not know. */
 function useGreeting() {
@@ -73,6 +90,8 @@ function useGreeting() {
  * Entrance: the shared page choreography (usePageEntrance): greeting, then
  * the quick actions, then the rest as one block.
  * Listens to {@link SESSIONS_UPDATED_EVENT} and {@link ANALYTICS_UPDATED_EVENT}.
+ * `?nueva=1&materia=<id>` (a materia's "Grabar clase") opens the composer,
+ * scrolled into view and focused, with that materia chosen.
  */
 export function DashboardHome() {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -86,6 +105,13 @@ export function DashboardHome() {
   // by itself only when there is nothing yet.
   const [composerMode, setComposerMode] = useState<ComposerMode | null>(null);
   const [recordFilter, setRecordFilter] = useState<RecordFilter>("recent");
+  // Opened from a link (`?nueva=1`): the materia to preselect, and focus the composer once.
+  const [request, setRequest] = useState<{ materiaId: string } | null>(null);
+
+  const openFromLink = useCallback((materiaId: string) => {
+    setRequest({ materiaId });
+    setComposerMode((mode) => (mode === "record" ? mode : "upload"));
+  }, []);
 
   // Same entrance as every page: greeting leads, the quick actions follow,
   // the rest fades in as one block (see usePageEntrance).
@@ -179,8 +205,18 @@ export function DashboardHome() {
         </div>
       </section>
 
-      {composerMode === "record" && <AudioRecorderWidget />}
-      {composerMode === "upload" && <SessionComposerCard mode={composerMode} onCreated={refreshSessions} />}
+      <Suspense fallback={null}>
+        <NewClassRequest onRequest={openFromLink} />
+      </Suspense>
+      {composerMode === "record" && <AudioRecorderWidget initialMateriaId={request?.materiaId} />}
+      {composerMode === "upload" && (
+        <SessionComposerCard
+          mode={composerMode}
+          onCreated={refreshSessions}
+          initialMateriaId={request?.materiaId}
+          autoFocus={request !== null}
+        />
+      )}
 
       {/* 2-COLUMN GRID */}
       <div data-enter="content" className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_280px]">

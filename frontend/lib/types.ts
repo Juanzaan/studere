@@ -188,4 +188,15 @@ export type SessionDraftInput = {
   notes?: string;
   /** Timed speech segments from a transcription; when given, the transcript keeps their real times. */
   segments?: { start: number; text: string }[];
+  /**
+   * Materia picked in the composer; `""` is "Sin materia". The composers
+   * always send it, so the subject resolver never guesses for a new class.
+   */
+  materiaId?: string;
+  /** Local day of the class (YYYY-MM-DD); today when absent. */
+  classDate?: string;
+  /** Week of the materia the class sits in. */
+  weekId?: string;
+  /** `"user"` when the student changed the suggested week by hand. */
+  weekPlacement?: "ai" | "user";
 };

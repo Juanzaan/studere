@@ -242,7 +242,7 @@ const { scope, enter } = useFadeInStagger({
 ### Unit Tests (Vitest — 373 tests, 18 files)
 - **SessionSkeleton:** 13 tests — render modes (transcribing/generating/idle), a11y, responsive, progress phases
 - **TutorialOverlay:** 22 tests — keyboard nav, blocking, aria-modal, mobile, aria-live, persistence
-- **SessionComposerCard:** 16 tests — form validation, AI toggle, submit flows, error handling, callbacks
+- **SessionComposerCard:** 16 tests — form validation, AI toggle, submit flows, error handling, callbacks; 12 more on the real storage for the materia picker, class date and week (`components/session-composer-card.test.tsx`)
 - **Integrations:** 18 tests — connect/disconnect, persistence, SSR without storage
 - **Legal content:** 4 tests — ES/EN parity, required disclosures present
 - **Storage:** read/write, IndexedDB hydration and legacy migration, localStorage fallback, backup merge

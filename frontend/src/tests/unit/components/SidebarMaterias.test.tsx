@@ -58,7 +58,7 @@ describe("Sidebar materias", () => {
     expect(screen.getByRole("button", { name: "Expandir menú" })).toBeInTheDocument();
   });
 
-  it("scrolls nav, Materias and Recientes together and keeps the footer outside", () => {
+  it("on phones scrolls nav, Materias and Recientes together and keeps the footer outside", () => {
     render(<Sidebar />);
     const scroll = document.querySelector<HTMLElement>("[data-sidebar-scroll]");
     expect(scroll).not.toBeNull();
@@ -71,7 +71,23 @@ describe("Sidebar materias", () => {
     // The footer stays reachable below the scroll area.
     const footerLink = screen.getByRole("link", { name: /Integraciones/ });
     expect(scroll!.contains(footerLink)).toBe(false);
-    // Only one scroll area: the Recientes list no longer scrolls on its own.
+    // Only one scroll area below lg: the Recientes list scrolls on its own only on desktop.
     expect(scroll!.querySelectorAll(".overflow-y-auto")).toHaveLength(0);
+  });
+
+  it("on desktop keeps the nav and Materias fixed and scrolls only Recientes", () => {
+    render(<Sidebar />);
+    const scroll = document.querySelector<HTMLElement>("[data-sidebar-scroll]")!;
+    // The wrapper stops scrolling at lg...
+    expect(scroll.className.split(/\s+/)).toContain("lg:overflow-visible");
+    // ...and the Recientes list takes the remaining height and scrolls.
+    const recent = document.querySelector<HTMLElement>("[data-sidebar-recent]");
+    expect(recent).not.toBeNull();
+    // The "Recientes" label stays put above the list, as before.
+    expect(recent!.contains(screen.getByText("Recientes"))).toBe(false);
+    const classes = recent!.className.split(/\s+/);
+    expect(classes).toEqual(expect.arrayContaining(["flex-1", "lg:min-h-0", "lg:overflow-y-auto"]));
+    expect(recent!.contains(document.getElementById("navigation"))).toBe(false);
+    expect(recent!.contains(screen.getByRole("navigation", { name: "Materias" }))).toBe(false);
   });
 });
