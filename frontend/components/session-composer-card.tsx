@@ -18,6 +18,8 @@ import { useToastContext } from "@/components/toast-provider";
 import { SessionSkeleton } from "@/components/session-skeleton";
 import { ClassPlacementFields, useClassPlacement } from "@/components/materias/class-placement-fields";
 import { talkedAboutFrom } from "@/lib/sentences";
+import { getMateria } from "@/lib/materias";
+import { applyTopicPlacement, topicPlacementRequest } from "@/lib/topic-placement";
 
 
 /**
@@ -268,10 +270,13 @@ export function SessionComposerCard({ mode, onCreated, initialMateriaId = "", au
         setProgressMsg("");
         try {
           const token = await sessionToken(getToken);
+          const materia = session.materiaId ? getMateria(session.materiaId) : null;
+          const placementAsk = topicPlacementRequest(materia, session);
           const ai = await generateStudySession({
             transcript: rawText,
             language: "auto",
             summaryFocus: title.trim(),
+            ...placementAsk,
           }, token || undefined);
 
           // Merge AI results into the session
@@ -290,6 +295,7 @@ export function SessionComposerCard({ mode, onCreated, initialMateriaId = "", au
           }
           session.chatHistory = createWelcomeChat(session);
           session.talkedAbout = talkedAboutFrom(session.summary);
+          Object.assign(session, applyTopicPlacement(session, materia, placementAsk, ai));
 
           setAiStatus("success");
         } catch (aiError) {

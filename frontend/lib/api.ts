@@ -4,6 +4,7 @@ import { chunkAudioFile } from "@/lib/audio-chunker";
 import { BACKEND_URL } from "@/lib/constants";
 import type { ProgrammeDraft } from "@/lib/materia-types";
 import type { ProgrammeInput } from "@/lib/programme-input";
+import type { PlacementTopic } from "@/lib/topic-placement";
 
 /**
  * API client for the app's own AI route handlers (app/api/*).
@@ -298,6 +299,10 @@ export type AIStudyPackage = {
   actionItems: ActionItem[];
   insights: SessionInsight[];
   detectedAssets?: Array<{ type: string; description: string; suggestedFormat?: string }>;
+  /** Ids of the topics sent that the class covered (at most 2); only when topics were sent. Merge with `applyTopicPlacement`. */
+  topicIds?: string[];
+  /** Number of the week the class belongs to; only when `pickWeek` was sent. */
+  weekIndex?: number;
 };
 
 /** Request body for the study session generation endpoint. */
@@ -308,6 +313,10 @@ export type GenerateStudySessionRequest = {
   generateMore?: boolean;
   existingItems?: unknown;
   extras?: Record<string, unknown>;
+  /** Programme topics for placement (see `topicPlacementRequest`): at most 80, titles up to 200 characters. */
+  topics?: PlacementTopic[];
+  /** Ask the model for the week too (undated weeks, week not placed by hand). */
+  pickWeek?: boolean;
 };
 
 /**
@@ -361,6 +370,8 @@ export async function generateStudySession(
     actionItems: Array.isArray(output.actionItems) ? output.actionItems : [],
     insights: Array.isArray(output.insights) ? output.insights : [],
     detectedAssets: Array.isArray(output.detectedAssets) ? output.detectedAssets : [],
+    ...(Array.isArray(output.topicIds) ? { topicIds: output.topicIds.filter((id: unknown): id is string => typeof id === "string") } : {}),
+    ...(typeof output.weekIndex === "number" ? { weekIndex: output.weekIndex } : {}),
   };
 }
 

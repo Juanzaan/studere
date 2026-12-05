@@ -32,6 +32,7 @@ const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn(
 vi.mock("@/components/toast-provider", () => ({ useToastContext: () => toast }));
 
 import { AudioRecorderWidget } from "@/components/audio-recorder-widget";
+import { generateStudySession } from "@/lib/api";
 import { saveMateria } from "@/lib/materias";
 import { getSessions } from "@/lib/storage";
 import { resetStorageForTests } from "@/lib/storage-cache";
@@ -84,6 +85,30 @@ describe("AudioRecorderWidget: materia, class date and week", () => {
       weekPlacement: "ai",
       talkedAbout: "Circuitos RC y su constante de tiempo.",
     });
+  });
+
+  it("sends the week's topics and stores the ones the AI names", async () => {
+    saveMateria({
+      ...FISICA,
+      topics: [{ id: "t1", title: "Circuitos RC", order: 0 }, { id: "t2", title: "Inducción", order: 1 }],
+      weeks: [
+        { id: "w1", index: 1, label: "Semana 1", startDate: "2026-11-23", topicIds: ["t2"] },
+        { id: "w2", index: 2, label: "Semana 2", startDate: "2026-11-30", topicIds: ["t1"] },
+      ],
+    });
+    vi.mocked(generateStudySession).mockResolvedValueOnce({
+      summary: "## Resumen\n\nCircuitos RC.",
+      keyConcepts: [], flashcards: [], quiz: [], actionItems: [], insights: [],
+      mindMap: { id: "root", label: "x", children: [] },
+      topicIds: ["t1", "t2"],
+    });
+    render(<AudioRecorderWidget initialMateriaId="m1" />);
+    fireEvent.click(screen.getByRole("button", { name: /Iniciar grabación/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Detener y crear sesión/ }));
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    expect(vi.mocked(generateStudySession).mock.calls.at(-1)![0]).toMatchObject({ topics: [{ id: "t1", title: "Circuitos RC" }] });
+    const [saved] = getSessions();
+    expect(saved).toMatchObject({ weekId: "w2", topicIds: ["t1"], topicsPlacement: "ai" });
   });
 
   it('writes "Sin materia" explicitly', async () => {

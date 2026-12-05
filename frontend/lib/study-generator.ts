@@ -389,6 +389,8 @@ export function createStudySession(input: SessionDraftInput): StudySession {
     classDate: input.classDate && DAY_KEY.test(input.classDate) ? input.classDate : localDayKey(baseSession.createdAt),
     ...(input.weekId ? { weekId: input.weekId } : {}),
     weekPlacement: input.weekPlacement === "user" ? "user" : "ai",
+    // The composers offer no topic picking: the generate call places them.
+    topicsPlacement: "ai",
     // Only from real material: with no notes and no transcript the summary
     // is the invented fallback, which says nothing about the class.
     talkedAbout: hasSource ? talkedAboutFrom(summary) : "",

@@ -21,6 +21,8 @@ import { SessionSkeleton } from "@/components/session-skeleton";
 import { ClassPlacementFields, useClassPlacement } from "@/components/materias/class-placement-fields";
 import { talkedAboutFrom } from "@/lib/sentences";
 import { localDayKey } from "@/lib/local-date";
+import { getMateria } from "@/lib/materias";
+import { applyTopicPlacement, topicPlacementRequest } from "@/lib/topic-placement";
 
 /**
  * Audio recorder widget — records from the browser mic, transcribes with
@@ -184,7 +186,9 @@ export function AudioRecorderWidget({ initialMateriaId = "" }: { initialMateriaI
         setState("generating");
         try {
           const token = await sessionToken(getToken);
-          const ai = await generateStudySession({ transcript: rawText, language: "auto" }, token || undefined);
+          const materia = session.materiaId ? getMateria(session.materiaId) : null;
+          const placementAsk = topicPlacementRequest(materia, session);
+          const ai = await generateStudySession({ transcript: rawText, language: "auto", ...placementAsk }, token || undefined);
           if (ai.summary?.trim()) session.summary = ai.summary;
           if (ai.keyConcepts.length > 0) session.keyConcepts = ai.keyConcepts;
           if (ai.flashcards.length > 0) session.flashcards = ai.flashcards;
@@ -195,6 +199,7 @@ export function AudioRecorderWidget({ initialMateriaId = "" }: { initialMateriaI
           if (!session.mindMap?.children?.length) session.mindMap = createMindMap(session);
           session.chatHistory = createWelcomeChat(session);
           session.talkedAbout = talkedAboutFrom(session.summary);
+          Object.assign(session, applyTopicPlacement(session, materia, placementAsk, ai));
         } catch (aiErr) {
           toast.warning("La IA no respondió", `${friendlyError(aiErr)} Armamos el material con lo que hay en el navegador.`);
         }

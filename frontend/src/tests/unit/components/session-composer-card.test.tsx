@@ -148,6 +148,94 @@ describe("SessionComposerCard: materia, class date and week", () => {
     expect(saved.talkedAbout).toBe("La segunda ley vincula fuerza y aceleración.");
   });
 
+  it("sends the week's topics with the transcript and files the class under the topics the AI names", async () => {
+    saveMateria(materia({
+      topics: [
+        { id: "t1", title: "Cinemática", order: 0 },
+        { id: "t2", title: "Leyes de Newton", order: 1 },
+        { id: "t3", title: "Rozamiento", order: 2 },
+      ],
+      weeks: [
+        { id: "w1", index: 1, label: "Semana 1", startDate: "2026-03-02", topicIds: ["t1"] },
+        { id: "w2", index: 2, label: "Semana 2", startDate: "2026-03-09", topicIds: ["t2", "t3"] },
+      ],
+    }));
+    generate.mockResolvedValue({
+      summary: "## Resumen\n\nLa segunda ley vincula fuerza y aceleración.",
+      keyConcepts: [], flashcards: [], quiz: [], actionItems: [], insights: [],
+      topicIds: ["t2", "t1", "nope"],
+      weekIndex: 1,
+    });
+    render(<SessionComposerCard mode="upload" initialMateriaId="m1" />);
+    fillTitle();
+    fillNotes();
+    fireEvent.change(dateInput(), { target: { value: "2026-03-12" } });
+    const saved = await submitAndRead();
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(generate.mock.calls[0][0]).toMatchObject({
+      topics: [{ id: "t2", title: "Leyes de Newton" }, { id: "t3", title: "Rozamiento" }],
+    });
+    expect(generate.mock.calls[0][0]).not.toHaveProperty("pickWeek");
+    // t1 was not sent (another week); the dated week stays w2 whatever weekIndex says.
+    expect(saved).toMatchObject({ weekId: "w2", weekPlacement: "ai", topicIds: ["t2"], topicsPlacement: "ai" });
+  });
+
+  it("without dated weeks the AI picks the week too", async () => {
+    saveMateria(materia({
+      id: "m2",
+      name: "Química",
+      topics: [
+        { id: "q1", title: "Estequiometría", order: 0 },
+        { id: "q2", title: "Soluciones", order: 1 },
+      ],
+      weeks: [
+        { id: "u1", index: 1, label: "Unidad 1", topicIds: ["q1"] },
+        { id: "u2", index: 2, label: "Unidad 2", topicIds: ["q2"] },
+      ],
+    }));
+    generate.mockResolvedValue({
+      summary: "## Resumen\n\nPreparamos soluciones molares.",
+      keyConcepts: [], flashcards: [], quiz: [], actionItems: [], insights: [],
+      topicIds: ["q2"],
+      weekIndex: 2,
+    });
+    render(<SessionComposerCard mode="upload" initialMateriaId="m2" />);
+    fillTitle();
+    fillNotes();
+    const saved = await submitAndRead();
+    expect(generate.mock.calls[0][0]).toMatchObject({
+      topics: [{ id: "q1", title: "Estequiometría", week: 1 }, { id: "q2", title: "Soluciones", week: 2 }],
+      pickWeek: true,
+    });
+    expect(saved).toMatchObject({ weekId: "u2", weekPlacement: "ai", topicIds: ["q2"], topicsPlacement: "ai" });
+  });
+
+  it("a week the student picked by hand is kept, and no week is asked for", async () => {
+    saveMateria(materia({
+      id: "m2",
+      name: "Química",
+      topics: [{ id: "q1", title: "Estequiometría", order: 0 }, { id: "q2", title: "Soluciones", order: 1 }],
+      weeks: [
+        { id: "u1", index: 1, label: "Unidad 1", topicIds: ["q1"] },
+        { id: "u2", index: 2, label: "Unidad 2", topicIds: ["q2"] },
+      ],
+    }));
+    generate.mockResolvedValue({
+      summary: "## Resumen\n\nEstequiometría básica.",
+      keyConcepts: [], flashcards: [], quiz: [], actionItems: [], insights: [],
+      topicIds: ["q1"],
+      weekIndex: 2,
+    });
+    render(<SessionComposerCard mode="upload" initialMateriaId="m2" />);
+    fillTitle();
+    fillNotes();
+    fireEvent.change(weekSelect(), { target: { value: "u1" } });
+    const saved = await submitAndRead();
+    expect(generate.mock.calls[0][0]).toMatchObject({ topics: [{ id: "q1", title: "Estequiometría" }] });
+    expect(generate.mock.calls[0][0]).not.toHaveProperty("pickWeek");
+    expect(saved).toMatchObject({ weekId: "u1", weekPlacement: "user", topicIds: ["q1"], topicsPlacement: "ai" });
+  });
+
   it('"Sin materia" is written as an empty materiaId and an empty course', async () => {
     render(<SessionComposerCard mode="upload" />);
     fillTitle("Suelta");
