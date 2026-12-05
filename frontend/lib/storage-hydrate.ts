@@ -150,7 +150,12 @@ function retryAfterLateOpen(userId: string) {
 async function hydrateLate(userId: string): Promise<StorageMode> {
   const stillOnFallback = () => hydratedUserId() === userId && !isHydrating() && storageMode() === "localstorage";
   const db = await openUserDb(userId);
-  if (!db || !stillOnFallback()) return storageMode();
+  if (!db) return storageMode();
+  const abandon = () => {
+    db.close();
+    return storageMode();
+  };
+  if (!stillOnFallback()) return abandon();
 
   let loaded: Record<Collection, StoredRecord[]>;
   let meta: MigrationMeta | undefined;
@@ -164,11 +169,11 @@ async function hydrateLate(userId: string): Promise<StorageMode> {
     meta = await readMigrationMeta(db);
   } catch (error) {
     console.error("[Storage] Could not read IndexedDB after a late open; staying on localStorage", error);
-    return storageMode();
+    return abandon();
   }
 
   // The swap: nothing below awaits until the mode has flipped.
-  if (!stillOnFallback()) return storageMode();
+  if (!stillOnFallback()) return abandon();
   installCache(db, loaded);
   const plan = typeof window === "undefined" ? null : planMigration(userId, meta);
   if (plan) adoptMigration(plan);
@@ -178,7 +183,7 @@ async function hydrateLate(userId: string): Promise<StorageMode> {
 
   if (plan) {
     try {
-      await writeMigration(db, plan);
+      await writeMigration(db, plan, userId);
     } catch (error) {
       console.error("[Storage] Legacy migration stopped early", error);
     }
@@ -218,11 +223,16 @@ async function hydrate(userId: string): Promise<StorageMode> {
     ]);
   } catch (error) {
     console.error("[Storage] Could not read IndexedDB, using localStorage", error);
+    db.close();
     claimForFallback(userId);
     return settle("localstorage");
   }
   const loaded = await replayPending(db, userId, { sessions: rows[0], materias: rows[1], attempts: rows[2] });
-  if (hydratedUserId() !== userId) return storageMode();
+  if (hydratedUserId() !== userId) {
+    // Another account took over meanwhile: this connection is not needed.
+    db.close();
+    return storageMode();
+  }
 
   installCache(db, loaded);
   try {
@@ -417,12 +427,40 @@ function adoptMigration(plan: MigrationPlan) {
   for (const batch of plan.batches) cacheAdopt(batch.collection, batch.records);
 }
 
-/** Write the planned records, record the stamp, then remove the keys that are done and unchanged. */
-async function writeMigration(db: UserDb, plan: MigrationPlan): Promise<void> {
+/**
+ * The cached copies of `records` that are newer than them: the student edited
+ * them after the migration planned (possible after a late-open swap, where
+ * saving goes on while the migration writes).
+ */
+function newerInCache(userId: string, collection: Collection, records: StoredRecord[]): Map<string, StoredRecord> {
+  const newer = new Map<string, StoredRecord>();
+  if (hydratedUserId() !== userId || storageMode() !== "indexeddb") return newer;
+  for (const record of records) {
+    const cached = cacheGet(collection, record.id) ?? cacheTombstone(collection, record.id);
+    if (cached && isNewer(cached, record)) newer.set(record.id, cached);
+  }
+  return newer;
+}
+
+/**
+ * Write the planned records, record the stamp, then remove the keys that are
+ * done and unchanged. A record the student edited meanwhile is written as its
+ * cached (newer) copy, and once the batch is written any copy edited during
+ * the write is written again, so an older migration copy never ends up last.
+ */
+async function writeMigration(db: UserDb, plan: MigrationPlan, userId: string): Promise<void> {
   const { batches, meta, stamps, stamp } = plan;
   const results = await Promise.allSettled(
     batches.map((batch) =>
-      batch.records.length === 0 ? Promise.resolve() : Promise.resolve().then(() => db.putMany(batch.collection, batch.records)),
+      batch.records.length === 0
+        ? Promise.resolve()
+        : Promise.resolve().then(async () => {
+            const newer = newerInCache(userId, batch.collection, batch.records);
+            const written = batch.records.map((record) => newer.get(record.id) ?? record);
+            await db.putMany(batch.collection, written);
+            const edited = Array.from(newerInCache(userId, batch.collection, written).values());
+            if (edited.length > 0) await db.putMany(batch.collection, edited);
+          }),
     ),
   );
 
@@ -459,5 +497,5 @@ async function migrateLegacy(db: UserDb, userId: string): Promise<void> {
   const plan = planMigration(userId, meta);
   if (!plan) return;
   adoptMigration(plan);
-  await writeMigration(db, plan);
+  await writeMigration(db, plan, userId);
 }

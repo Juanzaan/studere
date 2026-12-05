@@ -620,4 +620,94 @@ describe("hydrateStorage", () => {
     }
     expect(getQuizAttempts()).toHaveLength(210);
   });
+
+  it("an edit made while the late migration writes is not overwritten by the migration's older copy", async () => {
+    const user = newUser();
+    localStorage.setItem(SESSIONS_KEY, JSON.stringify([{ ...session("x", "Del fallback"), updatedAt: "2026-11-01T10:00:00.000Z" }]));
+    let lateOpen: (() => void) | undefined;
+    vi.mocked(dbModule.openUserDb).mockImplementationOnce(async (_id, options) => {
+      lateOpen = options?.onLateOpen;
+      return null;
+    });
+    await hydrateStorage(user);
+
+    // The migration's sessions write is slow and lands after the student's edit.
+    let releaseMigration!: () => void;
+    const migrationGate = new Promise<void>((resolve) => (releaseMigration = resolve));
+    let sessionWrites = 0;
+    vi.mocked(dbModule.openUserDb).mockImplementationOnce(async (id) => {
+      const db = (await actualDb.openUserDb(id))!;
+      return {
+        ...db,
+        putMany: async (store, values) => {
+          if (store === "sessions" && ++sessionWrites === 1) await migrationGate;
+          return db.putMany(store, values);
+        },
+      };
+    });
+    lateOpen!();
+    await vi.waitFor(() => expect(sessionWrites).toBe(1));
+    expect(storageMode()).toBe("indexeddb");
+    patchSession("x", { title: "Editada después del cambio" });
+    await flushStorageWrites();
+    releaseMigration();
+    await vi.waitFor(() => expect(localStorage.getItem(SESSIONS_KEY)).toBeNull());
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    const db = (await actualDb.openUserDb(user)) as UserDb;
+    const stored = await db.getAll<StudySession>("sessions");
+    expect(stored.find((r) => r.id === "x")?.title).toBe("Editada después del cambio");
+  });
+
+  it("closes the database it opened when the late load is abandoned", async () => {
+    const user = newUser();
+    let lateOpen: (() => void) | undefined;
+    vi.mocked(dbModule.openUserDb).mockImplementationOnce(async (_id, options) => {
+      lateOpen = options?.onLateOpen;
+      return null;
+    });
+    await hydrateStorage(user);
+    let releaseRead!: () => void;
+    const readGate = new Promise<void>((resolve) => (releaseRead = resolve));
+    const close = vi.fn();
+    vi.mocked(dbModule.openUserDb).mockImplementationOnce(async (id) => {
+      const db = (await actualDb.openUserDb(id))!;
+      return {
+        ...db,
+        close: () => {
+          close();
+          db.close();
+        },
+        getAll: async <T,>(store: Parameters<UserDb["getAll"]>[0]) => {
+          await readGate;
+          return db.getAll<T>(store);
+        },
+      };
+    });
+    lateOpen!();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    // The student signs out while the late load reads.
+    resetStorage();
+    releaseRead();
+    await vi.waitFor(() => expect(close).toHaveBeenCalled());
+  });
+
+  it("closes the database it opened when its reads fail", async () => {
+    const close = vi.fn();
+    vi.mocked(dbModule.openUserDb).mockImplementationOnce(async (id) => {
+      const db = (await actualDb.openUserDb(id))!;
+      return {
+        ...db,
+        close: () => {
+          close();
+          db.close();
+        },
+        getAll: async () => {
+          throw new DOMException("broken", "DataError");
+        },
+      };
+    });
+    await expect(hydrateStorage(newUser())).resolves.toBe("localstorage");
+    expect(close).toHaveBeenCalled();
+  });
 });

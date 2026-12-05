@@ -16,6 +16,8 @@ export interface UserDb {
   putMany<T extends { id: string }>(store: StoreName, values: T[]): Promise<void>;
   delete(store: StoreName, id: string): Promise<void>;
   clear(store: StoreName): Promise<void>;
+  /** Close the connection (an operation after this reopens it). */
+  close(): void;
 }
 
 function requestToPromise<T>(request: IDBRequest<T>): Promise<T> {
@@ -187,6 +189,15 @@ function connection(name: string, initial: IDBDatabase): UserDb {
     },
     clear(store) {
       return withRetry((db) => run(db, store, "readwrite", (s) => void s.clear()));
+    },
+    close() {
+      const db = current;
+      current = null;
+      try {
+        db?.close();
+      } catch {
+        // Already closed.
+      }
     },
   };
 }
