@@ -93,6 +93,26 @@ on phones and a docked panel on desktop. "Insights" is folded into concepts. The
 6. Topic placement in the generate call, "Mover a…".
 7. In parallel: class screen redesign, split by file from the materia work.
 
+## Calls made after the builder check (owner can override)
+- **Placement:** two flags, `weekPlacement` and `topicsPlacement` (`"ai" | "user"`). Keeping a suggestion
+  leaves it `ai`; changing it by hand (composer or "Mover a…") makes it `user`, and the AI never touches a
+  `user` field again. Without dated weeks the composer shows "La semana se elige al generar".
+- **Status** is derived, on topics: *visto* when a class is tagged with it; for dated weeks, a past week with
+  no class is *sin clase* and a future one *próximo*; undated programmes show only *visto / pendiente*.
+  One stored override per week: "Sin clase (feriado/no hubo)", so it stops counting as a gap.
+- **Merge:** the target materia keeps its programme; the source's classes move to it with week/topic
+  cleared and placement reset to `ai`, then the source is soft-deleted.
+- **Backup import** merges by id, newest `updatedAt` wins, tombstones respected; the file is versioned and
+  includes materias, sessions and all attempts.
+- **Attempts** (quiz, flashcards, per item) move to IndexedDB with the rest; no 200 cap. The existing
+  aggregates stay for the Estadísticas page, derived from the per-item records for new attempts.
+- **Scoped per Clerk user:** one database per user id. Legacy unscoped data is migrated into the first
+  account that signs in on that browser (same as today's behaviour, where it is visible to whoever signs in).
+- **Semester** is structured: year + period (`1`, `2`, `anual`, `verano`), shown as "1er semestre 2027";
+  virtual materias get it from their oldest class. The sidebar lists current materias first and folds past ones.
+- **Class screen redesign** is planned and shipped as its own plan after this one (AGENTS: one track per
+  session), touching different files.
+
 ## Left to the builder
 Visual details of the materia page and checklist within the app's existing tokens; exact quota numbers
 (start at 3/day per user for imports); which PDF reader package (check `package.json` first); copy wording.
