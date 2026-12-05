@@ -93,6 +93,13 @@ on phones and a docked panel on desktop. "Insights" is folded into concepts. The
 6. Topic placement in the generate call, "Mover a…".
 7. In parallel: class screen redesign, split by file from the materia work.
 
+## Owner decisions after the builder check
+- **Deleting a materia** moves its classes to "Sin materia". A separate, explicit option
+  ("Borrar también sus N clases", with confirmation) deletes them too.
+- **Privacy text:** replace "localStorage" with "el almacenamiento de tu navegador" (and the English
+  equivalent) in `lib/legal/privacy-es.ts` and `privacy-en.ts`, and update the policy date. The promise
+  is unchanged: IndexedDB is also storage inside the browser, on the device.
+
 ## Calls made after the builder check (owner can override)
 - **Placement:** two flags, `weekPlacement` and `topicsPlacement` (`"ai" | "user"`). Keeping a suggestion
   leaves it `ai`; changing it by hand (composer or "Mover a…") makes it `user`, and the AI never touches a
