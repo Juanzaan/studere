@@ -48,6 +48,12 @@ CI corre `--project=setup --project=chromium` con las claves como secrets del re
 - ✅ Crear sesión → Ver en biblioteca → Abrir detalle
 - ✅ Estado vacío cuando no hay sesiones
 - ✅ Persistencia de sesiones en el almacenamiento del navegador (IndexedDB de la cuenta)
+- ✅ Una clase creada sin materia guarda "Sin materia" de forma explícita
+- ✅ "Grabar clase" de una materia abre el compositor con esa materia elegida
+
+### `materias.spec.ts`
+Materias:
+- ✅ Crear una materia, armar su programa a mano, verla en el sidebar y borrarla conservando las clases
 
 ### `audio-transcription-flow.spec.ts`
 Flujo de transcripción de audio:
