@@ -306,8 +306,9 @@ describe('materias for the pages', () => {
   });
 
   it('createMateria stores a new materia, materializes a virtual one and refuses a duplicate', () => {
+    // The class (2026-04-01) is in the first semester of 2026: the virtual materia's semester.
     seed([session('a', 'Física I')]);
-    const semester = { year: 2027, period: '1' as const };
+    const semester = { year: 2026, period: '1' as const };
     const fromVirtual = createMateria('física i', semester);
     expect(fromVirtual).toEqual({ ok: true, id: 'course:fisica i' });
     expect(getCachedMaterias().map((m) => m.id)).toEqual(['course:fisica i']);
@@ -377,5 +378,82 @@ describe('materias for the pages', () => {
     expect(materiaChip(byId('c')!)).toEqual({ label: 'Química', href: '/materias/course%3Aquimica' });
     seed([session('d', '')]);
     expect(materiaChip(byId('d')!)).toBeNull();
+  });
+
+  it('createMateria: the same name in another semester is a new materia, not a duplicate', () => {
+    const old = createMateria('Física I', { year: 2026, period: '2' });
+    const retake = createMateria('Física I', { year: 2027, period: '1' });
+    expect(old.ok && retake.ok).toBe(true);
+    expect(retake.ok && retake.id).not.toBe(old.ok && old.id);
+    expect(retake.ok && retake.id).toMatch(/^m_/);
+    expect(getMaterias().filter((m) => m.name === 'Física I').map((m) => m.semester)).toEqual(
+      expect.arrayContaining([{ year: 2026, period: '2' }, { year: 2027, period: '1' }]),
+    );
+    // Within one semester the name is still taken.
+    expect(createMateria('física i', { year: 2027, period: '1' })).toEqual({
+      ok: false,
+      error: 'duplicate',
+      id: retake.ok ? retake.id : '',
+    });
+  });
+
+  it('createMateria does not adopt an old virtual materia: its classes stay with it', () => {
+    seed([
+      session('a', 'Física I', { createdAt: '2026-09-10T15:00:00.000Z', classDate: '2026-09-10' }),
+      session('b', 'Física I', { createdAt: '2026-10-10T15:00:00.000Z', classDate: '2026-10-10' }),
+    ]);
+    expect(getMateria('course:fisica i')!.semester).toEqual({ year: 2026, period: '2' });
+    const created = createMateria('Física I', { year: 2027, period: '1' });
+    expect(created.ok && created.id).toMatch(/^m_/);
+    expect(getCachedMaterias().map((m) => m.id)).toEqual([created.ok ? created.id : '']);
+    // The old classes and their virtual materia are untouched.
+    expect(byId('a')!.materiaId).toBe('course:fisica i');
+    expect(byId('b')!.materiaId).toBe('course:fisica i');
+    expect(getMateria('course:fisica i')!.semester).toEqual({ year: 2026, period: '2' });
+  });
+
+  it('a later free-text class lands in the materia of its own semester', () => {
+    seed([session('old', 'Física I', { createdAt: '2026-09-10T15:00:00.000Z', classDate: '2026-09-10' })]);
+    // Last year's materia, stored under the id derived from its name, then renamed.
+    const old = createMateria('Física I', { year: 2026, period: '2' });
+    expect(old).toEqual({ ok: true, id: 'course:fisica i' });
+    renameMateria('course:fisica i', 'Física General');
+    const retake = createMateria('Física I', { year: 2027, period: '1' });
+    const retakeId = retake.ok ? retake.id : '';
+
+    // Classes entered later with only the subject text (no materiaId).
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY)!);
+    raw.push(session('new', 'Física I', { createdAt: '2027-04-10T15:00:00.000Z', classDate: '2027-04-10' }));
+    raw.push(session('other', 'Física I', { createdAt: '2028-04-10T15:00:00.000Z', classDate: '2028-04-10' }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(raw));
+
+    expect(byId('new')!.materiaId).toBe(retakeId);
+    // No "Física I" in its semester: not the renamed one either.
+    expect(byId('other')!.materiaId).not.toBe('course:fisica i');
+    expect(byId('other')!.materiaId).not.toBe(retakeId);
+    // The class that was in the old materia when it was renamed stays there.
+    expect(byId('old')!.materiaId).toBe('course:fisica i');
+  });
+
+  it('a newer materia with the same name takes the free-text classes of its semester only', () => {
+    seed([
+      session('a', 'Física I', { createdAt: '2026-09-10T15:00:00.000Z', classDate: '2026-09-10' }),
+      session('b', 'Física I', { createdAt: '2027-04-10T15:00:00.000Z', classDate: '2027-04-10' }),
+    ]);
+    const old = createMateria('Física I', { year: 2026, period: '2' });
+    const retake = createMateria('Física I', { year: 2027, period: '1' });
+    expect(byId('a')!.materiaId).toBe(old.ok ? old.id : '');
+    expect(byId('b')!.materiaId).toBe(retake.ok ? retake.id : '');
+  });
+
+  it('storing a virtual materia keeps every class it showed, whatever their semester', () => {
+    seed([
+      session('a', 'Física I', { createdAt: '2026-04-10T15:00:00.000Z', classDate: '2026-04-10' }),
+      session('b', 'Física I', { createdAt: '2026-09-10T15:00:00.000Z', classDate: '2026-09-10' }),
+    ]);
+    const virtual = getMateria('course:fisica i')!;
+    saveMateria({ ...virtual, weeks: [{ id: 'w1', index: 1, label: 'Semana 1', topicIds: [] }] });
+    expect(byId('a')!.materiaId).toBe('course:fisica i');
+    expect(byId('b')!.materiaId).toBe('course:fisica i');
   });
 });

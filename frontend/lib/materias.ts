@@ -24,6 +24,7 @@ import {
   type TopicStatus,
   type Week,
 } from "@/lib/materia-types";
+import { semesterContains } from "@/lib/materia-resolve";
 import { deleteSession, getCachedMaterias, getSessions, patchSession, removeMateria, writeMaterias } from "@/lib/storage";
 import type { StudySession } from "@/lib/types";
 
@@ -45,10 +46,7 @@ export function currentSemester(now: Date = new Date()): Materia["semester"] {
  * January and February (the southern-hemisphere summer, as in Uruguay).
  */
 export function isCurrentSemester(semester: Materia["semester"], now: Date = new Date()): boolean {
-  if (semester.year !== now.getFullYear()) return false;
-  if (semester.period === "anual") return true;
-  if (semester.period === "verano") return now.getMonth() <= 1;
-  return semester.period === currentSemester(now).period;
+  return semesterContains(semester, now);
 }
 
 /** "1er semestre 2027", "2do semestre 2027", "Anual 2027", "Verano 2027". */
@@ -153,6 +151,12 @@ export function getMateria(id: string): Materia | null {
 
 /** Store a materia (insert or replace). Saving a virtual one materializes it under its id. */
 export function saveMateria(materia: Materia): void {
+  if (!isStored(materia.id)) {
+    // Materializing a virtual materia: pin the classes it shows now, so the
+    // stored name and semester do not send some of them elsewhere (see
+    // `lib/materia-resolve.ts`).
+    for (const session of classesOf(materia.id)) patchSession(session.id, { materiaId: materia.id });
+  }
   writeMaterias([materia]);
 }
 
@@ -161,8 +165,11 @@ export function renameMateria(id: string, name: string): void {
   const materia = getMateria(id);
   const nextName = name.trim();
   if (!materia || !nextName) return;
+  // Read the classes first: once renamed, classes that only carry the old
+  // subject text no longer resolve to this materia (`lib/materia-resolve.ts`).
+  const classes = classesOf(id);
   saveMateria({ ...materia, name: nextName });
-  for (const session of classesOf(id)) {
+  for (const session of classes) {
     // Write the id too: a virtual id is derived from `course`, which changes here.
     patchSession(session.id, { materiaId: id, course: nextName });
   }
@@ -206,30 +213,48 @@ export type CreateMateriaResult =
   | { ok: false; error: "duplicate"; id: string };
 
 /**
- * Create a materia by name. Its id is the one its classes would derive from
- * the name ({@link virtualMateriaId}), so a subject that already has classes
- * (a virtual materia) is stored under that id with its classes, instead of
- * appearing twice. A stored materia whose name folds to the same text is a
- * duplicate. When the id is taken by a stored materia with another name (it
- * was renamed), the new one gets a fresh id.
+ * Create a materia by name and semester. A name is taken only within one
+ * semester: the same course retaken in another semester is a new materia.
+ * A virtual materia with that name and semester (its classes already carry
+ * the subject) is stored under its id, with its classes, instead of appearing
+ * twice; one from another semester is left alone with its classes. Anything
+ * else gets a fresh `m_<uuid>` id; later classes that carry only the subject
+ * text find it by name and semester (`lib/materia-resolve.ts`).
  */
 export function createMateria(name: string, semester: Materia["semester"]): CreateMateriaResult {
   const nextName = name.trim().replace(/\s+/g, " ");
   const key = virtualMateriaId(nextName);
   if (!nextName || !key) return { ok: false, error: "empty" };
-  const existing = storedMaterias().find((materia) => virtualMateriaId(materia.name) === key);
+  const existing = storedMaterias().find(
+    (materia) => virtualMateriaId(materia.name) === key && sameSemester(materia.semester, semester),
+  );
   if (existing) return { ok: false, error: "duplicate", id: existing.id };
 
-  const virtual = isStored(key) ? null : getMateria(key);
+  const half = semester.period === "1" || semester.period === "2" ? `${key}@${semester.year}-${semester.period}` : null;
+  const virtual = [key, half]
+    .filter((id): id is string => !!id && !isStored(id))
+    .map((id) => getMateria(id))
+    .find((materia) => materia && sameSemester(materia.semester, semester));
   if (virtual) {
-    saveMateria({ ...virtual, semester });
-    renameMateria(key, nextName);
-    return { ok: true, id: key };
+    // Only this semester's classes join it; the virtual group may also hold
+    // later ones with the same subject, which keep resolving by their date.
+    for (const session of classesOf(virtual.id)) {
+      if (session.classDate && semesterContains(semester, dateFromLocalKey(session.classDate))) {
+        patchSession(session.id, { materiaId: virtual.id });
+      }
+    }
+    writeMaterias([{ ...virtual, semester }]);
+    renameMateria(virtual.id, nextName);
+    return { ok: true, id: virtual.id };
   }
-  const id = isStored(key) ? newId() : key;
+  const id = newId();
   const createdAt = new Date().toISOString();
   saveMateria({ id, name: nextName, semester, createdAt, updatedAt: createdAt, topics: [], weeks: [], bibliography: [] });
   return { ok: true, id };
+}
+
+function sameSemester(a: Materia["semester"], b: Materia["semester"]): boolean {
+  return a.year === b.year && a.period === b.period;
 }
 
 /**

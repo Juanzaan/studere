@@ -57,4 +57,21 @@ describe("Sidebar materias", () => {
     expect(screen.queryByText("Física I")).toBeNull();
     expect(screen.getByRole("button", { name: "Expandir menú" })).toBeInTheDocument();
   });
+
+  it("scrolls nav, Materias and Recientes together and keeps the footer outside", () => {
+    render(<Sidebar />);
+    const scroll = document.querySelector<HTMLElement>("[data-sidebar-scroll]");
+    expect(scroll).not.toBeNull();
+    expect(scroll!.className).toMatch(/overflow-y-auto/);
+    expect(scroll!.className).toMatch(/flex-1/);
+    expect(scroll!.className).toMatch(/min-h-0/);
+    expect(scroll!.contains(document.getElementById("navigation"))).toBe(true);
+    expect(scroll!.contains(screen.getByRole("navigation", { name: "Materias" }))).toBe(true);
+    expect(scroll!.contains(screen.getByText("Recientes"))).toBe(true);
+    // The footer stays reachable below the scroll area.
+    const footerLink = screen.getByRole("link", { name: /Integraciones/ });
+    expect(scroll!.contains(footerLink)).toBe(false);
+    // Only one scroll area: the Recientes list no longer scrolls on its own.
+    expect(scroll!.querySelectorAll(".overflow-y-auto")).toHaveLength(0);
+  });
 });

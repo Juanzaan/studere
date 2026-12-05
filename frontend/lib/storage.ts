@@ -20,6 +20,7 @@
 
 import { StudySession } from "@/lib/types";
 import { normalizeSession } from "@/lib/session-utils";
+import { materiaResolver } from "@/lib/materia-resolve";
 import { canUseStorage, safeGetItem, safeSetItem } from "@/lib/local-storage-guard";
 import {
   cacheDelete,
@@ -78,12 +79,10 @@ export function getSessions(): StudySession[] {
   if (usingIndexedDb()) {
     const version = cacheVersion();
     if (idbNormalized.version !== version) {
-      idbNormalized = {
-        version,
-        sessions: sortNewestFirst(cacheValues<StudySession>("sessions").map((session) => normalizeSession(session))),
-      };
+      const raw = cacheValues<StudySession>("sessions");
+      idbNormalized = { version, sessions: sortNewestFirst(raw.map((session) => normalizeSession(session))), derived: derivedIds(raw) };
     }
-    return idbNormalized.sessions.map((session) => ({ ...session }));
+    return withResolvedMaterias(idbNormalized);
   }
   if (!canUseStorage()) return [];
   const raw = safeGetItem(STORAGE_KEY);
@@ -92,14 +91,37 @@ export function getSessions(): StudySession[] {
   // stored text is the same. Callers get their own copies of each session.
   if (raw !== normalizedCache.raw) {
     // Newest first, whatever order they were stored in.
-    const sessions = sortNewestFirst(getRawSessions().map((session) => normalizeSession(session)));
-    normalizedCache = { raw, sessions };
+    const list = getRawSessions();
+    normalizedCache = { raw, sessions: sortNewestFirst(list.map((session) => normalizeSession(session))), derived: derivedIds(list) };
   }
-  return normalizedCache.sessions.map((session) => ({ ...session }));
+  return withResolvedMaterias(normalizedCache);
 }
 
-let normalizedCache: { raw: string | null; sessions: StudySession[] } = { raw: null, sessions: [] };
-let idbNormalized: { version: number; sessions: StudySession[] } = { version: -1, sessions: [] };
+type NormalizedSessions = { sessions: StudySession[]; derived: Set<string> };
+
+let normalizedCache: { raw: string | null } & NormalizedSessions = { raw: null, sessions: [], derived: new Set() };
+let idbNormalized: { version: number } & NormalizedSessions = { version: -1, sessions: [], derived: new Set() };
+
+/** Classes whose `materiaId` the normalizer derived from the subject text (none stored). */
+function derivedIds(raw: StudySession[]): Set<string> {
+  return new Set(raw.filter((session) => typeof session.materiaId !== "string").map((session) => session.id));
+}
+
+/**
+ * Copies of the sessions, with derived materia ids resolved against the
+ * stored materias (see `lib/materia-resolve.ts`): a retaken course or a
+ * renamed materia must not catch later classes that carry only the subject.
+ */
+function withResolvedMaterias({ sessions, derived }: NormalizedSessions): StudySession[] {
+  const stored = derived.size > 0 ? getCachedMaterias() : [];
+  if (stored.length === 0) return sessions.map((session) => ({ ...session }));
+  const resolve = materiaResolver(stored);
+  return sessions.map((session) =>
+    derived.has(session.id)
+      ? { ...session, materiaId: resolve(session.course ?? "", session.classDate ?? "") }
+      : { ...session },
+  );
+}
 
 /**
  * Parse the localStorage session list. `null` means the stored text is not a
