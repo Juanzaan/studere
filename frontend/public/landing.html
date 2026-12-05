@@ -64,7 +64,8 @@ p{margin:0}
 @media (hover:hover) and (pointer:fine){.btn:hover svg{transform:translateX(2px)}}
 
 /* Nav */
-.nav{position:sticky;top:0;z-index:50;background:rgba(244,239,230,.94);border-bottom:1px solid transparent;transition:border-color .2s ease}
+/* Opaque: at 94% the dark hero, its marker and its deck showed through the bar where no light card sat under it. */
+.nav{position:sticky;top:0;z-index:50;background:var(--paper);border-bottom:1px solid transparent;transition:border-color .2s ease}
 .nav.scrolled{border-bottom-color:var(--rule)}
 .nav .wrap{display:flex;align-items:center;height:68px;gap:28px}
 .wordmark{font:italic 600 24px/1 var(--serif);text-decoration:none;letter-spacing:-.01em;display:inline-flex;align-items:center;gap:8px}

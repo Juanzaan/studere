@@ -28,6 +28,31 @@ test('loads without errors', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('the top bar hides the hero scrolling under it', async ({ page }) => {
+  // Paused, so the hero board and the koi hold still between the two shots.
+  await page.addInitScript(() => localStorage.setItem('studere-motion', 'paused'));
+  for (const vp of [{ width: 1920, height: 1024 }, { width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(vp);
+    await open(page);
+    await page.mouse.move(vp.width / 2, vp.height - 5);
+    const h = await page.evaluate(() => document.getElementById('nav')!.offsetHeight - 2);
+    const bar = () => page.screenshot({ clip: { x: 0, y: 0, width: vp.width, height: h } });
+    const top = await bar();
+    await page.evaluate(() => scrollTo({ top: 280, behavior: 'instant' }));
+    await page.waitForTimeout(300);
+    const over = await bar();
+    // Same pixels at the top of the page and with the dark hero, its headline and its deck under the bar.
+    const diff = await page.evaluate(async ([a, b]) => {
+      const px = async (s: string) => { const i = new Image(); i.src = 'data:image/png;base64,' + s; await i.decode();
+        const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d')!; x.drawImage(i, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; };
+      const p = await px(a), q = await px(b); let n = 0;
+      for (let k = 0; k < p.length; k += 4) if (Math.abs(p[k] - q[k]) + Math.abs(p[k + 1] - q[k + 1]) + Math.abs(p[k + 2] - q[k + 2]) > 6) n++;
+      return n;
+    }, [top.toString('base64'), over.toString('base64')]);
+    expect(diff, `${vp.width}px`).toBe(0);
+  }
+});
+
 test('reduced motion shows no pond', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page);
