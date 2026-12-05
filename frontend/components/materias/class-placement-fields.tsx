@@ -31,6 +31,11 @@ function useToday(): string {
 /**
  * State of the materia picker, class date and week of a new class.
  *
+ * The class date defaults to the local day the form opened on, frozen so an
+ * untouched date does not become the next day after midnight; a recording
+ * calls `startClockDate()` to move it to the day the recording starts. A
+ * date the student picked stays as picked.
+ *
  * The week follows the class date (`weekForDate`) until the student picks one
  * by hand; a pick that differs from the suggestion is placed by the student
  * (`weekPlacement: "user"`) and never moved by the AI. Changing the materia
@@ -43,6 +48,9 @@ export function useClassPlacement(initialMateriaId = "") {
   const [materiaId, setMateriaIdState] = useState(initialMateriaId);
   const [initial, setInitial] = useState(initialMateriaId);
   const [dateInput, setDateInput] = useState<string | null>(null);
+  // The default day, frozen at its first client value ("" on the server).
+  const [defaultDay, setDefaultDay] = useState("");
+  if (!defaultDay && today) setDefaultDay(today);
   const [weekChoice, setWeekChoice] = useState<string | null>(null);
   // "Nueva materia…" panel: open, the typed name, and its inline message.
   const [creating, setCreatingState] = useState(false);
@@ -57,7 +65,7 @@ export function useClassPlacement(initialMateriaId = "") {
   }
 
   const materia: Materia | null = (materiaId && materias?.find((m) => m.id === materiaId)) || null;
-  const classDate = dateInput ?? today;
+  const classDate = dateInput ?? (defaultDay || today);
   const suggested = materia && DAY_KEY.test(classDate) ? weekForDate(materia, classDate) : null;
   const suggestedId = suggested?.id ?? "";
   const weekId = materia ? (weekChoice ?? suggestedId) : "";
@@ -138,6 +146,13 @@ export function useClassPlacement(initialMateriaId = "") {
     materia,
     classDate,
     setClassDate: (value: string) => setDateInput(value),
+    /** An untouched default date becomes today's local day (a recording starts now). Returns the class date. */
+    startClockDate: (): string => {
+      if (dateInput !== null) return dateInput;
+      const day = localDayKey(new Date());
+      setDefaultDay(day);
+      return day;
+    },
     weekId,
     setWeekId: (value: string) => setWeekChoice(value),
     hasDatedWeeks,

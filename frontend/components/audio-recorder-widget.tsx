@@ -47,6 +47,7 @@ export function AudioRecorderWidget({ initialMateriaId = "" }: { initialMateriaI
   });
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const busyRef = useRef(false);
+  const startDayRef = useRef("");
   // The last recording, kept so a failed transcription never loses the class.
   const [savedAudio, setSavedAudio] = useState<{ url: string; name: string } | null>(null);
   const wakeLockRef = useRef<{ release: () => Promise<void> } | null>(null);
@@ -94,6 +95,9 @@ export function AudioRecorderWidget({ initialMateriaId = "" }: { initialMateriaI
   const startRecording = useCallback(async () => {
     // "Nueva materia…" open with no name: ask for it before recording.
     if (!placementRef.current.canStart()) return;
+    // The class is dated the day the recording starts, even if it ends after midnight.
+    startDayRef.current = localDayKey(new Date());
+    placementRef.current.startClockDate();
     if (intervalRef.current) clearInterval(intervalRef.current);
     try {
       setErrorMsg("");
@@ -172,7 +176,7 @@ export function AudioRecorderWidget({ initialMateriaId = "" }: { initialMateriaI
         ...(placementRef.current.placement() ?? {
           materiaId: "",
           course: "",
-          classDate: localDayKey(stamp),
+          classDate: startDayRef.current || localDayKey(stamp),
           weekPlacement: "ai" as const,
         }),
         fileName,

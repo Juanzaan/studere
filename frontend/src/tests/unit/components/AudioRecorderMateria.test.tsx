@@ -111,6 +111,43 @@ describe("AudioRecorderWidget: materia, class date and week", () => {
     expect(saved).toMatchObject({ weekId: "w2", topicIds: ["t1"], topicsPlacement: "ai" });
   });
 
+  it("a recording that runs past midnight keeps the day it started", async () => {
+    vi.setSystemTime(new Date(2026, 11, 5, 23, 40));
+    render(<AudioRecorderWidget />);
+    fireEvent.click(screen.getByRole("button", { name: /Iniciar grabación/ }));
+    const stop = await screen.findByRole("button", { name: /Detener y crear sesión/ });
+    vi.setSystemTime(new Date(2026, 11, 6, 0, 20));
+    fireEvent.click(stop);
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    const [saved] = getSessions();
+    expect(saved.classDate).toBe("2026-12-05");
+  });
+
+  it("a recording started after midnight on a page opened before it takes the new day", async () => {
+    vi.setSystemTime(new Date(2026, 11, 5, 23, 40));
+    render(<AudioRecorderWidget />);
+    vi.setSystemTime(new Date(2026, 11, 6, 0, 10));
+    fireEvent.click(screen.getByRole("button", { name: /Iniciar grabación/ }));
+    const stop = await screen.findByRole("button", { name: /Detener y crear sesión/ });
+    vi.setSystemTime(new Date(2026, 11, 6, 1, 0));
+    fireEvent.click(stop);
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    const [saved] = getSessions();
+    expect(saved.classDate).toBe("2026-12-06");
+  });
+
+  it("a date the student picked stays as picked when the recording starts", async () => {
+    vi.setSystemTime(new Date(2026, 11, 5, 23, 40));
+    render(<AudioRecorderWidget />);
+    fireEvent.change(screen.getByLabelText("Fecha de la clase"), { target: { value: "2026-12-01" } });
+    vi.setSystemTime(new Date(2026, 11, 6, 0, 10));
+    fireEvent.click(screen.getByRole("button", { name: /Iniciar grabación/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Detener y crear sesión/ }));
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    const [saved] = getSessions();
+    expect(saved.classDate).toBe("2026-12-01");
+  });
+
   it('writes "Sin materia" explicitly', async () => {
     render(<AudioRecorderWidget />);
     fireEvent.click(screen.getByRole("button", { name: /Iniciar grabación/ }));

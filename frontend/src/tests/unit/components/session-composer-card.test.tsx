@@ -87,6 +87,30 @@ describe("SessionComposerCard: materia, class date and week", () => {
     expect(dateInput().value).toBe("2026-12-05");
   });
 
+  it("a composer opened before midnight keeps that day when the class is made after it", async () => {
+    vi.setSystemTime(new Date(2026, 11, 5, 23, 58));
+    render(<SessionComposerCard mode="upload" />);
+    expect(dateInput().value).toBe("2026-12-05");
+    vi.setSystemTime(new Date(2026, 11, 6, 0, 5));
+    fillTitle();
+    fillNotes();
+    expect(dateInput().value).toBe("2026-12-05");
+    const saved = await submitAndRead();
+    expect(saved.classDate).toBe("2026-12-05");
+  });
+
+  it("a date the student picked stays as picked across midnight", async () => {
+    vi.setSystemTime(new Date(2026, 11, 5, 23, 58));
+    render(<SessionComposerCard mode="upload" />);
+    fireEvent.change(dateInput(), { target: { value: "2026-12-03" } });
+    vi.setSystemTime(new Date(2026, 11, 6, 0, 5));
+    fillTitle();
+    fillNotes();
+    expect(dateInput().value).toBe("2026-12-03");
+    const saved = await submitAndRead();
+    expect(saved.classDate).toBe("2026-12-03");
+  });
+
   it("picking a materia with dated weeks and the date 2026-03-12 preselects week 2", () => {
     render(<SessionComposerCard mode="upload" />);
     fireEvent.change(materiaSelect(), { target: { value: "m1" } });
