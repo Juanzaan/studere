@@ -28,6 +28,8 @@ CI corre `--project=setup --project=chromium` con las claves como secrets del re
 
 ## Tests disponibles (9 spec files, 93 tests en Chromium)
 
+Leyenda: ✅ corrió y pasa en Chromium · ⏳ escrito pero todavía sin correr (falta el usuario de test de Clerk en este entorno).
+
 ### `critical-flows.spec.ts`
 **Flujos críticos del usuario:**
 - ✅ Navegación completa por sidebar (Inicio, Biblioteca, Próximos, Destacadas, Estadísticas, Integraciones)
@@ -47,7 +49,13 @@ CI corre `--project=setup --project=chromium` con las claves como secrets del re
 **Flujo completo de creación de sesión:**
 - ✅ Crear sesión → Ver en biblioteca → Abrir detalle
 - ✅ Estado vacío cuando no hay sesiones
-- ✅ Persistencia de sesiones en localStorage
+- ⏳ Persistencia de sesiones en el almacenamiento del navegador (IndexedDB de la cuenta)
+- ⏳ Una clase creada sin materia guarda "Sin materia" de forma explícita
+- ⏳ "Grabar clase" de una materia abre el compositor con esa materia elegida
+
+### `materias.spec.ts`
+Materias:
+- ⏳ Crear una materia, armar su programa a mano, verla en el sidebar y borrarla conservando las clases
 
 ### `audio-transcription-flow.spec.ts`
 Flujo de transcripción de audio:
@@ -86,4 +94,5 @@ Tests de la página de biblioteca:
 - La app no tiene `data-testid` en ningún lado: los specs usan locators por `role`, `label` y `placeholder` leídos de los componentes reales.
 - Los tests no requieren backend corriendo: las llamadas se stubean con `page.route` cuando hace falta (CORS + preflight `OPTIONS` incluidos).
 - El tutorial overlay se neutraliza sembrando su flag de localStorage en `fixtures/seed.ts`; el storageState del setup de auth también lo marca como completado.
+- `fixtures/seed.ts` siembra las sesiones en la clave vieja `studere.sessions.v1` (una sola vez por contexto); al cargar, la app las migra a la base IndexedDB de la cuenta y borra la clave. `readStoredJson`/`readStoredValue` leen esa base (`studere-<userId>`) y devuelven el mismo formato de antes.
 - El spec de integraciones (y cualquier click temprano) espera la hidratación de React: `gotoThroughHandshake` resuelve en `domcontentloaded`, y React monta recién con el evento `load` — usar `openShell`/`waitForHydration` antes de interactuar.

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { isAIConfigured, routeDeadline } from "@/lib/server/ai";
 import { cacheGet, cacheKey, cacheSet } from "@/lib/server/cache";
-import { MAX_TRANSCRIPT_LENGTH, generateStudyPack } from "@/lib/server/generate";
+import { MAX_TRANSCRIPT_LENGTH, generateStudyPack, readPlacementTopics } from "@/lib/server/generate";
 import { chargeQuota, jsonError, readJson, requireCaller } from "@/lib/server/http";
 
 export const runtime = "nodejs";
@@ -37,7 +37,13 @@ export async function POST(request: Request) {
   const existingItems = body.existingItems ?? null;
   if (JSON.stringify(existingItems).length > 20_000) return jsonError(400, "Demasiados elementos existentes.");
 
-  const key = cacheKey("generate", transcript, language, generateMore, target, existingItems, summaryFocus);
+  const topics = readPlacementTopics(body.topics);
+  if (topics === null) return jsonError(400, "La lista de temas no es válida.");
+  const pickWeek = topics.length > 0 && body.pickWeek === true;
+
+  // The topics and pickWeek shape the reply (ids come from the list sent), so
+  // they are part of the key: another programme must not get these ids.
+  const key = cacheKey("generate", transcript, language, generateMore, target, existingItems, summaryFocus, topics, pickWeek);
   const cached = cacheGet<unknown>(key);
   if (cached) return NextResponse.json({ output: cached, cached: true });
 
@@ -45,7 +51,7 @@ export async function POST(request: Request) {
   if (refused) return refused;
 
   try {
-    const output = await generateStudyPack({ transcript, language, summaryFocus, generateMore, existingItems, target, deadline: routeDeadline(maxDuration) });
+    const output = await generateStudyPack({ transcript, language, summaryFocus, generateMore, existingItems, target, topics, pickWeek, deadline: routeDeadline(maxDuration) });
     cacheSet(key, output, 2 * 3600);
     return NextResponse.json({ output, cached: false });
   } catch (error) {

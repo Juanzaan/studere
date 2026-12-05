@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { FlashcardViewer } from "@/components/flashcard-viewer";
-import { saveFlashcardAttempt } from "@/lib/analytics-storage";
+import { saveFlashcardAttempt, saveItemAttempt } from "@/lib/analytics-storage";
 import type { Flashcard } from "@/lib/types";
 
 vi.mock("motion", () => {
@@ -16,6 +16,7 @@ vi.mock("motion", () => {
 
 vi.mock("@/lib/analytics-storage", () => ({
   saveFlashcardAttempt: vi.fn(),
+  saveItemAttempt: vi.fn(),
 }));
 
 const CARDS: Flashcard[] = [
@@ -77,6 +78,15 @@ describe("FlashcardViewer", () => {
     fireEvent.click(screen.getByLabelText("Anterior"));
     expect(onComplete).not.toHaveBeenCalled();
   });
+  it("records an item attempt per graded card, wrong only for De nuevo", () => {
+    render(<FlashcardViewer flashcards={CARDS} sessionId="s1" onConfidence={vi.fn()} />);
+    fireEvent.click(screen.getByLabelText("Ver respuesta"));
+    fireEvent.click(screen.getByText("De nuevo"));
+    expect(saveItemAttempt).toHaveBeenCalledWith(
+      expect.objectContaining({ sessionId: "s1", kind: "card", correct: false, itemId: expect.stringMatching(/^f_/) }),
+    );
+  });
+
   it("brings a card rated De nuevo back a few cards later", () => {
     const onConfidence = vi.fn();
     render(<FlashcardViewer flashcards={CARDS} onConfidence={onConfidence} />);

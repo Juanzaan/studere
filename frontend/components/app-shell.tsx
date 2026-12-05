@@ -10,7 +10,9 @@ import { KoiPond } from "@/components/koi-pond";
 import { ToastProvider, useToastContext } from "@/components/toast-provider";
 import { STORAGE_FULL_EVENT } from "@/lib/local-storage-guard";
 import { SESSIONS_UPDATED_EVENT } from "@/lib/storage";
-import { storageUsage, STORAGE_WARN_RATIO } from "@/lib/storage-usage";
+import { measureStorageUsage, STORAGE_WARN_RATIO } from "@/lib/storage-usage";
+import { STORAGE_WRITE_FAILED_EVENT, type StorageWriteFailedDetail } from "@/lib/storage-cache";
+import { StorageGate } from "@/components/storage-gate";
 import { useRouter } from "next/navigation";
 import { PLAN_REQUIRED_EVENT } from "@/lib/api";
 import { FocusProvider, useFocus } from "@/lib/focus-context";
@@ -95,16 +97,28 @@ function AppLayoutInner({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Toast text for a background save that failed. `queued`: the change waits
+ * in this browser and is written on the next visit, so reloading is safe.
+ */
+export function storageWriteFailedMessage(queued: boolean): string {
+  return queued
+    ? "El navegador no dejó guardar el último cambio. Lo guardamos aparte y se completa la próxima vez que abras Studere. Si sigue pasando, exportá una copia desde la biblioteca."
+    : "El navegador no dejó guardar el último cambio. Antes de cerrar o recargar esta pestaña, exportá una copia desde la biblioteca para no perderlo.";
+}
+
 /** One toast for any save that failed because the browser storage is full. */
 function StorageFullNotice() {
   const toast = useToastContext();
   const router = useRouter();
   // Warn once per visit when the stored classes pass 80% of what the browser keeps.
   useEffect(() => {
-    const check = () => {
+    let active = true;
+    const check = async () => {
       if (sessionStorage.getItem("studere.storage-warned")) return;
-      const { ratio } = storageUsage();
-      if (ratio < STORAGE_WARN_RATIO) return;
+      const { ratio } = await measureStorageUsage();
+      if (!active || ratio < STORAGE_WARN_RATIO) return;
+      if (sessionStorage.getItem("studere.storage-warned")) return;
       sessionStorage.setItem("studere.storage-warned", "1");
       toast.warning(
         "Queda poco espacio",
@@ -113,9 +127,13 @@ function StorageFullNotice() {
         { label: "Ver biblioteca", onClick: () => router.push("/library") },
       );
     };
-    check();
-    window.addEventListener(SESSIONS_UPDATED_EVENT, check);
-    return () => window.removeEventListener(SESSIONS_UPDATED_EVENT, check);
+    const onUpdate = () => void check();
+    onUpdate();
+    window.addEventListener(SESSIONS_UPDATED_EVENT, onUpdate);
+    return () => {
+      active = false;
+      window.removeEventListener(SESSIONS_UPDATED_EVENT, onUpdate);
+    };
   }, [toast, router]);
   // The trial ended: say so once per attempt, with the way to subscribe.
   useEffect(() => {
@@ -147,6 +165,19 @@ function StorageFullNotice() {
     window.addEventListener(STORAGE_FULL_EVENT, onFull);
     return () => window.removeEventListener(STORAGE_FULL_EVENT, onFull);
   }, [toast]);
+  // A background write to the browser's database failed for another reason.
+  useEffect(() => {
+    let last = 0;
+    const onFailed = (event: Event) => {
+      const now = Date.now();
+      if (now - last < 5000) return;
+      last = now;
+      const queued = (event as CustomEvent<StorageWriteFailedDetail | undefined>).detail?.queued ?? false;
+      toast.error("No se pudo guardar", storageWriteFailedMessage(queued));
+    };
+    window.addEventListener(STORAGE_WRITE_FAILED_EVENT, onFailed);
+    return () => window.removeEventListener(STORAGE_WRITE_FAILED_EVENT, onFailed);
+  }, [toast]);
   return null;
 }
 
@@ -157,7 +188,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         <FocusProvider>
           <SkipLinks />
           <StorageFullNotice />
-          <AppLayoutInner>{children}</AppLayoutInner>
+          <AppLayoutInner>
+            <StorageGate>{children}</StorageGate>
+          </AppLayoutInner>
         </FocusProvider>
       </ToastProvider>
     </ErrorBoundary>

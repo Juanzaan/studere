@@ -487,3 +487,70 @@ describe('normalizeSession — insights', () => {
     expect(normalized.insights[0].id).toBe('custom');
   });
 });
+
+describe('stable item ids', () => {
+  it('backfills ids on concepts, cards and quiz items and keeps existing ones', () => {
+    const base = makeMinimalSession();
+    const s = normalizeSession({
+      ...base,
+      keyConcepts: [
+        { term: 'Alpha', description: 'desc' },
+        { term: 'Beta', description: 'desc', id: 'keep-me' },
+      ],
+      flashcards: [{ question: 'Q1', answer: 'A1' }],
+      quiz: [{ question: 'Q2', options: ['a', 'b'], correct: 0, explanation: '' }],
+    });
+    expect(s.keyConcepts[0].id).toMatch(/^c_[0-9a-f]{8}$/);
+    expect(s.keyConcepts[1].id).toBe('keep-me');
+    expect(s.flashcards[0].id).toMatch(/^f_[0-9a-f]{8}$/);
+    expect(s.quiz[0].id).toMatch(/^q_[0-9a-f]{8}$/);
+  });
+
+  it('gives the same id to the same question in two sessions', () => {
+    const quiz = [{ question: '¿Qué es V?', options: ['a', 'b'], correct: 0, explanation: '' }];
+    const a = normalizeSession(makeMinimalSession({ id: 'a', quiz }));
+    const b = normalizeSession(makeMinimalSession({ id: 'b', quiz }));
+    expect(a.quiz[0].id).toBe(b.quiz[0].id);
+  });
+});
+
+describe('materia fields', () => {
+  it('backfills materiaId from the subject text, the same for spelling variants', () => {
+    const a = normalizeSession(makeMinimalSession({ course: 'Álgebra Lineal' }));
+    const b = normalizeSession(makeMinimalSession({ course: '  algebra   lineal ' }));
+    expect(a.materiaId).toBe('course:algebra lineal');
+    expect(b.materiaId).toBe(a.materiaId);
+  });
+
+  it('backfills an empty materiaId ("Sin materia") for a class with no subject', () => {
+    expect(normalizeSession(makeMinimalSession({ course: '' })).materiaId).toBe('');
+    expect(normalizeSession(makeMinimalSession({ course: undefined as unknown as string })).materiaId).toBe('');
+  });
+
+  it('keeps subjects in other scripts apart instead of folding them into "Sin materia"', () => {
+    const a = normalizeSession(makeMinimalSession({ course: 'Физика' }));
+    const b = normalizeSession(makeMinimalSession({ course: 'Химия' }));
+    expect(a.materiaId).not.toBe('');
+    expect(a.materiaId).not.toBe(b.materiaId);
+  });
+
+  it('backfills classDate as the local day of createdAt', () => {
+    const previous = process.env.TZ;
+    process.env.TZ = 'America/Montevideo';
+    try {
+      const s = normalizeSession(makeMinimalSession({ createdAt: '2026-03-10T23:30:00-03:00' }));
+      expect(s.classDate).toBe('2026-03-10');
+    } finally {
+      if (previous === undefined) delete process.env.TZ;
+      else process.env.TZ = previous;
+    }
+  });
+
+  it('keeps existing materiaId and classDate', () => {
+    const s = normalizeSession(makeMinimalSession({ course: 'Física', materiaId: 'm_1', classDate: '2026-04-02' }));
+    expect(s.materiaId).toBe('m_1');
+    expect(s.classDate).toBe('2026-04-02');
+    // An explicit "" (moved to Sin materia) is respected, not backfilled.
+    expect(normalizeSession(makeMinimalSession({ course: 'Física', materiaId: '' })).materiaId).toBe('');
+  });
+});

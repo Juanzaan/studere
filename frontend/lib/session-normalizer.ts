@@ -8,10 +8,18 @@
  *   cards that are exact repeats
  * - Backfills missing fields with defaults (action items, mind map, chat, insights)
  * - Recomputes studyMetrics from current data
+ * - Backfills the materia fields: `materiaId` from the subject text (a
+ *   virtual materia, `""` for "Sin materia") and `classDate` as the local day
+ *   of `createdAt`
  */
 
 import { StudySession, TranscriptSegment, Concept, Flashcard, QuizItem, ActionItem } from "@/lib/types";
+import { itemId } from "@/lib/item-ids";
 import { createActionItems, createMindMap, createInsights, createWelcomeChat } from "@/lib/session-utils";
+import { virtualMateriaId } from "@/lib/materia-types";
+import { localDayKey } from "@/lib/local-date";
+
+const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
 function normalizeTranscriptSegment(segment: TranscriptSegment, index: number): TranscriptSegment {
   return {
@@ -32,7 +40,7 @@ function normalizeTranscriptSegment(segment: TranscriptSegment, index: number): 
  * item: this runs on every read.
  */
 
-function normalizeKey(text: string): string {
+export function normalizeKey(text: string): string {
   return text
     .toLowerCase()
     .normalize("NFD")
@@ -51,7 +59,7 @@ function filterConcepts(concepts: Concept[]): Concept[] {
     const key = normalizeKey(term);
     if (seenTerms.has(key)) continue;
     seenTerms.add(key);
-    filtered.push({ term, description });
+    filtered.push({ id: c.id || itemId("concept", term), term, description });
   }
   return filtered;
 }
@@ -68,6 +76,7 @@ function dedupeFlashcards(cards: Flashcard[]): Flashcard[] {
     if (seen.has(key)) continue;
     seen.add(key);
     deduped.push({
+      id: f.id || itemId("card", question),
       question,
       answer,
       confidence: ["easy", "good", "hard", "again"].includes(f.confidence || "") ? f.confidence : undefined,
@@ -86,7 +95,7 @@ function validateQuiz(questions: QuizItem[]): QuizItem[] {
     // True/false questions have two options and are kept.
     if (!question || options.length < 2) continue;
     if (correct < 0 || correct >= options.length) continue;
-    validated.push({ question, options, correct, explanation });
+    validated.push({ id: q.id || itemId("quiz", question), question, options, correct, explanation });
   }
   return validated;
 }
@@ -146,13 +155,19 @@ export function normalizeSession(raw: StudySession): StudySession {
     estimatedDurationMinutes: raw.stats?.estimatedDurationMinutes ?? derivedDuration,
   };
 
+  const createdAt = typeof raw.createdAt === "string" && !Number.isNaN(new Date(raw.createdAt).getTime())
+    ? raw.createdAt
+    : new Date().toISOString();
+
   const baseSession: StudySession = {
     ...raw,
     starred: raw.starred ?? false,
     templateId: raw.templateId ?? "class-summary",
-    createdAt: typeof raw.createdAt === "string" && !Number.isNaN(new Date(raw.createdAt).getTime())
-      ? raw.createdAt
-      : new Date().toISOString(),
+    createdAt,
+    // An explicit "" (moved to "Sin materia") is kept; only a missing id is derived.
+    materiaId: typeof raw.materiaId === "string" ? raw.materiaId : virtualMateriaId(raw.course ?? ""),
+    // The local day, never the UTC slice: an evening class stays on its day.
+    classDate: typeof raw.classDate === "string" && DAY_KEY.test(raw.classDate) ? raw.classDate : localDayKey(createdAt),
     transcript,
     transcriptTimed: raw.transcriptTimed === true,
     summary,

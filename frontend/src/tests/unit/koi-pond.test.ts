@@ -19,6 +19,11 @@ describe("pond variants", () => {
     expect(pondVariantFor("/en/privacy")?.id).toBe(pondVariantFor("/privacy")?.id);
   });
 
+  it("gives the materias pages the library's list pond, not the 404 one", () => {
+    expect(pondVariantFor("/materias")?.id).toBe("biblioteca");
+    expect(pondVariantFor("/materias/course%3Afisica")?.id).toBe("biblioteca");
+  });
+
   it("keeps phones sparse and focused pages quiet", () => {
     for (const v of Object.values(POND_VARIANTS)) {
       if (!v) continue;

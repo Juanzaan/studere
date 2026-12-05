@@ -1,4 +1,5 @@
 import { dateFromLocalKey, localDayKey } from "@/lib/local-date";
+import { virtualMateriaId, type Materia } from "@/lib/materia-types";
 import type { FlashcardAttempt, QuizAttempt, StudySession } from "@/lib/types";
 
 export type AnalyticsSummary = {
@@ -13,7 +14,7 @@ export type AnalyticsSummary = {
   recentQuizAttempts: { intento: number; porcentaje: number }[];
   /** Concepts that come back in two or more classes, most repeated first. */
   repeatedConcepts: { term: string; count: number }[];
-  /** Average quiz result per subject, weakest first. */
+  /** Average quiz result per materia, weakest first. */
   quizByCourse: { course: string; score: number; attempts: number }[];
 };
 
@@ -31,14 +32,27 @@ export function formatMinutes(total: number): string {
  * Everything the Estadísticas page shows, from what is stored in this
  * browser. Quiz and flashcard history is kept per class but outlives a
  * deleted class, so attempts are only counted for classes that still exist.
+ *
+ * Subjects are grouped by materia (`materiaId`, or the id derived from the
+ * subject text for a class read without normalizing), so "Álgebra Lineal"
+ * and "algebra lineal" count as one. Each group is labelled with the
+ * materia's name from `materias`, else the first spelling seen.
  */
 export function summarizeAnalytics(
   sessions: StudySession[],
   allQuiz: QuizAttempt[],
   allCards: FlashcardAttempt[],
   now = new Date(),
+  materias: Pick<Materia, "id" | "name">[] = [],
 ): AnalyticsSummary {
   const byId = new Map(sessions.map((s) => [s.id, s]));
+  const labels = new Map(materias.map((m) => [m.id, m.name]));
+  const materiaOf = (s: StudySession) => {
+    const id = typeof s.materiaId === "string" ? s.materiaId : virtualMateriaId(s.course ?? "");
+    if (!labels.has(id)) labels.set(id, id === "" ? "Sin materia" : s.course?.trim() || "Sin materia");
+    return id;
+  };
+  const label = (id: string) => labels.get(id) ?? "Sin materia";
   const quiz = allQuiz.filter((a) => byId.has(a.sessionId) && a.total > 0);
   const cards = allCards.filter((a) => byId.has(a.sessionId));
 
@@ -55,11 +69,11 @@ export function summarizeAnalytics(
 
   const courseCount = new Map<string, number>();
   for (const s of sessions) {
-    const course = s.course || "Sin materia";
-    courseCount.set(course, (courseCount.get(course) || 0) + 1);
+    const id = materiaOf(s);
+    courseCount.set(id, (courseCount.get(id) || 0) + 1);
   }
   // Six subjects at most: the rest go into "Otras", so the slices add up.
-  const courses = [...courseCount].map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
+  const courses = [...courseCount].map(([id, value]) => ({ name: label(id), value })).sort((a, b) => b.value - a.value);
   const sessionsByCourse =
     courses.length > 6
       ? [...courses.slice(0, 5), { name: "Otras", value: courses.slice(5).reduce((sum, c) => sum + c.value, 0) }]
@@ -87,12 +101,12 @@ export function summarizeAnalytics(
 
   const perCourse = new Map<string, number[]>();
   for (const a of quiz) {
-    const course = byId.get(a.sessionId)?.course || "Sin materia";
-    perCourse.set(course, [...(perCourse.get(course) ?? []), percent(a)]);
+    const id = materiaOf(byId.get(a.sessionId)!);
+    perCourse.set(id, [...(perCourse.get(id) ?? []), percent(a)]);
   }
   const quizByCourse = [...perCourse]
-    .map(([course, scores]) => ({
-      course,
+    .map(([id, scores]) => ({
+      course: label(id),
       score: Math.round((scores.reduce((x, y) => x + y, 0) / scores.length) * 100),
       attempts: scores.length,
     }))

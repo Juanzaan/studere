@@ -2,8 +2,11 @@ import { test, expect, type Page } from '@playwright/test';
 import { createTestSession, mockGenerationResponse } from './fixtures/session-fixture';
 import {
   aiToggle,
-  courseField,
+  classDateField,
+  composer,
+  createMateriaInline,
   fileField,
+  materiaField,
   notesField,
   openComposer,
   stubBackend,
@@ -56,7 +59,11 @@ test.describe('Creación de sesión', () => {
     await expect(submitButton(card)).toBeDisabled();
 
     await titleField(card).fill('Neuroplasticidad');
-    await courseField(card).fill('Psicología');
+    // No materia until one is picked; the class date starts on today.
+    await expect(materiaField(card)).toHaveValue('');
+    await expect(classDateField(card)).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
+    await createMateriaInline(card, 'Psicología');
+    await classDateField(card).fill('2026-03-12');
     await notesField(card).fill(NOTES);
 
     // "Crear con IA" rather than "Crear sesión" — the switch is on and there is
@@ -76,12 +83,48 @@ test.describe('Creación de sesión', () => {
     expect(sent[0].transcript).toBe(NOTES);
     expect(sent[0].summaryFocus).toBe('Neuroplasticidad');
 
-    const stored = await readStoredJson<Array<{ title: string; course: string }>>(
+    const stored = await readStoredJson<
+      Array<{ title: string; course: string; materiaId?: string; classDate?: string; talkedAbout?: string }>
+    >(
       page,
       'studere.sessions.v1',
       (value) => value?.some((s) => s.title === 'Neuroplasticidad') ?? false,
     );
-    expect(stored.find((s) => s.title === 'Neuroplasticidad')?.course).toBe('Psicología');
+    const created = stored.find((s) => s.title === 'Neuroplasticidad');
+    // The materia is written on the class, with its name as the subject.
+    expect(created?.course).toBe('Psicología');
+    expect(created?.materiaId).toMatch(/^m_/);
+    expect(created?.classDate).toBe('2026-03-12');
+    expect(created?.talkedAbout).toBeTruthy();
+  });
+
+  test('"Sin materia" is written explicitly on a class created without one', async ({ page }) => {
+    await stubGeneration(page);
+    const card = await openComposer(page, SEED);
+
+    await titleField(card).fill('Sin carpeta');
+    await notesField(card).fill(NOTES);
+    await submitButton(card).click();
+    await expect(page).toHaveURL(/\/sessions\/[^/]+$/, { timeout: 60_000 });
+
+    const stored = await readStoredJson<Array<{ title: string; course: string; materiaId?: string }>>(
+      page,
+      'studere.sessions.v1',
+      (value) => value?.some((s) => s.title === 'Sin carpeta') ?? false,
+    );
+    const created = stored.find((s) => s.title === 'Sin carpeta');
+    expect(created?.materiaId).toBe('');
+    expect(created?.course).toBe('');
+  });
+
+  test("a materia's \"Grabar clase\" opens the composer with it chosen", async ({ page }) => {
+    const card = await openComposer(page, SEED);
+    await createMateriaInline(card, 'Historia');
+    const id = await materiaField(card).inputValue();
+
+    await page.goto(`/dashboard?nueva=1&materia=${encodeURIComponent(id)}`);
+    await expect(materiaField(composer(page))).toHaveValue(id, { timeout: 60_000 });
+    await expect(titleField(composer(page))).toBeFocused();
   });
 
   test('a created session survives a reload and is listed in the library', async ({ page }) => {
@@ -93,7 +136,7 @@ test.describe('Creación de sesión', () => {
     await submitButton(card).click();
     await expect(page).toHaveURL(/\/sessions\/[^/]+$/, { timeout: 60_000 });
 
-    // A reload re-reads localStorage from scratch, so this is the check that the
+    // A reload re-reads the browser's storage from scratch, so this is the check that the
     // session was written and not merely held in React state.
     await page.reload();
     await expect(page.getByRole('heading', { name: 'Sesión persistida', level: 1 })).toBeVisible({
@@ -144,7 +187,7 @@ test.describe('Creación de sesión', () => {
     await card.getByRole('button', { name: 'Quitar archivo' }).click();
 
     await expect(card.getByText('Archivo listo')).toBeHidden();
-    await expect(card.getByText('Arrastrá un archivo o hacé click para subir')).toBeVisible();
+    await expect(card.getByText('Elegí un archivo o sacá una foto del pizarrón')).toBeVisible();
   });
 
   test('turning the AI switch off creates the session without calling the backend', async ({

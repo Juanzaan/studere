@@ -73,6 +73,8 @@ frontend/
 frontend/app/api/
 ├── generate-study-session/  # Study package generation + quality gate
 ├── transcribe-audio/        # One multipart audio chunk → text
+├── read-board/              # Board photo → Markdown text
+├── import-programme/        # Course programme → weeks, topics, bibliography
 ├── stude-chat/              # AI tutor
 ├── evaluate-exercise/       # Exercise grading
 └── usage/                   # Enabled features + remaining quota
@@ -94,9 +96,10 @@ frontend/app/api/
 - **Limits:** 30 minutes of audio, 200 MB file
 
 ### State Management
-- **Storage:** localStorage (lib/storage.ts)
+- **Storage:** IndexedDB per Clerk user (`lib/db.ts`), loaded into an in-memory cache by `hydrateStorage` (`lib/storage-hydrate.ts`, run by `components/storage-gate.tsx`) so `lib/storage.ts` stays synchronous and writes through; localStorage fallback when IndexedDB cannot open. Backups in `lib/backup.ts`
+- **Materias:** types in `lib/materia-types.ts`, operations in `lib/materias.ts` (stored materias plus virtual ones derived from each class's `materiaId`, backfilled on read from `course`); persisted through `lib/storage.ts` (`writeMaterias`, `removeMateria`)
 - **Auth:** Clerk (custom UI in components/auth/, sign-in/sign-up public routes; API routes call `auth()` from `@clerk/nextjs/server`)
-- **Emit SESSIONS_UPDATED_EVENT / INTEGRATIONS_UPDATED_EVENT** after storage changes
+- **Emit SESSIONS_UPDATED_EVENT / MATERIAS_UPDATED_EVENT / INTEGRATIONS_UPDATED_EVENT** after storage changes (the storage functions emit them)
 
 ### AI Integration
 - **Provider:** configurable via `AI_BASE_URL` / `AI_API_KEY` / `AI_MODEL` (e.g. AgentRouter + `deepseek-v4.1-flash`)
@@ -241,10 +244,10 @@ const { scope, enter } = useFadeInStagger({
 ### Unit Tests (Vitest — 373 tests, 18 files)
 - **SessionSkeleton:** 13 tests — render modes (transcribing/generating/idle), a11y, responsive, progress phases
 - **TutorialOverlay:** 22 tests — keyboard nav, blocking, aria-modal, mobile, aria-live, persistence
-- **SessionComposerCard:** 16 tests — form validation, AI toggle, submit flows, error handling, callbacks
+- **SessionComposerCard:** 16 tests — form validation, AI toggle, submit flows, error handling, callbacks; 12 more on the real storage for the materia picker, class date and week (`components/session-composer-card.test.tsx`)
 - **Integrations:** 18 tests — connect/disconnect, persistence, SSR without storage
 - **Legal content:** 4 tests — ES/EN parity, required disclosures present
-- **Storage:** localStorage quota, read/write, error recovery
+- **Storage:** read/write, IndexedDB hydration and legacy migration, localStorage fallback, backup merge
 - **Audio chunker:** Chunk size, format, edge cases
 - **Session normalizer:** Data transformation, version migration, field defaults
 - **API client:** Request building, error handling, timeout
@@ -301,7 +304,7 @@ const { scope, enter } = useFadeInStagger({
 - Exercise evaluation with AI feedback
 - Export to PDF/Markdown/CSV
 - Dark mode with system preference
-- localStorage persistence with quota handling
+- Browser persistence (IndexedDB per account, localStorage fallback) with backup export/import
 - **Unified GSAP animation system** (Phases 1-5)
 - **Interactive tutorial overlay** with spotlight + keyboard
 - **Skeleton loading screens** for AI generation

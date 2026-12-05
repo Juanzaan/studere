@@ -11,6 +11,7 @@ import {
   submitButton,
   titleField,
 } from './fixtures/composer';
+import { readStoredValue } from './fixtures/seed';
 
 /**
  * E2E: audio transcription — the two-call pipeline the composer runs when the
@@ -210,9 +211,7 @@ test.describe('Transcripción de audio', () => {
     expect(generated).toEqual([]);
     await expect(page).toHaveURL(/\/dashboard$/);
 
-    const stored = await page.evaluate(() =>
-      JSON.parse(localStorage.getItem('studere.sessions.v1') ?? '[]'),
-    );
+    const stored = (await readStoredValue<Array<{ id: string }>>(page, 'studere.sessions.v1')) ?? [];
     expect(stored).toHaveLength(1);
     expect(stored[0].id).toBe(SEED.id);
 
@@ -252,9 +251,7 @@ test.describe('Transcripción de audio', () => {
     await expect(page.getByText('No se pudo leer el archivo', { exact: true })).toBeVisible();
     await expect(page).toHaveURL(/\/dashboard$/);
 
-    const stored = await page.evaluate(() =>
-      JSON.parse(localStorage.getItem('studere.sessions.v1') ?? '[]'),
-    );
+    const stored = (await readStoredValue<Array<{ id: string }>>(page, 'studere.sessions.v1')) ?? [];
     expect(stored).toHaveLength(1);
     expect(stored[0].id).toBe(SEED.id);
   });

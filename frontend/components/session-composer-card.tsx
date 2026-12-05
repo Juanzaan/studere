@@ -16,6 +16,10 @@ import { friendlyError } from "@/lib/friendly-error";
 import { validateAudioFile, getProcessingDescription, getAudioSizeLabel } from "@/lib/audio-validation";
 import { useToastContext } from "@/components/toast-provider";
 import { SessionSkeleton } from "@/components/session-skeleton";
+import { ClassPlacementFields, useClassPlacement } from "@/components/materias/class-placement-fields";
+import { talkedAboutFrom } from "@/lib/sentences";
+import { getMateria } from "@/lib/materias";
+import { applyTopicPlacement, topicPlacementRequest } from "@/lib/topic-placement";
 
 
 /**
@@ -89,7 +93,7 @@ function canFileFeedAI(file: File | null): boolean {
   );
 }
 
-/** Text files larger than this are skipped (localStorage quota + AI payload). */
+/** Text files larger than this are skipped (storage size + AI payload). */
 const MAX_TEXT_FILE_BYTES = 2 * 1024 * 1024;
 
 /**
@@ -100,6 +104,10 @@ type SessionComposerCardProps = {
   mode: ComposerMode;
   /** Optional callback fired after a session is successfully created */
   onCreated?: () => void;
+  /** Materia chosen when the card opens (`/dashboard?nueva=1&materia=<id>`). */
+  initialMateriaId?: string;
+  /** Scroll the card into view and focus the title on mount (opened from a link). */
+  autoFocus?: boolean;
 };
 
 /**
@@ -114,13 +122,14 @@ type SessionComposerCardProps = {
  * @param {ComposerMode} props.mode - Creation mode
  * @param {() => void} [props.onCreated] - Callback after successful creation
  */
-export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProps) {
+export function SessionComposerCard({ mode, onCreated, initialMateriaId = "", autoFocus = false }: SessionComposerCardProps) {
   const router = useRouter();
   const toast = useToastContext();
   const { getToken } = useAuth();
   const cardRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLInputElement>(null);
   const [title, setTitle] = useState("");
-  const [course, setCourse] = useState("");
+  const placement = useClassPlacement(initialMateriaId);
   const [notes, setNotes] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -135,9 +144,20 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
 
   useScaleBounce(cardRef, { fromScale: 0.95, duration: 0.4 });
 
+  useEffect(() => {
+    if (!autoFocus) return;
+    cardRef.current?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+    titleRef.current?.focus({ preventScroll: true });
+  }, [autoFocus]);
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!title.trim()) return;
+    // Where the class goes, as the screen shows it: a materia typed in the
+    // open "Nueva materia…" panel is created now; with no name typed the
+    // panel asks for one and nothing is created.
+    const where = placement.placement();
+    if (!where) return;
 
     setIsCreating(true);
     setAiStatus("idle");
@@ -231,10 +251,11 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
         }
       }
 
-      // Step 2: Create local session (instant fallback structure)
+      // Step 2: Create local session (instant fallback structure). The
+      // materia is always written, "" included, so no subject is guessed.
       const session = createStudySession({
         title: title.trim(),
-        course: course.trim(),
+        ...where,
         fileName: file?.name,
         fileType: file?.type || (mode === "record" ? "audio/webm" : undefined),
         notes: rawText,
@@ -249,10 +270,13 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
         setProgressMsg("");
         try {
           const token = await sessionToken(getToken);
+          const materia = session.materiaId ? getMateria(session.materiaId) : null;
+          const placementAsk = topicPlacementRequest(materia, session);
           const ai = await generateStudySession({
             transcript: rawText,
             language: "auto",
             summaryFocus: title.trim(),
+            ...placementAsk,
           }, token || undefined);
 
           // Merge AI results into the session
@@ -270,6 +294,8 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
             session.mindMap = createMindMap(session);
           }
           session.chatHistory = createWelcomeChat(session);
+          session.talkedAbout = talkedAboutFrom(session.summary);
+          Object.assign(session, applyTopicPlacement(session, materia, placementAsk, ai));
 
           setAiStatus("success");
         } catch (aiError) {
@@ -341,23 +367,15 @@ export function SessionComposerCard({ mode, onCreated }: SessionComposerCardProp
           <label className="space-y-1.5">
             <span className="block text-[10px] font-medium uppercase tracking-wide text-c-muted">Título de la sesión</span>
             <input
+              ref={titleRef}
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               placeholder="Ej. Marketing digital — clase 3"
               disabled={isCreating}
-              className="h-9 w-full rounded-input border border-c-border bg-c-surface-2 px-4 text-[12px] text-c-text outline-hidden placeholder:text-c-muted focus:border-c-blue-border disabled:opacity-50 disabled:cursor-not-allowed"
+              className="h-11 w-full rounded-input border border-c-border bg-c-surface-2 px-4 text-[16px] text-c-text outline-hidden placeholder:text-c-muted focus:border-c-blue-border disabled:opacity-50 disabled:cursor-not-allowed lg:h-9 lg:text-[12px]"
             />
           </label>
-          <label className="space-y-1.5">
-            <span className="block text-[10px] font-medium uppercase tracking-wide text-c-muted">Materia / curso</span>
-            <input
-              value={course}
-              onChange={(event) => setCourse(event.target.value)}
-              placeholder="Ej. Historia económica"
-              disabled={isCreating}
-              className="h-9 w-full rounded-input border border-c-border bg-c-surface-2 px-4 text-[12px] text-c-text outline-hidden placeholder:text-c-muted focus:border-c-blue-border disabled:opacity-50 disabled:cursor-not-allowed"
-            />
-          </label>
+          <ClassPlacementFields state={placement} disabled={isCreating} />
         </div>
 
         {(mode === "url" || mode === "online") && (

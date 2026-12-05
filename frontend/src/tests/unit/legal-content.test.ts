@@ -36,4 +36,11 @@ describe("legal documents", () => {
     expect(allText).toMatch(/proveedores de IA|AI providers/i);
     expect(allText).toMatch(/URCDP|18\.331/i);
   });
+
+  it("the privacy policy says programme topic titles go to the AI provider with each generation", () => {
+    const text = (doc: typeof privacyEs) =>
+      doc.sections.map((s) => [...(s.paragraphs ?? []), ...(s.afterList ?? [])].join(" ")).join(" ");
+    expect(text(privacyEs)).toMatch(/títulos de sus temas/);
+    expect(text(privacyEn)).toMatch(/titles of its topics/);
+  });
 });

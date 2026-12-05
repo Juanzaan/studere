@@ -1,0 +1,432 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { UserDb } from "@/lib/db";
+
+vi.mock("@/lib/db", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/db")>();
+  return {
+    ...actual,
+    openUserDb: vi.fn(actual.openUserDb),
+    requestPersistence: vi.fn(async () => true),
+  };
+});
+
+import * as dbModule from "@/lib/db";
+import { hydrateStorage } from "@/lib/storage-hydrate";
+import { flushStorageWrites, isStorageReady, resetStorageForTests } from "@/lib/storage-cache";
+import {
+  deleteSession,
+  getCachedMaterias,
+  getSessionById,
+  getSessions,
+  patchSession,
+  removeMateria,
+  restoreSession,
+  upsertSession,
+  writeMaterias,
+} from "@/lib/storage";
+import {
+  getFlashcardAttempts,
+  getItemAttempts,
+  getQuizAttempts,
+  saveItemAttempt,
+  saveQuizAttempt,
+} from "@/lib/analytics-storage";
+import type { StudySession } from "@/lib/types";
+
+const SESSIONS_KEY = "studere.sessions.v1";
+const QUIZ_KEY = "studere.quiz-attempts.v1";
+const FLASHCARD_KEY = "studere.flashcard-attempts.v1";
+const ITEM_KEY = "studere.item-attempts.v1";
+
+const actualDb = await vi.importActual<typeof import("@/lib/db")>("@/lib/db");
+
+let userSeq = 0;
+function newUser() {
+  userSeq += 1;
+  return `hydrate-${Date.now()}-${userSeq}`;
+}
+
+function session(id: string, title = `Clase ${id}`): StudySession {
+  return {
+    id,
+    title,
+    course: "Historia",
+    createdAt: "2026-11-01T10:00:00.000Z",
+    starred: false,
+    sourceFileName: "clase.m4a",
+    sourceFileType: "audio/mp4",
+    sourceKind: "audio",
+    templateId: "class-summary",
+    transcript: [],
+    summary: "Resumen",
+    keyConcepts: [],
+    flashcards: [],
+    quiz: [],
+    actionItems: [],
+    mindMap: { id: "root", label: title, children: [] },
+    bookmarks: [],
+    comments: [],
+    insights: [],
+    chatHistory: [],
+    stats: { wordCount: 1, segmentCount: 0, estimatedDurationMinutes: 1 },
+    studyMetrics: { completionRate: 0, quizAccuracy: 0, reviewCount: 0 },
+  };
+}
+
+function seedLegacy() {
+  localStorage.setItem(SESSIONS_KEY, JSON.stringify([session("a"), session("b")]));
+  localStorage.setItem(QUIZ_KEY, JSON.stringify([{ sessionId: "a", timestamp: "2026-11-01T10:00:00.000Z", correct: 3, total: 5 }]));
+  localStorage.setItem(FLASHCARD_KEY, JSON.stringify([{ sessionId: "b", timestamp: "2026-11-02T10:00:00.000Z", reviewed: 7 }]));
+  localStorage.setItem(ITEM_KEY, JSON.stringify([
+    { sessionId: "a", itemId: "q_1", kind: "quiz", correct: true, at: "2026-11-01T10:00:00.000Z" },
+    { sessionId: "a", itemId: "q_1", kind: "quiz", correct: true, at: "2026-11-01T10:00:00.000Z" },
+  ]));
+}
+
+describe("hydrateStorage", () => {
+  beforeEach(() => {
+    resetStorageForTests();
+    vi.mocked(dbModule.openUserDb).mockImplementation(actualDb.openUserDb);
+    vi.mocked(dbModule.requestPersistence).mockClear();
+  });
+  afterEach(async () => {
+    await flushStorageWrites();
+    resetStorageForTests();
+  });
+
+  it("migrates legacy sessions and attempts, then the legacy keys are gone", async () => {
+    seedLegacy();
+    const user = newUser();
+    await expect(hydrateStorage(user)).resolves.toBe("indexeddb");
+    expect(isStorageReady()).toBe(true);
+    expect(getSessions().map((s) => s.id).sort()).toEqual(["a", "b"]);
+    expect(getQuizAttempts()).toHaveLength(1);
+    expect(getFlashcardAttempts()).toHaveLength(1);
+    // Two identical item attempts stay two.
+    expect(getItemAttempts("a")).toHaveLength(2);
+    for (const key of [SESSIONS_KEY, QUIZ_KEY, FLASHCARD_KEY, ITEM_KEY]) {
+      expect(localStorage.getItem(key)).toBeNull();
+    }
+    // The data really is in the user's database, with the migration marked.
+    const db = (await actualDb.openUserDb(user)) as UserDb;
+    expect(await db.getAll("sessions")).toHaveLength(2);
+    expect(await db.getAll("attempts")).toHaveLength(4);
+    const meta = await db.getAll<{ id: string; at: string }>("meta");
+    expect(meta.find((m) => m.id === "migrated")?.at).toEqual(expect.any(String));
+    expect(dbModule.requestPersistence).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the old key when a write fails", async () => {
+    seedLegacy();
+    vi.mocked(dbModule.openUserDb).mockImplementationOnce(async (id) => {
+      const db = await actualDb.openUserDb(id);
+      return { ...db!, putMany: () => Promise.reject(new Error("disk")) };
+    });
+    await hydrateStorage(newUser());
+    expect(localStorage.getItem(SESSIONS_KEY)).not.toBeNull();
+    expect(localStorage.getItem(QUIZ_KEY)).not.toBeNull();
+    expect(localStorage.getItem(ITEM_KEY)).not.toBeNull();
+    // The classes are still on screen for this visit.
+    expect(getSessions()).toHaveLength(2);
+  });
+
+  it("migrates the parsable sessions out of a corrupt list", async () => {
+    localStorage.setItem(SESSIONS_KEY, "{not json");
+    await expect(hydrateStorage(newUser())).resolves.toBe("indexeddb");
+    expect(getSessions()).toEqual([]);
+    expect(localStorage.getItem(SESSIONS_KEY)).toBe("{not json");
+    // Usable: a new class saves and reads back.
+    expect(upsertSession(session("new"))).toBe(true);
+    expect(getSessionById("new")?.title).toBe("Clase new");
+  });
+
+  it("keeps a list entry it cannot migrate, and migrates the rest", async () => {
+    localStorage.setItem(SESSIONS_KEY, JSON.stringify([session("ok"), 42]));
+    await hydrateStorage(newUser());
+    expect(getSessions().map((s) => s.id)).toEqual(["ok"]);
+    expect(localStorage.getItem(SESSIONS_KEY)).not.toBeNull();
+  });
+
+  it("a second user starts empty after the first migrated", async () => {
+    seedLegacy();
+    await hydrateStorage(newUser());
+    expect(getSessions()).toHaveLength(2);
+    await flushStorageWrites();
+    await hydrateStorage(newUser());
+    expect(getSessions()).toEqual([]);
+    expect(getQuizAttempts()).toEqual([]);
+  });
+
+  it("falls back to localStorage when IndexedDB cannot open", async () => {
+    localStorage.setItem(SESSIONS_KEY, JSON.stringify([session("ls")]));
+    vi.mocked(dbModule.openUserDb).mockResolvedValueOnce(null);
+    await expect(hydrateStorage(newUser())).resolves.toBe("localstorage");
+    expect(getSessions().map((s) => s.id)).toEqual(["ls"]);
+    upsertSession(session("ls2"));
+    expect(JSON.parse(localStorage.getItem(SESSIONS_KEY)!)).toHaveLength(2);
+    expect(dbModule.requestPersistence).not.toHaveBeenCalled();
+  });
+
+  it("persists writes through to the database", async () => {
+    const user = newUser();
+    await hydrateStorage(user);
+    upsertSession(session("w1"));
+    patchSession("w1", { starred: true });
+    upsertSession(session("w2"));
+    deleteSession("w2");
+    saveQuizAttempt({ sessionId: "w1", timestamp: "2026-11-03T10:00:00.000Z", correct: 1, total: 2 });
+    saveItemAttempt({ sessionId: "w1", itemId: "q_9", kind: "quiz", correct: false, at: "2026-11-03T10:00:00.000Z" });
+    await flushStorageWrites();
+    expect(localStorage.getItem(SESSIONS_KEY)).toBeNull();
+
+    resetStorageForTests();
+    await hydrateStorage(user);
+    const sessions = getSessions();
+    expect(sessions.map((s) => s.id)).toEqual(["w1"]);
+    expect(sessions[0].starred).toBe(true);
+    expect(getQuizAttempts()).toHaveLength(1);
+    expect(getItemAttempts("w1")).toHaveLength(1);
+  });
+
+  it("stamps updatedAt on writes and keeps a tombstone for deletes", async () => {
+    const user = newUser();
+    await hydrateStorage(user);
+    upsertSession(session("t"));
+    const removed = deleteSession("t");
+    expect(removed?.id).toBe("t");
+    await flushStorageWrites();
+    const db = (await actualDb.openUserDb(user)) as UserDb;
+    const rows = await db.getAll<{ id: string; deletedAt?: string; updatedAt?: string }>("sessions");
+    expect(rows).toEqual([{ id: "t", deletedAt: expect.any(String), updatedAt: expect.any(String) }]);
+    // Undo brings it back.
+    expect(restoreSession(removed!)).toBe(true);
+    expect(getSessionById("t")).not.toBeNull();
+  });
+
+  it("legacy copy edited after migration wins while the database copy is unedited", async () => {
+    const user = newUser();
+    localStorage.setItem(SESSIONS_KEY, JSON.stringify([session("x", "Original")]));
+    await hydrateStorage(user);
+    await flushStorageWrites();
+    expect(localStorage.getItem(SESSIONS_KEY)).toBeNull();
+    // An old-version tab keeps editing and writes the legacy key again.
+    localStorage.setItem(SESSIONS_KEY, JSON.stringify([session("x", "Editada en la pestaña vieja")]));
+    resetStorageForTests();
+    await hydrateStorage(user);
+    expect(getSessionById("x")?.title).toBe("Editada en la pestaña vieja");
+    expect(localStorage.getItem(SESSIONS_KEY)).toBeNull();
+    // And it is persisted, not only on screen.
+    await flushStorageWrites();
+    resetStorageForTests();
+    await hydrateStorage(user);
+    expect(getSessionById("x")?.title).toBe("Editada en la pestaña vieja");
+  });
+
+  it("keeps the legacy key when both copies were edited after migration (conflict)", async () => {
+    const user = newUser();
+    localStorage.setItem(SESSIONS_KEY, JSON.stringify([session("x", "Original")]));
+    await hydrateStorage(user);
+    patchSession("x", { title: "Editada en la app nueva" });
+    await flushStorageWrites();
+    localStorage.setItem(SESSIONS_KEY, JSON.stringify([session("x", "Editada en la pestaña vieja")]));
+    resetStorageForTests();
+    await hydrateStorage(user);
+    expect(getSessionById("x")?.title).toBe("Editada en la app nueva");
+    expect(JSON.parse(localStorage.getItem(SESSIONS_KEY)!)[0].title).toBe("Editada en la pestaña vieja");
+  });
+
+  it("drops a legacy copy identical to the database copy", async () => {
+    const user = newUser();
+    await hydrateStorage(user);
+    upsertSession(session("x", "Igual"));
+    await flushStorageWrites();
+    localStorage.setItem(SESSIONS_KEY, JSON.stringify([session("x", "Igual")]));
+    resetStorageForTests();
+    await hydrateStorage(user);
+    expect(localStorage.getItem(SESSIONS_KEY)).toBeNull();
+    expect(getSessions()).toHaveLength(1);
+  });
+
+  it("later legacy data only goes to the account that received the first migration", async () => {
+    const a = newUser();
+    const b = newUser();
+    seedLegacy();
+    await hydrateStorage(a);
+    await flushStorageWrites();
+    // An old-version tab of A writes the unscoped keys again.
+    localStorage.setItem(SESSIONS_KEY, JSON.stringify([session("late")]));
+    localStorage.setItem(QUIZ_KEY, JSON.stringify([{ sessionId: "late", timestamp: "2026-11-05T10:00:00.000Z", correct: 1, total: 1 }]));
+    resetStorageForTests();
+    await hydrateStorage(b);
+    expect(getSessions()).toEqual([]);
+    expect(getQuizAttempts()).toEqual([]);
+    expect(localStorage.getItem(SESSIONS_KEY)).not.toBeNull();
+    expect(localStorage.getItem(QUIZ_KEY)).not.toBeNull();
+    // A gets it on the next visit.
+    await flushStorageWrites();
+    resetStorageForTests();
+    await hydrateStorage(a);
+    expect(getSessionById("late")).not.toBeNull();
+    expect(localStorage.getItem(SESSIONS_KEY)).toBeNull();
+  });
+
+  it("an account in localStorage fallback owns the legacy keys it writes", async () => {
+    const a = newUser();
+    vi.mocked(dbModule.openUserDb).mockResolvedValueOnce(null);
+    await hydrateStorage(a);
+    upsertSession(session("fallback"));
+    resetStorageForTests();
+    await hydrateStorage(newUser());
+    expect(getSessions()).toEqual([]);
+    expect(localStorage.getItem(SESSIONS_KEY)).not.toBeNull();
+  });
+
+  it("holds materias in both modes", async () => {
+    const user = newUser();
+    await hydrateStorage(user);
+    writeMaterias([{ id: "m1", name: "Historia" }, { id: "m2", name: "Física" }]);
+    removeMateria("m2");
+    await flushStorageWrites();
+    resetStorageForTests();
+    await hydrateStorage(user);
+    expect(getCachedMaterias<{ id: string; name: string }>().map((m) => m.name)).toEqual(["Historia"]);
+
+    resetStorageForTests();
+    vi.mocked(dbModule.openUserDb).mockResolvedValueOnce(null);
+    await hydrateStorage(newUser());
+    writeMaterias([{ id: "m3", name: "Química" }]);
+    expect(JSON.parse(localStorage.getItem("studere.materias.v1")!)).toEqual([
+      expect.objectContaining({ id: "m3", name: "Química" }),
+    ]);
+    expect(getCachedMaterias()).toHaveLength(1);
+  });
+
+  it("moves fallback-mode materias into the database once IndexedDB works, only for their owner", async () => {
+    const a = newUser();
+    vi.mocked(dbModule.openUserDb).mockResolvedValueOnce(null);
+    await hydrateStorage(a);
+    writeMaterias([{ id: "m-fb", name: "Física" }]);
+    expect(localStorage.getItem("studere.materias.v1")).not.toBeNull();
+
+    // Another account on this browser does not receive them.
+    resetStorageForTests();
+    await hydrateStorage(newUser());
+    expect(getCachedMaterias()).toEqual([]);
+    expect(localStorage.getItem("studere.materias.v1")).not.toBeNull();
+
+    // Their owner does, and the key goes once they are written.
+    await flushStorageWrites();
+    resetStorageForTests();
+    await hydrateStorage(a);
+    expect(getCachedMaterias<{ id: string; name: string }>().map((m) => m.name)).toEqual(["Física"]);
+    expect(localStorage.getItem("studere.materias.v1")).toBeNull();
+    await flushStorageWrites();
+    resetStorageForTests();
+    await hydrateStorage(a);
+    expect(getCachedMaterias()).toHaveLength(1);
+  });
+
+  it("starting another account's hydration tells subscribers to drop the old cache at once", async () => {
+    await hydrateStorage(newUser());
+    upsertSession(session("from-a"));
+    const events = ["studere:sessions-updated", "studere:materias-updated", "studere:analytics-updated"];
+    const seen: string[] = [];
+    const listeners = events.map((name) => {
+      const listener = () => {
+        // Subscribers re-read right away: they must not get the old account's data.
+        if (name === "studere:sessions-updated") expect(getSessions()).toEqual([]);
+        seen.push(name);
+      };
+      window.addEventListener(name, listener);
+      return () => window.removeEventListener(name, listener);
+    });
+    const next = hydrateStorage(newUser());
+    expect(seen.sort()).toEqual([...events].sort());
+    listeners.forEach((off) => off());
+    await next;
+  });
+
+  it("an account switch during the migration does not put the first account's classes in the second's cache", async () => {
+    seedLegacy();
+    const a = newUser();
+    const b = newUser();
+    let releaseMeta!: () => void;
+    const metaGate = new Promise<void>((resolve) => (releaseMeta = resolve));
+    vi.mocked(dbModule.openUserDb).mockImplementationOnce(async (id) => {
+      const db = (await actualDb.openUserDb(id))!;
+      return {
+        ...db,
+        getAll: async <T,>(store: Parameters<UserDb["getAll"]>[0]) => {
+          if (store === "meta") await metaGate;
+          return db.getAll<T>(store);
+        },
+      };
+    });
+    const first = hydrateStorage(a);
+    await vi.waitFor(() => expect(localStorage.getItem("studere.legacy-owner")).toBe(a));
+    await hydrateStorage(b);
+    expect(getSessions()).toEqual([]);
+    releaseMeta();
+    await first;
+    expect(getSessions()).toEqual([]);
+    expect(getQuizAttempts()).toEqual([]);
+  });
+
+  it("a write that still fails after the retry waits in a pending queue and lands on the next load", async () => {
+    const user = newUser();
+    vi.mocked(dbModule.openUserDb).mockImplementationOnce(async (id) => {
+      const db = await actualDb.openUserDb(id);
+      return { ...db!, putMany: () => Promise.reject(new DOMException("lost", "UnknownError")) };
+    });
+    const failed = vi.fn();
+    window.addEventListener("studere:storage-write-failed", failed);
+    await hydrateStorage(user);
+    upsertSession(session("kept", "No la pierdas"));
+    await flushStorageWrites();
+    window.removeEventListener("studere:storage-write-failed", failed);
+    expect(failed).toHaveBeenCalledTimes(1);
+    expect((failed.mock.calls[0][0] as CustomEvent).detail).toEqual({ queued: true });
+    expect(localStorage.getItem(`studere.pending-writes.${user}`)).not.toBeNull();
+
+    // Reload: the queue is replayed into the database, then cleared.
+    resetStorageForTests();
+    await hydrateStorage(user);
+    expect(getSessionById("kept")?.title).toBe("No la pierdas");
+    expect(localStorage.getItem(`studere.pending-writes.${user}`)).toBeNull();
+    const db = (await actualDb.openUserDb(user)) as UserDb;
+    expect((await db.getAll<{ id: string }>("sessions")).map((r) => r.id)).toEqual(["kept"]);
+  });
+
+  it("a pending write older than the database copy does not replace it", async () => {
+    const user = newUser();
+    await hydrateStorage(user);
+    upsertSession(session("x", "Nueva"));
+    await flushStorageWrites();
+    localStorage.setItem(
+      `studere.pending-writes.${user}`,
+      JSON.stringify({ sessions: [{ ...session("x", "Vieja"), updatedAt: "2000-01-01T00:00:00.000Z" }] }),
+    );
+    resetStorageForTests();
+    await hydrateStorage(user);
+    expect(getSessionById("x")?.title).toBe("Nueva");
+    expect(localStorage.getItem(`studere.pending-writes.${user}`)).toBeNull();
+  });
+
+  it("adopts writes another tab made for the same account", async () => {
+    const user = newUser();
+    await hydrateStorage(user);
+    upsertSession(session("shared", "Vieja"));
+    const otherTab = new BroadcastChannel(`studere-storage-${user}`);
+    const seen = vi.fn();
+    window.addEventListener("studere:sessions-updated", seen);
+    otherTab.postMessage({
+      userId: user,
+      collection: "sessions",
+      records: [{ ...session("shared", "Desde otra pestaña"), updatedAt: new Date(Date.now() + 1000).toISOString() }],
+    });
+    await vi.waitFor(() => expect(getSessionById("shared")?.title).toBe("Desde otra pestaña"));
+    expect(seen).toHaveBeenCalled();
+    window.removeEventListener("studere:sessions-updated", seen);
+    otherTab.close();
+  });
+});

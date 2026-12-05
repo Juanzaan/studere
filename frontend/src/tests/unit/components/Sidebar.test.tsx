@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard", useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/src/shared/hooks/useStoredSessions", () => ({ useStoredSessions: () => [[]] }));
 vi.mock("@/lib/tutorial-context", () => ({ useTutorialContext: () => ({ restartTutorial: vi.fn() }) }));
 vi.mock("@/components/tutorial-trigger", () => ({ TutorialTrigger: () => null }));

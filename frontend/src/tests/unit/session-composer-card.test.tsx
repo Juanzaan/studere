@@ -40,6 +40,18 @@ vi.mock("@/lib/storage", () => ({
   getSessions: () => [] as unknown[],
 }));
 
+// The materia picker has its own tests against the real storage
+// (src/tests/unit/components/session-composer-card.test.tsx).
+vi.mock("@/src/shared/hooks/useMaterias", () => ({ useMaterias: () => [] }));
+vi.mock("@/lib/materias", () => ({
+  createMateria: vi.fn(),
+  getMateria: () => null,
+  currentSemester: () => ({ year: 2026, period: "2" }),
+  isCurrentSemester: () => true,
+  semesterLabel: () => "2do semestre 2026",
+  weekForDate: () => null,
+}));
+
 vi.mock("@/lib/session-utils", () => ({
   createWelcomeChat: vi.fn(() => []),
   createMindMap: vi.fn(() => ({ id: "root", label: "Root", children: [] })),
@@ -91,14 +103,15 @@ describe("SessionComposerCard idle render", () => {
     vi.clearAllMocks();
   });
 
-  it("should render the form with title, course, notes, and submit button", () => {
+  it("should render the form with title, materia, class date, notes, and submit button", () => {
     const { getByText, getByPlaceholderText } = render(
       <SessionComposerCard mode="upload" />,
     );
 
     expect(getByText("Crear nueva sesión de estudio")).toBeTruthy();
     expect(getByPlaceholderText("Ej. Marketing digital — clase 3")).toBeTruthy();
-    expect(getByPlaceholderText("Ej. Historia económica")).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: "Materia" })).toBeTruthy();
+    expect(screen.getByLabelText("Fecha de la clase")).toBeTruthy();
     expect(getByText("Crear sesión")).toBeTruthy();
   });
 

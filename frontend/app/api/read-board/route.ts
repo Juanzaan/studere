@@ -1,14 +1,11 @@
 import { NextResponse } from "next/server";
 import { chatCompletion, isVisionConfigured, routeDeadline } from "@/lib/server/ai";
 import { chargeQuota, jsonError, readJson, requireCaller } from "@/lib/server/http";
+import { IMAGE_DATA_URL, MAX_IMAGE_BYTES } from "@/lib/server/images";
 import { READ_BOARD_PROMPT } from "@/lib/server/prompts";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
-
-/** The browser downscales photos to ~1600 px JPEG first, which lands well under this. */
-const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
-const IMAGE_DATA_URL = /^data:image\/(png|jpe?g|webp);base64,([A-Za-z0-9+/]+={0,2})$/;
 
 /** A photo of the board (or of notes) as Markdown text for the study pack. */
 export async function POST(request: Request) {

@@ -1,6 +1,7 @@
 "use client";
 
-import { Star, Timer, Download, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { FolderOpen, Star, Timer, Download, Trash2 } from "lucide-react";
 import { StudySession } from "@/lib/types";
 import { sessionDurationLabel } from "@/lib/session-utils";
 
@@ -15,6 +16,8 @@ interface SessionHeaderProps {
   onDeleteConfirm: () => void;
   onDeleteCancel: () => void;
   onFocusMode?: () => void;
+  /** "Física I · Semana 4", linking to the week on the materia page. */
+  materiaChip?: { label: string; href: string } | null;
 }
 
 export function SessionHeader({
@@ -28,6 +31,7 @@ export function SessionHeader({
   onDeleteConfirm,
   onDeleteCancel,
   onFocusMode,
+  materiaChip,
 }: SessionHeaderProps) {
   return (
     <div className="rounded-panel border border-c-border bg-c-surface p-4 overflow-hidden">
@@ -45,6 +49,15 @@ export function SessionHeader({
           <Star className={`h-3 w-3 ${starred ? "fill-current" : ""}`} />
           {starred ? "Destacada" : "Destacar"}
         </button>
+        {materiaChip && (
+          <Link
+            href={materiaChip.href}
+            className="tap inline-flex min-w-0 items-center justify-center gap-1 rounded-pill border border-c-border bg-c-surface-2 px-2.5 py-0.5 text-[11px] font-medium text-c-muted transition hover:text-c-text focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-c-ring"
+          >
+            <FolderOpen className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <span className="truncate">{materiaChip.label}</span>
+          </Link>
+        )}
       </div>
 
       {/* Title */}

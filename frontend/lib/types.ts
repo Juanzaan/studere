@@ -6,11 +6,15 @@ export type TranscriptSegment = {
 };
 
 export type Concept = {
+  /** Stable id derived from the term (see lib/item-ids.ts); backfilled on read. */
+  id?: string;
   term: string;
   description: string;
 };
 
 export type Flashcard = {
+  /** Stable id derived from the question; backfilled on read. */
+  id?: string;
   question: string;
   answer: string;
   confidence?: "easy" | "good" | "hard" | "again";
@@ -20,6 +24,8 @@ export type Flashcard = {
 };
 
 export type QuizItem = {
+  /** Stable id derived from the question; backfilled on read. */
+  id?: string;
   question: string;
   options: string[];
   correct: number;
@@ -99,6 +105,16 @@ export type FlashcardAttempt = {
   reviewed: number;
 };
 
+/** One answered quiz question or graded flashcard. */
+export type ItemAttempt = {
+  sessionId: string;
+  itemId: string;
+  kind: "quiz" | "card";
+  correct: boolean;
+  confidence?: "sure" | "unsure" | "guess";
+  at: string;
+};
+
 export type StudySession = {
   id: string;
   title: string;
@@ -138,6 +154,28 @@ export type StudySession = {
     reviewCount: number;
     lastReviewedAt?: string;
   };
+  /**
+   * Materia this class belongs to. Backfilled on read from `course` as a
+   * virtual id (`course:<normalized subject>`, see `lib/materia-types.ts`);
+   * `""` means "Sin materia".
+   */
+  materiaId?: string;
+  /** Week of the materia's programme the class sits in. */
+  weekId?: string;
+  /** Programme topics the class covered (0-2). */
+  topicIds?: string[];
+  /** Local day of the class (YYYY-MM-DD); backfilled on read from `createdAt`. */
+  classDate?: string;
+  /** Short "de qué se habló", editable. */
+  talkedAbout?: string;
+  /** Who placed the class in its week: a `"user"` placement is never changed by the AI. */
+  weekPlacement?: "ai" | "user";
+  /** Who chose the topics: a `"user"` choice is never changed by the AI. */
+  topicsPlacement?: "ai" | "user";
+  /** Set on every write (ISO); a backup import keeps whichever copy is newer. */
+  updatedAt?: string;
+  /** Set on a deleted record (tombstone); never shown. */
+  deletedAt?: string;
 };
 
 export type SessionDraftInput = {
@@ -150,4 +188,15 @@ export type SessionDraftInput = {
   notes?: string;
   /** Timed speech segments from a transcription; when given, the transcript keeps their real times. */
   segments?: { start: number; text: string }[];
+  /**
+   * Materia picked in the composer; `""` is "Sin materia". The composers
+   * always send it, so the subject resolver never guesses for a new class.
+   */
+  materiaId?: string;
+  /** Local day of the class (YYYY-MM-DD); today when absent. */
+  classDate?: string;
+  /** Week of the materia the class sits in. */
+  weekId?: string;
+  /** `"user"` when the student changed the suggested week by hand. */
+  weekPlacement?: "ai" | "user";
 };

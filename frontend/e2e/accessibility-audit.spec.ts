@@ -34,6 +34,7 @@ test.describe("Auditoría de accesibilidad @a11y", () => {
         stats: { wordCount: 100, segmentCount: 1, estimatedDurationMinutes: 45 },
         studyMetrics: { completionRate: 33, quizAccuracy: 0, reviewCount: 0 },
       };
+      // The legacy key: the next page load migrates it into the account's IndexedDB.
       localStorage.setItem("studere.sessions.v1", JSON.stringify([mock]));
     });
   });

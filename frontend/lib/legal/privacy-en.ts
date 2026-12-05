@@ -4,7 +4,7 @@ export const privacyEn: LegalDoc = {
   lang: "en",
   title: "Privacy Policy",
   updatedLabel: "Last updated",
-  updated: "2026-12-04",
+  updated: "2026-12-05",
   intro:
     "This policy explains what data is processed when you use Studere, where it is stored, who it is shared with and what rights you have. It is governed by Uruguay's Law N.º 18.331 on Personal Data Protection, its implementing Decree 414/009 and complementary rules.",
   sections: [
@@ -34,8 +34,9 @@ export const privacyEn: LegalDoc = {
       id: "storage",
       heading: "3. Where data is stored",
       paragraphs: [
-        "The application is local-first: study data is stored in the User's browser local storage (localStorage) and is not uploaded to Studere servers, except as needed for AI processing.",
-        "Audio, transcripts and images are sent transiently to third-party AI providers (a language model and, when audio is uploaded, a transcription service) for processing and are not persistently stored as part of the Service.",
+        "The application is local-first: study data is stored in your browser's storage, on the User's device, and is not uploaded to Studere servers, except as needed for AI processing.",
+        "Audio, transcripts, images and, when the class belongs to a subject with a programme, the titles of its topics are sent transiently to third-party AI providers (a language model and, when audio is uploaded, a transcription service) for processing and are not persistently stored as part of the Service.",
+        "A course programme the User uploads (pasted text, PDF, CSV or photos) is sent to the AI provider to be read. The result (weeks, topics and bibliography) is kept on the server for a short time, identified only by a fingerprint (hash) of the content and with no account data, so that if another User uploads the same programme they receive that result without it being processed again. The reviewed programme is saved in your browser's storage.",
         "Account data is managed by Clerk, which acts as a data processor.",
       ],
     },
@@ -45,7 +46,7 @@ export const privacyEn: LegalDoc = {
       paragraphs: ["We use the following processors:"],
       list: [
         "Clerk (authentication and account data).",
-        "AgentRouter (agentrouter.org), an intermediary that passes each request to a third-party language model (content generation, reading photos and the chat with Stude), and [transcription provider, to be confirmed] (audio transcription). The model provider handles the content under its own terms; we choose models whose providers state that they do not use content sent through their API for training.",
+        "AgentRouter (agentrouter.org), an intermediary that passes each request to a third-party language model (content generation, reading photos and course programmes, and the chat with Stude), and [transcription provider, to be confirmed] (audio transcription). The model provider handles the content under its own terms; we choose models whose providers state that they do not use content sent through their API for training.",
         "Upstash (daily usage counters per account and per IP address, with no class content).",
         "Polar Software, Inc. (polar.sh), which sells the subscription as merchant of record: it receives the email, country and payment details the User enters on its checkout page, and the Studere account identifier to link the subscription. Studere only checks whether the subscription is active and until when.",
       ],
@@ -54,7 +55,7 @@ export const privacyEn: LegalDoc = {
       id: "cookies",
       heading: "5. Cookies and similar technologies",
       paragraphs: [
-        "The application does not use tracking or third-party cookies. Clerk may issue the technical cookies required to maintain the authentication session. Local storage is not used to track the User off-site.",
+        "The application does not use tracking or third-party cookies. Clerk may issue the technical cookies required to maintain the authentication session. Your browser's storage is not used to track the User off-site.",
       ],
     },
     {
@@ -69,7 +70,7 @@ export const privacyEn: LegalDoc = {
       id: "retention",
       heading: "7. Data retention",
       paragraphs: [
-        "Study data remains on the User's device until the User deletes it or clears browser data. Content sent for AI processing is kept only as long as needed to complete processing, and the server may keep the result for a short time (up to 24 hours for a transcription, 2 hours for generated material and 1 hour for a Stude answer), identified only by a fingerprint of the content and with no account data, so the same content is not processed twice. Whiteboard photos and their text are not kept.",
+        "Study data remains on the User's device until the User deletes it or clears browser data. Content sent for AI processing is kept only as long as needed to complete processing, and the server may keep the result for a short time (up to 24 hours for a transcription or a read programme, 2 hours for generated material and 1 hour for a Stude answer), identified only by a fingerprint of the content and with no account data, so the same content is not processed twice. Whiteboard photos and their text are not kept.",
         "Account data is kept while the account is active and removed when the User cancels it, in line with Clerk's retention periods.",
       ],
     },

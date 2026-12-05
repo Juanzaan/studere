@@ -38,10 +38,13 @@ back weak get a targeted second pass before anything is cached. A quiz whose ans
 explanations are one line each is technically a quiz and practically useless, and the
 model produces those often enough that trusting the first response is not an option.
 
-**Sessions live in the browser first.** Study data is persisted client-side and the
-API stays stateless, which keeps hosting free and makes the app usable while the AI
-provider is down. The tradeoff is real and known: a library does not follow you to
-another device yet.
+**Sessions live in the browser first.** Study data is persisted client-side, in one
+IndexedDB database per signed-in account (`studere-<userId>`, loaded into memory at
+start; localStorage only where IndexedDB cannot open), and the API stays stateless,
+which keeps hosting free and makes the app usable while the AI provider is down. Data
+from before IndexedDB is moved into the first account that signs in on that browser.
+The tradeoff is real and known: a library does not follow you to another device on its
+own; "Exportar copia" / "Importar copia" in the library carry it over as a file.
 
 **A public demo that calls a paid model needs a ceiling.** Every AI call is charged
 against three daily counters: the Clerk user, the client IP, and a global total. One
@@ -54,6 +57,7 @@ input are served from cache and cost nothing.
 ```
 audio ─→ browser: decode → mono → ~5 min Opus parts (WAV fallback) ─→ /api/transcribe-audio ×N ─→ transcript + [mm:ss] segments
 board photo ─→ browser: downscale to 1600 px JPEG ─→ /api/read-board (vision model) ─→ transcript
+programme ─→ browser: text/CSV, PDF text (pdf.js, lazy) or ≤4 photos/scanned pages ─→ /api/import-programme ─→ review screen ─→ materia
 
 transcript ─→ /api/generate-study-session ─→ quality gate ─┬─ passes ──────→ study pack
                                                  ▲         └─ weak sections ─┐
@@ -68,7 +72,8 @@ every AI route: Clerk session → daily quota (user · IP · global) → model
 
 Generation, transcription and chat replies are cached in process, keyed by a hash of
 their inputs; chat keys include the user ID, since the same question about the same
-session is still a different answer for a different person.
+session is still a different answer for a different person. Imported programmes are
+keyed by content only: a course's programme is the same for every student.
 
 ## Running it locally
 
@@ -133,6 +138,7 @@ once billing is on, needs the 7-day trial or a subscription (402 `plan_required`
 | `POST /api/generate-study-session` | Transcript to study pack, with the quality gate |
 | `POST /api/transcribe-audio` | One multipart audio chunk (≤ 4 MB) to text and timed segments |
 | `POST /api/read-board` | A photo of the whiteboard or of notes (≤ 3 MB data URL) to Markdown text; needs a vision model |
+| `POST /api/import-programme` | A course programme (`{text}` or `{images}`, ≤ 4 data URLs) to weeks, topics and bibliography for the review screen; photos need a vision model |
 | `POST /api/stude-chat` | Session-aware tutor |
 | `POST /api/evaluate-exercise` | Exercise grading; photographed answers need a vision model |
 | `GET /api/usage` | Enabled AI features and today's remaining quota |
@@ -144,11 +150,12 @@ once billing is on, needs the 7-day trial or a subscription (402 `plan_required`
 
 ```
 frontend/
-  app/           (app)/ dashboard, library, sessions/[id], analytics, upcoming,
-                 integrations, starred; api/ (AI routes); sign-in/, sign-up/,
+  app/           (app)/ dashboard, library, materias, materias/[id], sessions/[id],
+                 analytics, upcoming, integrations, starred, billing; api/ (AI
+                 routes); sign-in/, sign-up/,
                  sso-callback/, dev/; terms/, privacy/ (public, ES + EN)
   components/    UI, session panels, auth screens, mind-map-graph.tsx
-  lib/           API client, local storage, audio chunking, types
+  lib/           API client, browser storage (IndexedDB), audio chunking, types
   lib/server/    model client, prompts, quality gate, quotas, cache (server-only)
   src/tests/     Vitest unit suites (unit/server/ covers the API)
   e2e/           Playwright specs plus the Clerk sign-in setup project

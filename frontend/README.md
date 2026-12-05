@@ -20,9 +20,9 @@ npm run dev                        # http://127.0.0.1:3000
 
 Where things are:
 
-- `app/(app)/` — signed-in pages (dashboard, library, session, analytics, ...)
+- `app/(app)/` — signed-in pages (dashboard, library, materias, materia, session, analytics, ...)
 - `app/api/` — AI routes; each checks the Clerk session and charges the daily quota
 - `lib/server/` — model client, prompts, quality gate, quotas, cache
-- `lib/` — browser-side API client, local storage, audio chunking, types
+- `lib/` — browser-side API client, browser storage (IndexedDB per account, localStorage fallback; `storage.ts`, `storage-cache.ts`, `storage-hydrate.ts`, `backup.ts`), audio chunking, types
 - `components/` — UI
 - `public/landing.html` — the landing page, served at `/` by `proxy.ts` (design notes in `docs/LANDING.md`)

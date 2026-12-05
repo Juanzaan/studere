@@ -208,4 +208,22 @@ describe('SessionHeader', () => {
     expect(screen.getByText(/5 min/)).toBeInTheDocument();
     expect(screen.getByText(/100 palabras/)).toBeInTheDocument();
   });
+
+  it('links the materia chip to its week', () => {
+    render(
+      <SessionHeader
+        session={mockSession}
+        starred={false}
+        confirmDelete={false}
+        materiaChip={{ label: 'Física I · Semana 4', href: '/materias/m1#semana-4' }}
+        onToggleStarred={vi.fn()}
+        onExportMd={vi.fn()}
+        onExportCsv={vi.fn()}
+        onDeleteClick={vi.fn()}
+        onDeleteConfirm={vi.fn()}
+        onDeleteCancel={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('link', { name: 'Física I · Semana 4' })).toHaveAttribute('href', '/materias/m1#semana-4');
+  });
 });

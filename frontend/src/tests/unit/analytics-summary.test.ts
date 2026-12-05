@@ -62,3 +62,36 @@ describe('formatMinutes', () => {
     expect(formatMinutes(369)).toBe('6 h 9 min');
   });
 });
+
+describe('summarizeAnalytics by materia', () => {
+  it('groups spelling variants of a subject as one materia', () => {
+    const s = summarizeAnalytics(
+      [session('a', 'Álgebra Lineal', []), session('b', 'algebra lineal', []), session('c', 'Física', [])],
+      [quiz('a', 6), quiz('b', 8)],
+      [],
+    );
+    expect(s.sessionsByCourse).toEqual([
+      { name: 'Álgebra Lineal', value: 2 },
+      { name: 'Física', value: 1 },
+    ]);
+    expect(s.quizByCourse).toEqual([{ course: 'Álgebra Lineal', score: 70, attempts: 2 }]);
+  });
+
+  it('labels each group with the materia name and groups by materiaId', () => {
+    const s = summarizeAnalytics(
+      [
+        { ...session('a', 'Fisica', []), materiaId: 'm1' },
+        { ...session('b', 'Física I', []), materiaId: 'm1' },
+        session('c', '', []),
+      ],
+      [],
+      [],
+      new Date('2026-12-05T12:00:00Z'),
+      [{ id: 'm1', name: 'Física I' }],
+    );
+    expect(s.sessionsByCourse).toEqual([
+      { name: 'Física I', value: 2 },
+      { name: 'Sin materia', value: 1 },
+    ]);
+  });
+});

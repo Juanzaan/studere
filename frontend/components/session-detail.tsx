@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { sessionToken } from "@/lib/session-token";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { IconStude } from "@/components/brand/icons";
 import { flashcardsToCsv, sessionToMarkdown, triggerDownload } from "@/lib/exporters";
@@ -19,6 +19,8 @@ import { compressImage } from "@/lib/image-compression";
 import { useFocus } from "@/lib/focus-context";
 import { SessionHeader, ConceptsSidebar, FocusPanelSwitcher, FocusPanel, TasksPanel } from "@/src/domains/sessions/components";
 import { PomodoroTimer } from "@/components/pomodoro-timer";
+import { materiaChip } from "@/lib/materias";
+import { useMaterias } from "@/src/shared/hooks/useMaterias";
 
 import { useToastContext } from "@/components/toast-provider";
 import { PanelErrorBoundary } from "@/components/error-boundary";
@@ -83,6 +85,13 @@ export function SessionDetail({ session }: { session: StudySession }) {
       }
     }
   }, [session]);
+  // "Física I · Semana 4" chip; the materias also change when the class moves.
+  const materias = useMaterias();
+  const { materiaId, weekId, classDate, weekPlacement } = current;
+  const chip = useMemo(
+    () => (materias === null ? null : materiaChip({ materiaId, weekId, classDate, weekPlacement })),
+    [materias, materiaId, weekId, classDate, weekPlacement],
+  );
   const [conceptsOpen, setConceptsOpen] = useState(true);
   const [resizing, setResizing] = useState(false);
   const revealedFresh = useRef(false);
@@ -164,13 +173,13 @@ export function SessionDetail({ session }: { session: StudySession }) {
   const filteredConcepts = current.keyConcepts;
 
   /**
-   * Optimistic update — updates UI immediately, persists to localStorage via throttled write.
+   * Optimistic update — updates UI immediately, persists to storage via throttled write.
    * Does NOT recompute derived fields (completionRate, insights).
    */
   function persist(nextSession: StudySession) {
     lastWriteRef.current = Date.now();
     setCurrent(nextSession); // UI update inmediato (optimistic)
-    throttledPersist(nextSession); // localStorage throttled
+    throttledPersist(nextSession); // throttled write
   }
 
   /**
@@ -488,6 +497,7 @@ export function SessionDetail({ session }: { session: StudySession }) {
             onDeleteConfirm={handleDelete}
             onDeleteCancel={() => setConfirmDelete(false)}
             onFocusMode={enterFocus}
+            materiaChip={chip}
           />
         </div>
       )}

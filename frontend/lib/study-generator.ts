@@ -11,9 +11,12 @@
  * path in `api.ts` replaces these outputs when available.
  */
 
-import { splitSentences } from "@/lib/sentences";
+import { localDayKey } from "@/lib/local-date";
+import { splitSentences, talkedAboutFrom } from "@/lib/sentences";
 import { SessionDraftInput, StudySession } from "@/lib/types";
 import { createActionItems, createInsights, createMindMap, createWelcomeChat } from "@/lib/session-utils";
+
+const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
 const stopWords = new Set([
   "de",
@@ -309,6 +312,7 @@ function generateQuiz(summary: string, concepts: ReturnType<typeof extractConcep
  * @returns A fully populated StudySession ready for storage
  */
 export function createStudySession(input: SessionDraftInput): StudySession {
+  const hasSource = Boolean(input.notes?.trim() || input.segments?.some((segment) => segment.text?.trim()));
   const baseText = input.notes?.trim() || buildFallbackTranscript(input.title, input.course, input.fileName);
   const timed = Boolean(input.segments?.length);
   const transcript = buildTranscript(baseText, input.segments);
@@ -379,6 +383,17 @@ export function createStudySession(input: SessionDraftInput): StudySession {
 
   return {
     ...baseSession,
+    // Placement: written as given (`""` is "Sin materia"); left out only for
+    // callers that send no materia, whose subject text is resolved on read.
+    ...(typeof input.materiaId === "string" ? { materiaId: input.materiaId } : {}),
+    classDate: input.classDate && DAY_KEY.test(input.classDate) ? input.classDate : localDayKey(baseSession.createdAt),
+    ...(input.weekId ? { weekId: input.weekId } : {}),
+    weekPlacement: input.weekPlacement === "user" ? "user" : "ai",
+    // The composers offer no topic picking: the generate call places them.
+    topicsPlacement: "ai",
+    // Only from real material: with no notes and no transcript the summary
+    // is the invented fallback, which says nothing about the class.
+    talkedAbout: hasSource ? talkedAboutFrom(summary) : "",
     actionItems: createActionItems(baseSession),
     mindMap: createMindMap(baseSession),
     bookmarks: [],

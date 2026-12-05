@@ -10,7 +10,11 @@ import { patchSession } from "@/lib/storage";
 import { useStoredSessions } from "@/src/shared/hooks/useStoredSessions";
 import { SessionRecordsTable } from "@/components/session-records-table";
 import { PageHeader } from "@/src/shared/components/PageHeader";
-import { formatStorageSize, storageUsage, STORAGE_WARN_RATIO, type StorageUsage } from "@/lib/storage-usage";
+import { formatStorageSize, measureStorageUsage, STORAGE_WARN_RATIO, type StorageUsage } from "@/lib/storage-usage";
+import { BackupControls } from "@/components/backup-controls";
+import { useMaterias } from "@/src/shared/hooks/useMaterias";
+import { materiaHref } from "@/components/materias/new-materia-dialog";
+import type { StudySession } from "@/lib/types";
 
 /** How full this browser's storage is, with what to do when it is getting there. */
 function StorageMeter({ usage, count }: { usage: StorageUsage; count: number }) {
@@ -54,6 +58,7 @@ function StorageMeter({ usage, count }: { usage: StorageUsage; count: number }) 
  * Features:
  * - 3 filter modes: Recientes (all), Destacadas (starred), Esta semana
  * - Text search across title, course, file name, and summary
+ * - "Por materia" groups the list under each materia, "Sin materia" last
  * - Real-time sync with {@link SESSIONS_UPDATED_EVENT}
  * - Stagger entry animations for header, filters, and search input
  */
@@ -71,7 +76,7 @@ const LIB_FILTERS: { key: LibraryFilter; label: string }[] = [
  * @param {Object} props
  * @param {string} [props.initialQuery=""] - Initial search query from URL parameter
  */
-export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
+export function LibraryPage({ initialQuery = "", initialGroup = false }: { initialQuery?: string; initialGroup?: boolean }) {
   const rootRef = useRef<HTMLDivElement>(null);
 
   const router = useRouter();
@@ -79,10 +84,22 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
   const sessions = stored ?? [];
   const [localQuery, setLocalQuery] = useState(initialQuery);
   const [libFilter, setLibFilter] = useState<LibraryFilter>("all");
+  const [byMateria, setByMateria] = useState(initialGroup);
+  const materias = useMaterias();
 
   usePageEntrance(rootRef);
   // Measured after the sessions load (and again whenever they change).
-  const usage = useMemo(() => (stored === null ? null : storageUsage()), [stored]);
+  const [usage, setUsage] = useState<StorageUsage | null>(null);
+  useEffect(() => {
+    if (stored === null) return;
+    let active = true;
+    void measureStorageUsage().then((next) => {
+      if (active) setUsage(next);
+    });
+    return () => {
+      active = false;
+    };
+  }, [stored]);
   const query = localQuery.trim().toLowerCase();
 
   // Sync when the URL search param changes while already on this page
@@ -107,6 +124,23 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
       ...s.flashcards.map((f) => `${f.question} ${f.answer}`),
     ], query));
   }, [query, sessions, libFilter]);
+
+  // One group per materia with classes in the current list, in the materia
+  // list's order (this semester first); "Sin materia" last.
+  const groups = useMemo(() => {
+    if (!byMateria) return [];
+    const bucket = new Map<string, StudySession[]>();
+    for (const s of filtered) bucket.set(s.materiaId ?? "", [...(bucket.get(s.materiaId ?? "") ?? []), s]);
+    const list: { id: string; name: string; sessions: StudySession[] }[] = [];
+    for (const m of materias ?? []) {
+      const own = bucket.get(m.id);
+      if (own) list.push({ id: m.id, name: m.name, sessions: own });
+      bucket.delete(m.id);
+    }
+    const loose = [...bucket.values()].flat();
+    if (loose.length) list.push({ id: "", name: "Sin materia", sessions: loose });
+    return list;
+  }, [byMateria, filtered, materias]);
 
   function toggleStar(sessionId: string) {
     const current = sessions.find((session) => session.id === sessionId);
@@ -147,6 +181,18 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
             {f.label}
           </button>
         ))}
+        <span aria-hidden="true" className="mx-1 h-4 w-px bg-c-border" />
+        <button
+          onClick={() => setByMateria((v) => !v)}
+          className={`tap inline-flex items-center rounded-pill px-3 py-1 text-[12px] transition-colors ${
+            byMateria
+              ? "border border-c-blue-border bg-c-blue-soft text-c-blue"
+              : "border border-c-border bg-c-surface text-c-muted hover:bg-c-surface-2"
+          }`}
+          aria-pressed={byMateria}
+        >
+          Por materia
+        </button>
       </div>
 
       <div>
@@ -163,7 +209,30 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
       </div>
 
       {usage && sessions.length > 0 && <StorageMeter usage={usage} count={sessions.length} />}
+      {stored !== null && <BackupControls />}
 
+      {byMateria && stored !== null && filtered.length > 0 ? (
+        <div className="space-y-5">
+          {groups.map((group, index) => (
+            // Materia ids can hold spaces, which aria-labelledby would split: label by position.
+            <section key={group.id || "sin-materia"} aria-labelledby={`lib-group-${index}`} className="space-y-2">
+              <h2 id={`lib-group-${index}`} className="flex items-baseline gap-2 text-[13px] font-semibold text-c-text">
+                {group.id ? (
+                  <Link href={materiaHref(group.id)} className="tap inline-flex items-center rounded-btn hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-c-ring">
+                    {group.name}
+                  </Link>
+                ) : (
+                  group.name
+                )}
+                <span className="text-[11px] font-normal text-c-muted">
+                  {group.sessions.length === 1 ? "1 clase" : `${group.sessions.length} clases`}
+                </span>
+              </h2>
+              <SessionRecordsTable sessions={group.sessions} emptyTitle="" emptyDescription="" onToggleStar={toggleStar} />
+            </section>
+          ))}
+        </div>
+      ) : (
       <SessionRecordsTable
         sessions={stored === null ? null : filtered}
         emptyTitle={sessions.length === 0 ? "Sin clases todavía" : query ? "Sin resultados" : "Nada por aquí"}
@@ -175,6 +244,7 @@ export function LibraryPage({ initialQuery = "" }: { initialQuery?: string }) {
         emptyAction={sessions.length === 0 ? { label: "Subir una clase", onClick: () => router.push("/dashboard") } : undefined}
         onToggleStar={toggleStar}
       />
+      )}
       </div>
     </div>
   );
