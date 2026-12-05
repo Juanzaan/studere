@@ -11,6 +11,11 @@ import { photoToDataUrl } from "@/lib/image-downscale";
 import { MAX_PROGRAMME_IMAGES, MAX_PROGRAMME_IMAGES_BYTES, MAX_PROGRAMME_TEXT } from "@/lib/materia-types";
 
 export type ProgrammeInput = { text: string } | { images: string[] };
+/**
+ * A read programme: what goes to the route, plus `notice` (only for the
+ * review screen, never sent) when part of the file was left out.
+ */
+export type ProgrammeRead = ProgrammeInput & { notice?: string };
 export type ProgrammeKind = "text" | "csv" | "pdf" | "image";
 
 /** Longest side of a photo or rendered page; smaller when several do not fit the cap together. */
@@ -47,21 +52,56 @@ function isSpreadsheet(file: File): boolean {
   );
 }
 
+const CHECK_TOPICS = "Revisá que estén todos los temas.";
+
+/** Whitespace tidied, not cut. */
+function tidy(text: string): string {
+  return text.replace(/\r\n?/g, "\n").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+}
+
 function cleanText(text: string): string {
-  const trimmed = text.replace(/\r\n?/g, "\n").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+  const trimmed = tidy(text);
   if (!trimmed) throw new Error("El archivo está vacío.");
   return trimmed.slice(0, MAX_PROGRAMME_TEXT);
+}
+
+/** A text or CSV file, with a notice when it was over the text limit. */
+function readTextFile(text: string): ProgrammeRead {
+  const cleaned = cleanText(text);
+  return tidy(text).length > MAX_PROGRAMME_TEXT
+    ? { text: cleaned, notice: `El archivo es muy largo: leímos el principio. ${CHECK_TOPICS}` }
+    : { text: cleaned };
+}
+
+/** The notice for photos left out to fit the size budget; undefined when all were used. */
+export function photosNotice(used: number, total: number): string | undefined {
+  return used < total ? `Usamos ${used} de ${total} fotos por el tamaño. ${CHECK_TOPICS}` : undefined;
+}
+
+/**
+ * How many whole pages of `pages` (in order, joined as `cleanText` joins
+ * them) fit in the text limit.
+ */
+function pagesThatFit(pages: string[]): number {
+  let length = 0;
+  for (let i = 0; i < pages.length; i++) {
+    length += (i > 0 ? 2 : 0) + tidy(pages[i]).length;
+    if (length > MAX_PROGRAMME_TEXT) return i;
+  }
+  return pages.length;
 }
 
 /**
  * Read one programme file. Text and CSV come back as text; a photo as one
  * downscaled JPEG; a PDF as its text, or as up to four page images when it
- * is scanned. Excel files are refused with {@link EXCEL_MESSAGE}.
+ * is scanned. Excel files are refused with {@link EXCEL_MESSAGE}. When part
+ * of the file was left out (text over the limit, pages past the first ones,
+ * images dropped for size), `notice` says so.
  */
-export async function readProgrammeFile(file: File): Promise<ProgrammeInput> {
+export async function readProgrammeFile(file: File): Promise<ProgrammeRead> {
   if (isSpreadsheet(file)) throw new Error(EXCEL_MESSAGE);
   const kind = programmeKind(file);
-  if (kind === "text" || kind === "csv") return { text: cleanText(await file.text()) };
+  if (kind === "text" || kind === "csv") return readTextFile(await file.text());
   if (kind === "image") return { images: await readProgrammePhotos([file]) };
   if (kind === "pdf") return readPdf(file);
   throw new Error(UNSUPPORTED_MESSAGE);
@@ -143,13 +183,13 @@ function scaledCanvas(source: HTMLCanvasElement, side: number): HTMLCanvasElemen
  */
 let pdfQueue: Promise<unknown> = Promise.resolve();
 
-function readPdf(file: File): Promise<ProgrammeInput> {
+function readPdf(file: File): Promise<ProgrammeRead> {
   const run = pdfQueue.then(() => readPdfNow(file));
   pdfQueue = run.catch(() => undefined);
   return run;
 }
 
-async function readPdfNow(file: File): Promise<ProgrammeInput> {
+async function readPdfNow(file: File): Promise<ProgrammeRead> {
   const pdfjs = await loadPdfJs();
   const data = new Uint8Array(await file.arrayBuffer());
   let doc: Awaited<ReturnType<PdfJs["getDocument"]>["promise"]>;
@@ -172,7 +212,16 @@ async function readPdfNow(file: File): Promise<ProgrammeInput> {
       page.cleanup();
     }
     const letters = texts.join("").replace(/\s+/g, "").length;
-    if (letters >= MIN_TEXT_PER_PAGE * pages) return { text: cleanText(texts.join("\n\n")) };
+    if (letters >= MIN_TEXT_PER_PAGE * pages) {
+      const text = cleanText(texts.join("\n\n"));
+      const read = pagesThatFit(texts);
+      if (read >= doc.numPages) return { text };
+      const notice =
+        read === 0
+          ? `El PDF es muy largo: leímos el principio. ${CHECK_TOPICS}`
+          : `El PDF es muy largo: leímos las primeras ${read} páginas. ${CHECK_TOPICS}`;
+      return { text, notice };
+    }
 
     // A scan: render the first pages once, at the largest size, then encode
     // them as small as needed to fit the server's cap.
@@ -189,11 +238,12 @@ async function readPdfNow(file: File): Promise<ProgrammeInput> {
       canvases.push(canvas);
       page.cleanup();
     }
-    return {
-      images: await fitImages(canvases.length, async (i, side, quality) =>
-        scaledCanvas(canvases[i], side).toDataURL("image/jpeg", quality),
-      ),
-    };
+    const images = await fitImages(canvases.length, async (i, side, quality) =>
+      scaledCanvas(canvases[i], side).toDataURL("image/jpeg", quality),
+    );
+    if (images.length >= doc.numPages) return { images };
+    const forSize = images.length < canvases.length ? " por el tamaño" : "";
+    return { images, notice: `Usamos ${images.length} de ${doc.numPages} páginas del PDF${forSize}. ${CHECK_TOPICS}` };
   } finally {
     await doc.destroy().catch(() => undefined);
   }
