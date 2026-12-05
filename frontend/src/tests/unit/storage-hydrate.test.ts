@@ -502,7 +502,98 @@ describe("hydrateStorage", () => {
     window.removeEventListener("studere:sessions-updated", seen);
     expect(seen).toHaveBeenCalled();
     expect(getSessions().map((s) => s.id).sort()).toEqual(["in-db", "in-fallback"]);
-    await flushStorageWrites();
+    await vi.waitFor(() => expect(localStorage.getItem(SESSIONS_KEY)).toBeNull());
+  });
+
+  it("keeps serving and saving on the fallback while the late load runs, and keeps those saves", async () => {
+    const user = newUser();
+    localStorage.setItem(SESSIONS_KEY, JSON.stringify([{ ...session("existing", "Antes"), updatedAt: "2026-11-01T10:00:00.000Z" }]));
+    let lateOpen: (() => void) | undefined;
+    vi.mocked(dbModule.openUserDb).mockImplementationOnce(async (_id, options) => {
+      lateOpen = options?.onLateOpen;
+      return null;
+    });
+    await hydrateStorage(user);
+    expect(getSessionById("existing")).not.toBeNull();
+
+    // The late load reads the database slowly.
+    let releaseRead!: () => void;
+    const readGate = new Promise<void>((resolve) => (releaseRead = resolve));
+    vi.mocked(dbModule.openUserDb).mockImplementationOnce(async (id) => {
+      const db = (await actualDb.openUserDb(id))!;
+      return {
+        ...db,
+        getAll: async <T,>(store: Parameters<UserDb["getAll"]>[0]) => {
+          await readGate;
+          return db.getAll<T>(store);
+        },
+      };
+    });
+    const missing: string[] = [];
+    const check = () => {
+      if (!getSessionById("existing")) missing.push(storageMode());
+    };
+    window.addEventListener("studere:sessions-updated", check);
+    window.addEventListener("studere:materias-updated", check);
+    lateOpen!();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+
+    // Mid-load: the class is there and every save works.
+    check();
+    expect(upsertSession(session("during", "Durante"))).toBe(true);
+    expect(patchSession("existing", { title: "Editada durante" })).not.toBeNull();
+    saveQuizAttempt({ sessionId: "existing", timestamp: "2026-12-05T10:00:00.000Z", correct: 2, total: 3 });
+    expect(getQuizAttempts()).toHaveLength(1);
+
+    releaseRead();
+    await vi.waitFor(() => expect(storageMode()).toBe("indexeddb"));
+    window.removeEventListener("studere:sessions-updated", check);
+    window.removeEventListener("studere:materias-updated", check);
+    expect(missing).toEqual([]);
+    expect(getSessionById("existing")?.title).toBe("Editada durante");
+    expect(getSessionById("during")).not.toBeNull();
+    expect(getQuizAttempts()).toHaveLength(1);
+
+    // All of it lands in the database.
+    await vi.waitFor(() => expect(localStorage.getItem(SESSIONS_KEY)).toBeNull());
+    await vi.waitFor(() => expect(localStorage.getItem(QUIZ_KEY)).toBeNull());
+    const db = (await actualDb.openUserDb(user)) as UserDb;
+    const stored = await db.getAll<StudySession>("sessions");
+    expect(stored.map((r) => r.id).sort()).toEqual(["during", "existing"]);
+    expect(stored.find((r) => r.id === "existing")?.title).toBe("Editada durante");
+    expect((await db.getAll<{ type: string }>("attempts")).filter((r) => r.type === "quiz")).toHaveLength(1);
+  });
+
+  it("a legacy key changed after it was read for the migration is kept", async () => {
+    const user = newUser();
+    localStorage.setItem(SESSIONS_KEY, JSON.stringify([session("old-tab")]));
+    let releaseWrite!: () => void;
+    const writeGate = new Promise<void>((resolve) => (releaseWrite = resolve));
+    let writing = false;
+    vi.mocked(dbModule.openUserDb).mockImplementationOnce(async (id) => {
+      const db = (await actualDb.openUserDb(id))!;
+      return {
+        ...db,
+        putMany: async (store, values) => {
+          if (store === "sessions") {
+            writing = true;
+            await writeGate;
+          }
+          return db.putMany(store, values);
+        },
+      };
+    });
+    const done = hydrateStorage(user);
+    await vi.waitFor(() => expect(writing).toBe(true));
+    // An old-version tab writes the key while the migration's write is in flight.
+    localStorage.setItem(SESSIONS_KEY, JSON.stringify([session("old-tab"), session("newer")]));
+    releaseWrite();
+    await done;
+    expect(JSON.parse(localStorage.getItem(SESSIONS_KEY)!)).toHaveLength(2);
+    // The next load migrates the rest.
+    resetStorageForTests();
+    await hydrateStorage(user);
+    expect(getSessions().map((s) => s.id).sort()).toEqual(["newer", "old-tab"]);
     expect(localStorage.getItem(SESSIONS_KEY)).toBeNull();
   });
 
