@@ -312,6 +312,7 @@ function generateQuiz(summary: string, concepts: ReturnType<typeof extractConcep
  * @returns A fully populated StudySession ready for storage
  */
 export function createStudySession(input: SessionDraftInput): StudySession {
+  const hasSource = Boolean(input.notes?.trim() || input.segments?.some((segment) => segment.text?.trim()));
   const baseText = input.notes?.trim() || buildFallbackTranscript(input.title, input.course, input.fileName);
   const timed = Boolean(input.segments?.length);
   const transcript = buildTranscript(baseText, input.segments);
@@ -388,7 +389,9 @@ export function createStudySession(input: SessionDraftInput): StudySession {
     classDate: input.classDate && DAY_KEY.test(input.classDate) ? input.classDate : localDayKey(baseSession.createdAt),
     ...(input.weekId ? { weekId: input.weekId } : {}),
     weekPlacement: input.weekPlacement === "user" ? "user" : "ai",
-    talkedAbout: talkedAboutFrom(summary),
+    // Only from real material: with no notes and no transcript the summary
+    // is the invented fallback, which says nothing about the class.
+    talkedAbout: hasSource ? talkedAboutFrom(summary) : "",
     actionItems: createActionItems(baseSession),
     mindMap: createMindMap(baseSession),
     bookmarks: [],

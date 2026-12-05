@@ -75,12 +75,14 @@ describe("Sidebar materias", () => {
     expect(scroll!.querySelectorAll(".overflow-y-auto")).toHaveLength(0);
   });
 
-  it("on desktop keeps the nav and Materias fixed and scrolls only Recientes", () => {
+  it("on desktop scrolls Recientes first; the wrapper scrolls only when nav and Materias do not fit", () => {
     render(<Sidebar />);
     const scroll = document.querySelector<HTMLElement>("[data-sidebar-scroll]")!;
-    // The wrapper stops scrolling at lg...
-    expect(scroll.className.split(/\s+/)).toContain("lg:overflow-visible");
-    // ...and the Recientes list takes the remaining height and scrolls.
+    // The wrapper keeps its scroll at lg too (short desktop windows), so
+    // nothing ever spills over the footer...
+    expect(scroll.className.split(/\s+/)).toContain("overflow-y-auto");
+    expect(scroll.className).not.toMatch(/lg:overflow-visible/);
+    // ...while the Recientes list shrinks to the remaining height and scrolls first.
     const recent = document.querySelector<HTMLElement>("[data-sidebar-recent]");
     expect(recent).not.toBeNull();
     // The "Recientes" label stays put above the list, as before.

@@ -45,6 +45,7 @@ vi.mock("@/lib/storage", () => ({
 vi.mock("@/src/shared/hooks/useMaterias", () => ({ useMaterias: () => [] }));
 vi.mock("@/lib/materias", () => ({
   createMateria: vi.fn(),
+  getMateria: () => null,
   currentSemester: () => ({ year: 2026, period: "2" }),
   isCurrentSemester: () => true,
   semesterLabel: () => "2do semestre 2026",

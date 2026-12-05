@@ -151,6 +151,11 @@ export function SessionComposerCard({ mode, onCreated, initialMateriaId = "", au
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!title.trim()) return;
+    // Where the class goes, as the screen shows it: a materia typed in the
+    // open "Nueva materia…" panel is created now; with no name typed the
+    // panel asks for one and nothing is created.
+    const where = placement.placement();
+    if (!where) return;
 
     setIsCreating(true);
     setAiStatus("idle");
@@ -246,7 +251,6 @@ export function SessionComposerCard({ mode, onCreated, initialMateriaId = "", au
 
       // Step 2: Create local session (instant fallback structure). The
       // materia is always written, "" included, so no subject is guessed.
-      const where = placement.placement();
       const session = createStudySession({
         title: title.trim(),
         ...where,
@@ -362,7 +366,7 @@ export function SessionComposerCard({ mode, onCreated, initialMateriaId = "", au
               onChange={(event) => setTitle(event.target.value)}
               placeholder="Ej. Marketing digital — clase 3"
               disabled={isCreating}
-              className="h-9 w-full rounded-input border border-c-border bg-c-surface-2 px-4 text-[12px] text-c-text outline-hidden placeholder:text-c-muted focus:border-c-blue-border disabled:opacity-50 disabled:cursor-not-allowed"
+              className="h-11 w-full rounded-input border border-c-border bg-c-surface-2 px-4 text-[16px] text-c-text outline-hidden placeholder:text-c-muted focus:border-c-blue-border disabled:opacity-50 disabled:cursor-not-allowed lg:h-9 lg:text-[12px]"
             />
           </label>
           <ClassPlacementFields state={placement} disabled={isCreating} />

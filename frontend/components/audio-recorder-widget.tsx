@@ -20,6 +20,7 @@ import { useToastContext } from "@/components/toast-provider";
 import { SessionSkeleton } from "@/components/session-skeleton";
 import { ClassPlacementFields, useClassPlacement } from "@/components/materias/class-placement-fields";
 import { talkedAboutFrom } from "@/lib/sentences";
+import { localDayKey } from "@/lib/local-date";
 
 /**
  * Audio recorder widget — records from the browser mic, transcribes with
@@ -38,9 +39,9 @@ export function AudioRecorderWidget({ initialMateriaId = "" }: { initialMateriaI
   const [errorMsg, setErrorMsg] = useState("");
   const placement = useClassPlacement(initialMateriaId);
   // Read when the recording stops, so the class lands where the picker shows then.
-  const placementRef = useRef(placement.placement);
+  const placementRef = useRef(placement);
   useEffect(() => {
-    placementRef.current = placement.placement;
+    placementRef.current = placement;
   });
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const busyRef = useRef(false);
@@ -89,6 +90,8 @@ export function AudioRecorderWidget({ initialMateriaId = "" }: { initialMateriaI
   }, []);
 
   const startRecording = useCallback(async () => {
+    // "Nueva materia…" open with no name: ask for it before recording.
+    if (!placementRef.current.canStart()) return;
     if (intervalRef.current) clearInterval(intervalRef.current);
     try {
       setErrorMsg("");
@@ -161,7 +164,15 @@ export function AudioRecorderWidget({ initialMateriaId = "" }: { initialMateriaI
       const session = createStudySession({
         title: `Grabación del ${stamp.toLocaleDateString("es-UY", { day: "numeric", month: "numeric" })}, ${stamp.toLocaleTimeString("es-UY", { hour: "2-digit", minute: "2-digit", hour12: false })}`,
         // Always written, "" ("Sin materia") included: no subject is guessed.
-        ...placementRef.current(),
+        // A materia typed in the open "Nueva materia…" panel is created now.
+        // (Recording cannot start with that panel empty; should it be, the
+        // class still lands, in "Sin materia", rather than being lost.)
+        ...(placementRef.current.placement() ?? {
+          materiaId: "",
+          course: "",
+          classDate: localDayKey(stamp),
+          weekPlacement: "ai" as const,
+        }),
         fileName,
         fileType: result.mimeType,
         notes: rawText,

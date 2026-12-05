@@ -55,7 +55,7 @@ function fillNotes() {
   fireEvent.change(screen.getByPlaceholderText(/^Pegá apuntes/), { target: { value: NOTES } });
 }
 async function submitAndRead(title = "Clase de dinámica") {
-  fireEvent.click(screen.getByRole("button", { name: /^Crea/ }));
+  fireEvent.click(screen.getByRole("button", { name: /^(Crear sesión|Crear con IA|Creando)/ }));
   await waitFor(() => expect(push).toHaveBeenCalled());
   return getSessions().find((s) => s.title === title)!;
 }
@@ -194,5 +194,37 @@ describe("SessionComposerCard: materia, class date and week", () => {
     fireEvent.keyDown(name, { key: "Enter" });
     expect(getMaterias().some((m) => m.name === "Óptica")).toBe(true);
     expect(push).not.toHaveBeenCalled();
+  });
+  it("a typed but unconfirmed new materia is created at submit and the class is filed there", async () => {
+    render(<SessionComposerCard mode="upload" initialMateriaId="m1" />);
+    fillTitle();
+    fireEvent.change(materiaSelect(), { target: { value: "__nueva__" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Nombre de la materia" }), { target: { value: "Óptica" } });
+    fireEvent.click(screen.getByText("Con IA", { exact: true }));
+    const saved = await submitAndRead();
+    const optica = getMaterias().find((m) => m.name === "Óptica")!;
+    expect(optica).toBeTruthy();
+    expect(saved.materiaId).toBe(optica.id);
+    expect(saved.course).toBe("Óptica");
+    expect(saved.weekId).toBeUndefined();
+    expect(saved.weekPlacement).toBe("ai");
+  });
+
+  it("an open new materia panel with an empty name blocks the submit with a message", async () => {
+    render(<SessionComposerCard mode="upload" initialMateriaId="m1" />);
+    fillTitle();
+    fireEvent.change(materiaSelect(), { target: { value: "__nueva__" } });
+    fireEvent.click(screen.getByText("Con IA", { exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: /^(Crear sesión|Crear con IA|Creando)/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Escribí el nombre de la materia o cancelá.");
+    expect(push).not.toHaveBeenCalled();
+    expect(getSessions()).toHaveLength(0);
+    expect(getMaterias()).toHaveLength(1);
+  });
+
+  it("the title field is 16 px and 44 px tall on phones", () => {
+    render(<SessionComposerCard mode="upload" />);
+    const cls = screen.getByPlaceholderText("Ej. Marketing digital — clase 3").className.split(/\s+/);
+    expect(cls).toEqual(expect.arrayContaining(["h-11", "text-[16px]", "lg:h-9", "lg:text-[12px]"]));
   });
 });

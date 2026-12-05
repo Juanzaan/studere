@@ -194,8 +194,10 @@ export function Sidebar() {
 
         {/* ── In the phone drawer search, nav, Materias and Recientes scroll
              together, so the footer stays on screen on short phones and with
-             many materias. On desktop only the Recientes list scrolls. ── */}
-        <div data-sidebar-scroll className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain lg:overflow-visible">
+             many materias. On desktop the Recientes list shrinks and scrolls
+             first; this wrapper scrolls only when nav and Materias alone do
+             not fit (short windows), so nothing spills over the footer. ── */}
+        <div data-sidebar-scroll className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
 
         {/* ── SEARCH ── */}
         <div className="shrink-0 p-[8px] pb-0">

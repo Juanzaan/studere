@@ -63,9 +63,11 @@ export const fileField = (card: Locator) => card.locator('input[type="file"]');
  *
  * Its label is state-dependent — "Crear sesión" with AI off or no material,
  * "Crear con IA" with both, "Creando..." mid-flight — so the locator matches the
- * common prefix and the tests assert the exact text where it is the point.
+ * three labels (not a bare "Crea" prefix, which also matches the inline
+ * "Crear materia" button) and the tests assert the exact text where it is the point.
  */
-export const submitButton = (card: Locator) => card.getByRole('button', { name: /^Crea/ });
+export const submitButton = (card: Locator) =>
+  card.getByRole('button', { name: /^(Crear sesión|Crear con IA|Creando)/ });
 
 /** The "Con IA" switch, an `sr-only` checkbox named by the `<span>` beside it. */
 export const aiToggle = (card: Locator) => card.getByRole('checkbox', { name: 'Con IA' });

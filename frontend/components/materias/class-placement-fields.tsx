@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore, type KeyboardEvent } from "react";
-import { createMateria, currentSemester, isCurrentSemester, semesterLabel, weekForDate } from "@/lib/materias";
+import { createMateria, currentSemester, getMateria, isCurrentSemester, semesterLabel, weekForDate } from "@/lib/materias";
 import type { Materia } from "@/lib/materia-types";
 import { localDayKey } from "@/lib/local-date";
 import { useMaterias } from "@/src/shared/hooks/useMaterias";
@@ -44,6 +44,10 @@ export function useClassPlacement(initialMateriaId = "") {
   const [initial, setInitial] = useState(initialMateriaId);
   const [dateInput, setDateInput] = useState<string | null>(null);
   const [weekChoice, setWeekChoice] = useState<string | null>(null);
+  // "Nueva materia…" panel: open, the typed name, and its inline message.
+  const [creating, setCreatingState] = useState(false);
+  const [newName, setNewNameState] = useState("");
+  const [newError, setNewError] = useState("");
 
   // A new preselection (the dashboard opened from another materia) replaces the pick.
   if (initial !== initialMateriaId) {
@@ -64,17 +68,69 @@ export function useClassPlacement(initialMateriaId = "") {
     setWeekChoice(null);
   }
 
-  /** The placement to write on the class, read at submit time. */
-  function placement(): ClassPlacement {
+  function setCreating(open: boolean) {
+    setCreatingState(open);
+    setNewError("");
+    if (!open) setNewNameState("");
+  }
+
+  function setNewName(name: string) {
+    setNewNameState(name);
+    setNewError("");
+  }
+
+  /**
+   * Create the materia typed in the "Nueva materia…" panel (in the current
+   * semester; a name already used this semester gives that materia) and
+   * select it. Null, with the message shown, when the name is empty.
+   */
+  function confirmNewMateria(emptyMessage = "Escribí el nombre de la materia."): Materia | null {
+    const result = createMateria(newName, currentSemester());
+    const id = result.ok || result.error === "duplicate" ? result.id : null;
+    const created = id ? getMateria(id) : null;
+    if (!created) {
+      setNewError(emptyMessage);
+      return null;
+    }
+    setMateriaId(created.id);
+    setCreating(false);
+    return created;
+  }
+
+  function placementFor(target: Materia | null, choice: string | null): ClassPlacement {
     const date = DAY_KEY.test(classDate) ? classDate : localDayKey(new Date());
-    const week = materia ? weekChoice ?? (weekForDate(materia, date)?.id ?? "") : "";
+    const suggestion = target ? weekForDate(target, date)?.id ?? "" : "";
+    const week = target ? choice ?? suggestion : "";
     return {
-      materiaId: materia?.id ?? "",
-      course: materia?.name ?? "",
+      materiaId: target?.id ?? "",
+      course: target?.name ?? "",
       classDate: date,
       weekId: week || undefined,
-      weekPlacement: materia && weekChoice !== null && weekChoice !== suggestedId ? "user" : "ai",
+      weekPlacement: target && choice !== null && choice !== suggestion ? "user" : "ai",
     };
+  }
+
+  /**
+   * The placement to write on the class, read at submit time (or when a
+   * recording stops). With the "Nueva materia…" panel open, the class goes
+   * where the screen shows: the typed materia is created now; with no name
+   * typed the message asks for one and this returns null (do not create the class).
+   */
+  function placement(): ClassPlacement | null {
+    if (creating) {
+      const created = confirmNewMateria(PENDING_EMPTY);
+      return created ? placementFor(created, null) : null;
+    }
+    return placementFor(materia, weekChoice);
+  }
+
+  /** Whether a class can start being made now (a recording, say): false, with the message, while the panel is open with no name. */
+  function canStart(): boolean {
+    if (creating && !newName.trim()) {
+      setNewError(PENDING_EMPTY);
+      return false;
+    }
+    return true;
   }
 
   return {
@@ -86,9 +142,18 @@ export function useClassPlacement(initialMateriaId = "") {
     setWeekId: (value: string) => setWeekChoice(value),
     hasDatedWeeks,
     setMateriaId,
+    creating,
+    setCreating,
+    newName,
+    setNewName,
+    newError,
+    confirmNewMateria,
     placement,
+    canStart,
   };
 }
+
+const PENDING_EMPTY = "Escribí el nombre de la materia o cancelá.";
 
 export type ClassPlacementState = ReturnType<typeof useClassPlacement>;
 
@@ -106,29 +171,17 @@ const smallButton =
  * controls: fast on phones and fine with the keyboard.
  */
 export function ClassPlacementFields({ state, disabled = false }: { state: ClassPlacementState; disabled?: boolean }) {
-  const { materias, materia, classDate, setClassDate, weekId, setWeekId, hasDatedWeeks, setMateriaId } = state;
-  const [creating, setCreating] = useState(false);
-  const [name, setName] = useState("");
-  const [error, setError] = useState("");
+  const {
+    materias, materia, classDate, setClassDate, weekId, setWeekId, hasDatedWeeks, setMateriaId,
+    creating, setCreating, newName: name, setNewName: setName, newError: error, confirmNewMateria,
+  } = state;
 
   const now = new Date();
   const current = (materias ?? []).filter((m) => isCurrentSemester(m.semester, now));
   const others = (materias ?? []).filter((m) => !isCurrentSemester(m.semester, now));
   const weeks = materia ? [...materia.weeks].sort((a, b) => a.index - b.index) : [];
 
-  function create() {
-    const result = createMateria(name, currentSemester());
-    // A name already used this semester picks that materia.
-    const id = result.ok || result.error === "duplicate" ? result.id : null;
-    if (!id) {
-      setError("Escribí el nombre de la materia.");
-      return;
-    }
-    setMateriaId(id);
-    setCreating(false);
-    setName("");
-    setError("");
-  }
+  const create = () => void confirmNewMateria();
 
   function onNameKey(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "Enter") {
@@ -138,7 +191,6 @@ export function ClassPlacementFields({ state, disabled = false }: { state: Class
     } else if (event.key === "Escape") {
       event.preventDefault();
       setCreating(false);
-      setError("");
     }
   }
 
@@ -154,7 +206,6 @@ export function ClassPlacementFields({ state, disabled = false }: { state: Class
               return;
             }
             setCreating(false);
-            setError("");
             setMateriaId(event.target.value);
           }}
           disabled={disabled}
@@ -182,7 +233,7 @@ export function ClassPlacementFields({ state, disabled = false }: { state: Class
             <input
               autoFocus
               value={name}
-              onChange={(event) => { setName(event.target.value); setError(""); }}
+              onChange={(event) => setName(event.target.value)}
               onKeyDown={onNameKey}
               placeholder="Ej. Física I"
               maxLength={120}
@@ -201,7 +252,7 @@ export function ClassPlacementFields({ state, disabled = false }: { state: Class
             </button>
             <button
               type="button"
-              onClick={() => { setCreating(false); setError(""); }}
+              onClick={() => setCreating(false)}
               className={`${smallButton} border border-c-border text-c-muted hover:bg-c-surface-2 hover:text-c-text`}
             >
               Cancelar

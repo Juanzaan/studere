@@ -95,4 +95,26 @@ describe("AudioRecorderWidget: materia, class date and week", () => {
     expect(saved.materiaId).toBe("");
     expect(saved.course).toBe("");
   });
+  it("a typed but unconfirmed new materia is created when the recording stops and the class goes there", async () => {
+    render(<AudioRecorderWidget initialMateriaId="m1" />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Materia" }), { target: { value: "__nueva__" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Nombre de la materia" }), { target: { value: "Óptica" } });
+    fireEvent.click(screen.getByRole("button", { name: /Iniciar grabación/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Detener y crear sesión/ }));
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    const [saved] = getSessions();
+    expect(saved.course).toBe("Óptica");
+    expect(saved.materiaId).toMatch(/^m_/);
+  });
+
+  it("an open new materia panel with an empty name blocks the recording start", async () => {
+    const { startAudioCapture } = await import("@/lib/audio-capture");
+    vi.mocked(startAudioCapture).mockClear();
+    render(<AudioRecorderWidget />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Materia" }), { target: { value: "__nueva__" } });
+    fireEvent.click(screen.getByRole("button", { name: /Iniciar grabación/ }));
+    expect(screen.getByRole("alert")).toHaveTextContent("Escribí el nombre de la materia o cancelá.");
+    expect(startAudioCapture).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: /Detener y crear sesión/ })).toBeNull();
+  });
 });

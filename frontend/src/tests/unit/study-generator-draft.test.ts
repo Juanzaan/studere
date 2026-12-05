@@ -52,3 +52,21 @@ describe("createStudySession with a materia", () => {
     expect(session.weekPlacement).toBe("ai");
   });
 });
+
+describe("createStudySession talkedAbout without a source", () => {
+  it("is empty when there are no notes (the summary is the invented fallback)", () => {
+    const session = createStudySession({ title: "Sin apuntes", course: "Física I", materiaId: "m1" });
+    expect(session.summary).not.toBe("");
+    expect(session.talkedAbout).toBe("");
+  });
+
+  it("comes from the transcript segments when there are no typed notes", () => {
+    const session = createStudySession({
+      title: "Grabada",
+      course: "",
+      materiaId: "",
+      segments: [{ start: 0, text: "Hoy vimos integrales dobles. Y algo más." }],
+    });
+    expect(session.talkedAbout).toBe("Hoy vimos integrales dobles.");
+  });
+});
