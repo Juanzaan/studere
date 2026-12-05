@@ -29,6 +29,7 @@ All notable changes to the Studere project will be documented in this file.
 - **Session from a photo of the whiteboard.** The composer takes an image; the browser downscales it to a 1600 px JPEG and `/api/read-board` reads it with the vision model into Markdown (formulas in LaTeX, `[ilegible]` for what it cannot read), which becomes the class text. Daily quota `board` (20 per user, 40 per IP).
 
 ### Fixed
+- **Landing: no invisible box over the koi.** Once el profe's line faded it kept its box, and the koi still treated it as text to swim under, so a passing fish vanished into an empty rectangle the shape of the speech bubble. A faded line (and the screen-reader copy of it) no longer hides the koi.
 - **Library search param.** `/library?q=` read `searchParams` synchronously, which Next 16 logs as an error on every visit; the page now awaits it.
 - **Legal pages name the operator.** Privacy policy and Terms now name Juan Pablo Zanolli, Maldonado, as operator and data controller, with Maldonado courts for non-consumer matters, and AgentRouter as the gateway to the language model. The claim of a contractual ban on training is replaced by what can be backed (models whose providers state they do not train on API content), and the unregistered URCDP database number is removed. Contact email, transcription provider and payment processor are still placeholders.
 - **From testing with student personas** (a high-school student sending board photos, a law student using only the keyboard, an engineering student on a phone):

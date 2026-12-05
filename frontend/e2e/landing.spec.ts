@@ -147,6 +147,20 @@ test('scrolling mid-line clears it', async ({ page }) => {
   expect((await shown(page)).length).toBe(n);
 });
 
+test('a hidden line is no obstacle for the koi', async ({ page }) => {
+  await open(page);
+  await restAfterHero(page);
+  await expect(page.locator('.profe-line .typed')).toBeVisible({ timeout: 4000 });
+  await page.waitForTimeout(1100);
+  // While he talks the line is text you read, so the koi go under it.
+  expect(await page.evaluate(() => (window as any).__pond.clips.some((c: any) => c.line))).toBe(true);
+  await page.locator('.profe-line .typed').click();
+  await expect(page.locator('.profe-line')).toBeHidden({ timeout: 15000 });
+  await page.waitForTimeout(1100);
+  // Once it fades, neither the empty line nor the screen-reader copy may mask a koi.
+  expect(await page.evaluate(() => (window as any).__pond.clips.filter((c: any) => c.line || c.sr).length)).toBe(0);
+});
+
 test.describe('koi and the content', () => {
   /** Centres the plan card, rests, freezes the koi and puts koi 1 in the middle of the card. */
   async function koiOnPlan(page: Page, surface: boolean) {

@@ -1040,9 +1040,11 @@ section.block.pinned{padding:0;height:400vh}
   // Koi swim under the cards and never over what you read: rects of cards and text, cached per scroll/resize.
   var clips=[],clipDirty=true,clipAt=0,sval,scol,wake=[],surf=null,nextSurf=performance.now()/1000+4,T={freeze:false,noSurface:false};
   var CLIP_SEL='.frame,.deck,.panel,.plan,.faq details,h1,h2,h3,h4,p,li,.amount,a,button,.btn,input',CARD_SEL='.frame,.deck,.panel,.plan',HARD_SEL='a,button,.btn,.amount,input';
+  // Not obstacles: the hero, the profe's line once it fades (it keeps its box while invisible) and screen-reader-only copies.
+  var SKIP_SEL='#hero,.profe-line:not(.on),.sr-only';
   function measureClips(){clipDirty=false;clipAt=performance.now();clips=[];
     var els=document.querySelectorAll(CLIP_SEL);
-    for(var i=0;i<els.length;i++){var el=els[i];if(el.closest('#hero'))continue;var r=el.getBoundingClientRect();
+    for(var i=0;i<els.length;i++){var el=els[i];if(el.closest(SKIP_SEL))continue;var r=el.getBoundingClientRect();
       if(!r.width||!r.height||r.bottom<0||r.top>H||r.right<0||r.left>W)continue;
       clips.push({l:r.left,t:r.top,r:r.right,b:r.bottom,el:el,card:el.matches(CARD_SEL),hard:el.matches(HARD_SEL)})}}
   // True when the grid cell around a point touches any clip rect.
@@ -1210,7 +1212,8 @@ section.block.pinned{padding:0;height:400vh}
   // Read-only view for tests and curious people in the console; flags stay live.
   Object.defineProperty(window,'__pond',{get:function(){var v={wake:wake.length,put:function(i,x,y,a){var f=fish[i];f.x=x;f.y=y;f.a=a;makeTrail(f)},surface:function(i){startSurf(fish[i],performance.now()/1000)}};
     Object.defineProperties(v,{freeze:{get:function(){return T.freeze},set:function(x){T.freeze=x}},noSurface:{get:function(){return T.noSurface},set:function(x){T.noSurface=x}}});
-    return Object.assign(v,{running:running,fish:fish.map(function(f){return {x:f.x,y:f.y,mode:f.mode,kind:f.kind,gold:!!f.gold}}),feed:function(n){for(var i=0;i<n;i++)fedOne()},profe:hooks.profeView?hooks.profeView():null,flags:flags,pickFinale:pickFinale})}});
+    return Object.assign(v,{running:running,fish:fish.map(function(f){return {x:f.x,y:f.y,mode:f.mode,kind:f.kind,gold:!!f.gold}}),feed:function(n){for(var i=0;i<n;i++)fedOne()},profe:hooks.profeView?hooks.profeView():null,flags:flags,pickFinale:pickFinale,
+      clips:clips.map(function(c){return {l:c.l,t:c.t,r:c.r,b:c.b,cls:c.el.className,line:!!c.el.closest('.profe-line'),sr:!!c.el.closest('.sr-only')}})})}});
   // ---------- El profe: the gold koi; when you stop he inflates into a balloon head with a mortarboard ----------
   // "Cabeza B": the koi's tail hangs below as the balloon's string (rows 10-13).
   var HC={k:'#1F1A15',b:'#B8741F',y:'#EFC75F',d:'#8A590B'};
@@ -1307,8 +1310,8 @@ section.block.pinned{padding:0;height:400vh}
       var x=c.textContent;lineT=setTimeout(next,35+('.?!'.indexOf(x)>=0?300:x===','?120:0))}
     typed.addEventListener('click',function(){if(tk!==lineTok)return;clearTimeout(lineT);k=letters.length;done()});
     if(opts&&opts.buttons){var row=document.createElement('span');row.className='profe-btns';opts.buttons.forEach(function(x){var bt=document.createElement('button');bt.type='button';bt.textContent=x[0];bt.className=x[2]||'';bt.addEventListener('click',x[1]);row.appendChild(bt)});line.appendChild(row)}
-    line.classList.add('on');placeLine();next()}
-  function unsay(){lineTok++;clearTimeout(lineT);line.classList.remove('on')}
+    line.classList.add('on');placeLine();clipDirty=true;next()}
+  function unsay(){lineTok++;clearTimeout(lineT);line.classList.remove('on');clipDirty=true}
   function placeLine(){if(!line.classList.contains('on'))return;var w=HW*C,left=P.x+w/2<W/2;line.style.top=Math.round(P.y+C*3)+'px';
     if(left){line.style.left=Math.round(P.x+w+8)+'px';line.style.right='auto'}else{line.style.right=Math.round(W-P.x+8)+'px';line.style.left='auto'}
     // Paper on the dark sections, ink on the light ones.
