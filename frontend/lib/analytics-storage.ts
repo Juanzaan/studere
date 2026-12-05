@@ -161,6 +161,7 @@ export function getAttemptRecords(): AttemptRecord[] {
  * @returns How many were added.
  */
 export function mergeAttemptRecords(records: AttemptRecord[]): number {
+  if (isHydrating()) return 0;
   const known = new Set(getAttemptRecords().map((record) => record.id));
   // A tombstoned id was deleted here on purpose (e.g. replaced by the dev seed).
   const fresh = records.filter(

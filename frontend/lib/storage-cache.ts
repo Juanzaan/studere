@@ -56,6 +56,8 @@ type State = {
   ready: boolean;
   /** True while a hydration is running: reads return nothing until it ends. */
   pending: boolean;
+  /** True after a sign-out until the next hydration: reads return nothing, writes are refused. */
+  signedOut: boolean;
   userId: string | null;
   db: UserDb | null;
   live: Record<Collection, Map<string, StoredRecord>>;
@@ -76,6 +78,7 @@ const state: State = {
   mode: "localstorage",
   ready: false,
   pending: false,
+  signedOut: false,
   userId: null,
   db: null,
   live: emptyMaps(),
@@ -94,9 +97,13 @@ export function usingIndexedDb(): boolean {
   return state.mode === "indexeddb" && state.db !== null;
 }
 
-/** True while a hydration is loading the user's data. */
+/**
+ * True while no account's data may be read or written: a hydration is
+ * loading the user's data, or the account signed out and the next one has
+ * not started loading. Reads return nothing and writes are refused.
+ */
 export function isHydrating(): boolean {
-  return state.pending;
+  return state.pending || state.signedOut;
 }
 
 /** True once {@link hydrateStorage} has finished for the current user. */
@@ -337,6 +344,7 @@ function emitAllCollections() {
 export function beginHydration(userId: string): void {
   closeChannel();
   state.pending = true;
+  state.signedOut = false;
   state.ready = false;
   state.userId = userId;
   state.db = null;
@@ -348,15 +356,18 @@ export function beginHydration(userId: string): void {
 }
 
 /**
- * Forget the signed-in account's cache (sign-out): back to the
- * pre-hydration state, and subscribers re-read. Writes already started
- * still finish against that account's database.
+ * Forget the signed-in account's cache (sign-out), and subscribers re-read.
+ * Until the next {@link beginHydration} reads return nothing and writes are
+ * refused: falling back to the unscoped localStorage keys could show (or
+ * write into) another account's data. Writes already started still finish
+ * against the previous account's database.
  */
 export function resetStorage(): void {
   closeChannel();
   state.mode = "localstorage";
   state.ready = false;
   state.pending = false;
+  state.signedOut = true;
   state.userId = null;
   state.db = null;
   state.live = emptyMaps();
@@ -401,6 +412,7 @@ export function resetStorageForTests(): void {
   state.mode = "localstorage";
   state.ready = false;
   state.pending = false;
+  state.signedOut = false;
   state.userId = null;
   state.db = null;
   state.live = emptyMaps();

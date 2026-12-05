@@ -184,10 +184,10 @@ function writeLocalList(sessions: StudySession[]): boolean {
   return true;
 }
 
-/** Writes are refused while the user's data is still loading. */
+/** Writes are refused while the user's data is still loading (or after a sign-out). */
 function blockedByHydration(): boolean {
   if (!isHydrating()) return false;
-  console.warn("[Storage] Write ignored: storage is still loading");
+  console.warn("[Storage] Write ignored: storage is not ready");
   return true;
 }
 
@@ -395,7 +395,7 @@ export function removeMateria<T extends StoredRecord = StoredRecord>(id: string)
 
 /** Store sessions exactly as given (keeps `updatedAt`; `deletedAt` records delete). Backup import only. */
 export function putSessionsVerbatim(records: StoredRecord[]): void {
-  if (records.length === 0) return;
+  if (records.length === 0 || blockedByHydration()) return;
   if (usingIndexedDb()) {
     cachePut("sessions", records);
   } else {
@@ -412,7 +412,7 @@ export function putSessionsVerbatim(records: StoredRecord[]): void {
 
 /** Store materias exactly as given (keeps `updatedAt`). Backup import only. */
 export function putMateriasVerbatim(records: StoredRecord[]): void {
-  if (records.length === 0) return;
+  if (records.length === 0 || blockedByHydration()) return;
   if (usingIndexedDb()) {
     cachePut("materias", records);
     emit(MATERIAS_UPDATED_EVENT);

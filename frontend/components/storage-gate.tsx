@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { useUser } from "@clerk/nextjs";
 import { Loader2 } from "lucide-react";
 import { hydrateStorage } from "@/lib/storage-hydrate";
@@ -9,6 +9,12 @@ import { hydratedUserId, resetStorage } from "@/lib/storage-cache";
 
 /** How long to wait for Clerk before saying the account could not load. */
 const CLERK_TIMEOUT_MS = 10_000;
+
+/**
+ * Layout effect in the browser (runs before paint, so an account switch
+ * never paints the previous account's data), plain effect on the server.
+ */
+const useIsomorphicLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /** What shows while the account's classes load (same look as the session page's loading state). */
 function StorageLoading() {
@@ -64,12 +70,16 @@ export function StorageGate({ children }: { children: ReactNode }) {
   }, [isLoaded]);
 
   // Signed out (the page keeps module state on a soft navigation): drop the
-  // previous account's cache so nothing outside the gate keeps showing it.
-  useEffect(() => {
-    if (isLoaded && !userId && hydratedUserId() !== null) resetStorage();
+  // previous account's cache so nothing outside the gate keeps showing it,
+  // and forget which account was ready so signing back in waits again.
+  useIsomorphicLayoutEffect(() => {
+    if (!isLoaded || userId) return;
+    setReadyFor(null);
+    if (hydratedUserId() !== null) resetStorage();
   }, [isLoaded, userId]);
 
-  useEffect(() => {
+  // Hydration starts (and clears the previous account's cache) before paint.
+  useIsomorphicLayoutEffect(() => {
     if (!userId) return;
     let cancelled = false;
     hydrateStorage(userId)
@@ -84,6 +94,6 @@ export function StorageGate({ children }: { children: ReactNode }) {
 
   if (!isLoaded) return clerkTimedOut ? <AccountUnavailable /> : <StorageLoading />;
   if (!userId) return <>{children}</>;
-  if (!userId || readyFor !== userId) return <StorageLoading />;
+  if (readyFor !== userId) return <StorageLoading />;
   return <>{children}</>;
 }

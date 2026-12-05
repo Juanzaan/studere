@@ -12,14 +12,17 @@ vi.mock("@/lib/db", async (importOriginal) => {
 
 import * as dbModule from "@/lib/db";
 import { hydrateStorage } from "@/lib/storage-hydrate";
-import { flushStorageWrites, isStorageReady, resetStorageForTests } from "@/lib/storage-cache";
+import { flushStorageWrites, isStorageReady, resetStorage, resetStorageForTests } from "@/lib/storage-cache";
 import {
   deleteSession,
   getCachedMaterias,
   getSessionById,
   getSessions,
   patchSession,
+  putMateriasVerbatim,
+  putSessionsVerbatim,
   removeMateria,
+  saveSessions,
   restoreSession,
   upsertSession,
   writeMaterias,
@@ -28,6 +31,7 @@ import {
   getFlashcardAttempts,
   getItemAttempts,
   getQuizAttempts,
+  mergeAttemptRecords,
   saveItemAttempt,
   saveQuizAttempt,
 } from "@/lib/analytics-storage";
@@ -428,5 +432,48 @@ describe("hydrateStorage", () => {
     expect(seen).toHaveBeenCalled();
     window.removeEventListener("studere:sessions-updated", seen);
     otherTab.close();
+  });
+
+  it("after a sign-out, reads stay empty and writes are refused until the next account loads", async () => {
+    // Unscoped keys left on this browser (they may be another account's).
+    localStorage.setItem(SESSIONS_KEY, JSON.stringify([session("legacy")]));
+    localStorage.setItem(QUIZ_KEY, JSON.stringify([{ sessionId: "legacy", timestamp: "2026-11-01T10:00:00.000Z", correct: 1, total: 1 }]));
+    localStorage.setItem("studere.materias.v1", JSON.stringify([{ id: "m-legacy", name: "Ajena" }]));
+    localStorage.setItem("studere.legacy-owner", "someone-else");
+    const user = newUser();
+    await hydrateStorage(user);
+    upsertSession(session("mine"));
+    await flushStorageWrites();
+    resetStorage();
+
+    expect(getSessions()).toEqual([]);
+    expect(getCachedMaterias()).toEqual([]);
+    expect(getQuizAttempts()).toEqual([]);
+    expect(getItemAttempts()).toEqual([]);
+
+    const before = {
+      sessions: localStorage.getItem(SESSIONS_KEY),
+      quiz: localStorage.getItem(QUIZ_KEY),
+      item: localStorage.getItem(ITEM_KEY),
+      materias: localStorage.getItem("studere.materias.v1"),
+    };
+    expect(upsertSession(session("orphan"))).toBe(false);
+    expect(saveSessions([session("orphan")])).toBe(false);
+    expect(writeMaterias([{ id: "m-orphan" }])).toBe(false);
+    putSessionsVerbatim([{ ...session("orphan"), updatedAt: "2026-11-01T10:00:00.000Z" }]);
+    putMateriasVerbatim([{ id: "m-orphan", updatedAt: "2026-11-01T10:00:00.000Z" }]);
+    expect(mergeAttemptRecords([{ id: "item:x:0", type: "item", seq: 1, attempt: { sessionId: "s", itemId: "q", kind: "quiz", correct: true, at: "2026-11-01T10:00:00.000Z" } }])).toBe(0);
+    saveQuizAttempt({ sessionId: "orphan", timestamp: "2026-11-01T10:00:00.000Z", correct: 1, total: 1 });
+    saveItemAttempt({ sessionId: "orphan", itemId: "q", kind: "quiz", correct: true, at: "2026-11-01T10:00:00.000Z" });
+    expect({
+      sessions: localStorage.getItem(SESSIONS_KEY),
+      quiz: localStorage.getItem(QUIZ_KEY),
+      item: localStorage.getItem(ITEM_KEY),
+      materias: localStorage.getItem("studere.materias.v1"),
+    }).toEqual(before);
+
+    // The same account signs back in: its classes are there again.
+    await hydrateStorage(user);
+    expect(getSessions().map((s) => s.id)).toEqual(["mine"]);
   });
 });
