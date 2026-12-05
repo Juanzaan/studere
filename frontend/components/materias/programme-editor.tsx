@@ -47,9 +47,19 @@ function toDraft(materia: Materia): { weeks: DraftWeek[]; loose: DraftTopic[]; b
  * Build or edit a materia's programme by hand: weeks (optional name and start
  * day), the topics of each week, topics outside any week, and the
  * bibliography. Works on a draft; "Guardar programa" stores the materia
- * (a virtual materia is stored then). Empty topic and bibliography lines are dropped.
+ * (a virtual materia is stored then) and calls `onDone`, or, with `onSave`,
+ * hands the edited materia to it instead (the import review stores it after
+ * asking). Empty topic and bibliography lines are dropped.
  */
-export function ProgrammeEditor({ materia, onDone }: { materia: Materia; onDone: () => void }) {
+export function ProgrammeEditor({
+  materia,
+  onDone,
+  onSave,
+}: {
+  materia: Materia;
+  onDone: () => void;
+  onSave?: (next: Materia) => void;
+}) {
   const initial = toDraft(materia);
   const [weeks, setWeeks] = useState<DraftWeek[]>(() =>
     initial.weeks.length > 0 || initial.loose.length > 0
@@ -91,7 +101,12 @@ export function ProgrammeEditor({ materia, onDone }: { materia: Materia; onDone:
     const bibliography: BibItem[] = bib
       .filter((b) => b.raw.trim())
       .map((b) => (b.source && b.source.raw === b.raw.trim() ? b.source : { id: b.id, raw: b.raw.trim() }));
-    saveMateria({ ...materia, topics, weeks: nextWeeks, bibliography });
+    const next = { ...materia, topics, weeks: nextWeeks, bibliography };
+    if (onSave) {
+      onSave(next);
+      return;
+    }
+    saveMateria(next);
     onDone();
   }
 

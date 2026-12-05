@@ -36,6 +36,7 @@ export const privacyEs: LegalDoc = {
       paragraphs: [
         "La aplicación es local-first: los datos de estudio se guardan en el almacenamiento de tu navegador, en el dispositivo del Usuario, y no se suben a servidores de Studere, salvo lo necesario para el procesamiento con IA.",
         "El audio, la transcripción y las imágenes se envían de forma transitoria a proveedores de IA de terceros (un modelo de lenguaje y, si se sube audio, un servicio de transcripción) para su procesamiento y no se almacenan de forma persistente como parte del Servicio.",
+        "El programa de una materia que el Usuario sube (texto pegado, PDF, CSV o fotos) se envía al proveedor de IA para que lo lea. El resultado (semanas, temas y bibliografía) se guarda en el servidor por un tiempo corto, identificado solo por una huella (hash) del contenido y sin datos de la cuenta, de modo que, si otro Usuario sube el mismo programa, recibe ese resultado sin procesarlo de nuevo. El programa revisado se guarda en el almacenamiento de tu navegador.",
         "Los datos de la cuenta se gestionan por Clerk, que actúa como encargado del tratamiento.",
       ],
     },
@@ -45,7 +46,7 @@ export const privacyEs: LegalDoc = {
       paragraphs: ["Utilizamos los siguientes encargados:"],
       list: [
         "Clerk (autenticación y datos de cuenta).",
-        "AgentRouter (agentrouter.org), un intermediario que envía cada pedido a un modelo de lenguaje de terceros (generación de contenido, lectura de fotos y el chat con Stude), y [proveedor de transcripción, a definir] (transcripción de audio). El proveedor del modelo trata el contenido según sus propias condiciones; elegimos modelos cuyos proveedores declaran no usar el contenido enviado por API para entrenar.",
+        "AgentRouter (agentrouter.org), un intermediario que envía cada pedido a un modelo de lenguaje de terceros (generación de contenido, lectura de fotos y de programas de materias, y el chat con Stude), y [proveedor de transcripción, a definir] (transcripción de audio). El proveedor del modelo trata el contenido según sus propias condiciones; elegimos modelos cuyos proveedores declaran no usar el contenido enviado por API para entrenar.",
         "Upstash (contadores de uso diario por cuenta y por dirección IP, sin contenido de las clases).",
         "Polar Software, Inc. (polar.sh), que vende la suscripción como comerciante registrado: recibe el email, el país y los datos de pago que el Usuario ingresa en su página de pago, y el identificador de la cuenta de Studere para asociar la suscripción. Studere solo consulta si la suscripción está activa y hasta cuándo.",
       ],
@@ -69,7 +70,7 @@ export const privacyEs: LegalDoc = {
       id: "retention",
       heading: "7. Conservación de los datos",
       paragraphs: [
-        "Los datos de estudio permanecen en el dispositivo del Usuario hasta que este los elimine o borre los datos del navegador. El contenido enviado para procesamiento con IA se conserva solo el tiempo necesario para completar el procesamiento, y el servidor puede guardar por un tiempo corto el resultado (hasta 24 horas una transcripción, 2 horas un material generado y 1 hora una respuesta de Stude), identificado solo por una huella del contenido y sin datos de la cuenta, para no procesar dos veces lo mismo. Las fotos del pizarrón y su texto no se guardan.",
+        "Los datos de estudio permanecen en el dispositivo del Usuario hasta que este los elimine o borre los datos del navegador. El contenido enviado para procesamiento con IA se conserva solo el tiempo necesario para completar el procesamiento, y el servidor puede guardar por un tiempo corto el resultado (hasta 24 horas una transcripción o un programa leído, 2 horas un material generado y 1 hora una respuesta de Stude), identificado solo por una huella del contenido y sin datos de la cuenta, para no procesar dos veces lo mismo. Las fotos del pizarrón y su texto no se guardan.",
         "Los datos de cuenta se conservan mientras la cuenta esté activa y se eliminan cuando el Usuario la cancela, conforme a los plazos de Clerk.",
       ],
     },

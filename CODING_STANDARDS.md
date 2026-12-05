@@ -73,6 +73,8 @@ frontend/
 frontend/app/api/
 ├── generate-study-session/  # Study package generation + quality gate
 ├── transcribe-audio/        # One multipart audio chunk → text
+├── read-board/              # Board photo → Markdown text
+├── import-programme/        # Course programme → weeks, topics, bibliography
 ├── stude-chat/              # AI tutor
 ├── evaluate-exercise/       # Exercise grading
 └── usage/                   # Enabled features + remaining quota

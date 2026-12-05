@@ -2,6 +2,8 @@ import type { Concept, Flashcard, QuizItem, ActionItem, MindMapNode, SessionInsi
 import { photoToDataUrl } from "@/lib/image-downscale";
 import { chunkAudioFile } from "@/lib/audio-chunker";
 import { BACKEND_URL } from "@/lib/constants";
+import type { ProgrammeDraft } from "@/lib/materia-types";
+import type { ProgrammeInput } from "@/lib/programme-input";
 
 /**
  * API client for the app's own AI route handlers (app/api/*).
@@ -12,6 +14,7 @@ import { BACKEND_URL } from "@/lib/constants";
  *   flashcards, quiz, mind map)
  * - {@link evaluateExercise}: Exercise grading with AI feedback
  * - {@link sendStudeChat}: Contextual AI tutor chat
+ * - {@link importProgramme}: A course programme read into weeks and topics
  */
 
 // ---------------------------------------------------------------------------
@@ -240,6 +243,47 @@ export async function readBoardPhoto(file: File, token?: string): Promise<string
   if (!res.ok) throw new Error(body?.error || "No se pudo leer la foto.");
   if (typeof body?.text !== "string" || !body.text.trim()) throw new Error("La foto no devolvió texto.");
   return body.text;
+}
+
+/** Error from {@link importProgramme}, with the HTTP status (0 when the request did not get an answer). */
+export class ProgrammeImportError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+    this.name = "ProgrammeImportError";
+  }
+}
+
+/**
+ * Read a course programme (its text, or up to four downscaled photos or
+ * scanned pages from `lib/programme-input.ts`) into weeks, topics and
+ * bibliography. Nothing is stored: the caller shows it for review.
+ *
+ * @throws {ProgrammeImportError} with the server's message and status
+ */
+export async function importProgramme(input: ProgrammeInput, token?: string): Promise<ProgrammeDraft> {
+  let res: Response;
+  try {
+    res = await fetchWithTimeout(
+      `${BACKEND_URL}/api/import-programme`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders(token) },
+        body: JSON.stringify(input),
+      },
+      100000, // the route stops by its 90 s maxDuration
+    );
+  } catch (error) {
+    throw new ProgrammeImportError(error instanceof Error ? error.message : "No se pudo leer el programa.", 0);
+  }
+  const body = await res.json().catch(() => null);
+  if (!res.ok) {
+    flagPlanRequired(res.status, body);
+    throw new ProgrammeImportError(body?.error || "No se pudo leer el programa.", res.status);
+  }
+  if (!body || !Array.isArray(body.weeks) || !Array.isArray(body.topicsWithoutWeek) || !Array.isArray(body.bibliography)) {
+    throw new ProgrammeImportError("El programa no volvió en el formato esperado.", 502);
+  }
+  return { weeks: body.weeks, topicsWithoutWeek: body.topicsWithoutWeek, bibliography: body.bibliography };
 }
 
 /**

@@ -24,6 +24,7 @@ import { ActionMenu } from "@/components/materias/action-menu";
 import { DialogActions, DialogShell, dangerButton, fieldClass, labelClass, primaryButton, secondaryButton } from "@/components/materias/dialog-shell";
 import { MoveClassMenu, weekTitle } from "@/components/materias/move-class-menu";
 import { ProgrammeEditor } from "@/components/materias/programme-editor";
+import { ProgrammeImport } from "@/components/materias/programme-import";
 import { materiaHref } from "@/components/materias/new-materia-dialog";
 
 const STATUS: Record<TopicStatus, { label: string; className: string }> = {
@@ -42,7 +43,8 @@ type Dialog = "rename" | "merge" | "delete" | null;
  * One materia: its weeks in order (topics with their status, the classes of
  * the week, a "No hubo clase" override), the classes outside the programme,
  * topics in no week and the bibliography. The header menu renames, merges
- * and deletes; "Editar programa" opens the hand editor.
+ * and deletes and loads a programme file ("Cargar programa", reviewed before
+ * it is saved); "Editar programa" opens the hand editor.
  */
 export function MateriaPage({ materiaId }: { materiaId: string }) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -50,6 +52,7 @@ export function MateriaPage({ materiaId }: { materiaId: string }) {
   const materias = useMaterias();
   const [stored] = useStoredSessions();
   const [editing, setEditing] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [dialog, setDialog] = useState<Dialog>(null);
   usePageEntrance(rootRef);
 
@@ -107,7 +110,7 @@ export function MateriaPage({ materiaId }: { materiaId: string }) {
               <Mic className="h-3.5 w-3.5" aria-hidden="true" />
               Grabar clase
             </Link>
-            {hasProgramme && !editing && (
+            {hasProgramme && !editing && !importing && (
               <button type="button" onClick={() => setEditing(true)} className={secondaryButton}>
                 <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
                 Editar programa
@@ -116,6 +119,13 @@ export function MateriaPage({ materiaId }: { materiaId: string }) {
             <ActionMenu
               label="Opciones de la materia"
               items={[
+                {
+                  label: "Cargar programa",
+                  onSelect: () => {
+                    setEditing(false);
+                    setImporting(true);
+                  },
+                },
                 { label: "Renombrar", onSelect: () => setDialog("rename") },
                 { label: "Fusionar con…", onSelect: () => setDialog("merge") },
                 { label: "Eliminar materia", onSelect: () => setDialog("delete"), danger: true },
@@ -126,11 +136,13 @@ export function MateriaPage({ materiaId }: { materiaId: string }) {
       />
 
       <div data-enter="content" className="space-y-5">
-        {editing ? (
+        {importing ? (
+          <ProgrammeImport materia={materia} onDone={() => setImporting(false)} />
+        ) : editing ? (
           <ProgrammeEditor materia={materia} onDone={() => setEditing(false)} />
         ) : (
           <>
-            {!hasProgramme && <ProgrammeEmpty onManual={() => setEditing(true)} />}
+            {!hasProgramme && <ProgrammeEmpty onImport={() => setImporting(true)} onManual={() => setEditing(true)} />}
             {hasProgramme && <Programme materia={materia} classes={classes} status={status} materias={materias ?? []} />}
             <OutsideProgramme materia={materia} classes={classes} materias={materias ?? []} />
             {materia.bibliography.length > 0 && (
@@ -168,7 +180,7 @@ export function MateriaPage({ materiaId }: { materiaId: string }) {
   );
 }
 
-function ProgrammeEmpty({ onManual }: { onManual: () => void }) {
+function ProgrammeEmpty({ onImport, onManual }: { onImport: () => void; onManual: () => void }) {
   return (
     <div className="rounded-panel border border-dashed border-c-border bg-c-surface px-6 py-10 text-center">
       <h2 className="font-serif text-[20px] font-medium text-c-text">Todavía no tiene programa</h2>
@@ -176,7 +188,7 @@ function ProgrammeEmpty({ onManual }: { onManual: () => void }) {
         Con las semanas y los temas, cada clase cae en su semana y ves qué temas ya se dieron.
       </p>
       <div className="mt-5 flex flex-col items-center justify-center gap-2 sm:flex-row">
-        <button type="button" disabled aria-describedby="programme-soon" className={`${primaryButton}`}>
+        <button type="button" onClick={onImport} className={primaryButton}>
           <FileUp className="h-3.5 w-3.5" aria-hidden="true" />
           Cargá el programa
         </button>
@@ -185,7 +197,6 @@ function ProgrammeEmpty({ onManual }: { onManual: () => void }) {
           Armalo a mano
         </button>
       </div>
-      <p id="programme-soon" className="mt-2 text-[11px] text-c-muted">Subir el PDF o una foto del programa llega pronto.</p>
     </div>
   );
 }

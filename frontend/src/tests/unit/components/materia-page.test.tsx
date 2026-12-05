@@ -6,6 +6,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push, replace: vi.fn(), back: vi.fn() }),
   usePathname: () => '/materias/m1',
 }));
+vi.mock('@clerk/nextjs', () => ({ useAuth: () => ({ getToken: vi.fn().mockResolvedValue('t') }) }));
 
 import { MateriaPage } from '@/components/materias/materia-page';
 import { saveMateria, getMateria } from '@/lib/materias';
@@ -196,6 +197,19 @@ describe('MateriaPage', () => {
     seed([], materia({ topics: [], weeks: [], bibliography: [] }));
     render(<MateriaPage materiaId="m1" />);
     expect(screen.getByRole('button', { name: 'Armalo a mano' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Cargá el programa/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Cargá el programa/ })).toBeEnabled();
+  });
+
+  it('"Cargá el programa" and the header menu open the programme import', () => {
+    seed([], materia({ topics: [], weeks: [], bibliography: [] }));
+    const { unmount } = render(<MateriaPage materiaId="m1" />);
+    fireEvent.click(screen.getByRole('button', { name: /Cargá el programa/ }));
+    expect(screen.getByLabelText(/Subí el programa/)).toBeInTheDocument();
+    unmount();
+
+    render(<MateriaPage materiaId="m1" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Opciones de la materia' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Cargar programa' }));
+    expect(screen.getByLabelText(/Subí el programa/)).toBeInTheDocument();
   });
 });

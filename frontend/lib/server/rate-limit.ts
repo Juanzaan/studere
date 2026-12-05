@@ -14,7 +14,7 @@
  * production: every cold start would hand out a fresh quota.
  */
 
-export type UsageKind = "generate" | "chat" | "evaluate" | "transcribe" | "board";
+export type UsageKind = "generate" | "chat" | "evaluate" | "transcribe" | "board" | "programme";
 
 type Limits = { user: number; ip: number };
 
@@ -25,6 +25,8 @@ const DEFAULT_LIMITS: Record<UsageKind, Limits> = {
   evaluate: { user: 15, ip: 30 },
   transcribe: { user: 20, ip: 40 },
   board: { user: 20, ip: 40 },
+  // A programme is imported once per materia; the result is cached by content.
+  programme: { user: 3, ip: 6 },
 };
 
 const DEFAULT_GLOBAL_DAILY = 500;
@@ -36,6 +38,7 @@ const GLOBAL_WEIGHT: Record<UsageKind, number> = {
   evaluate: 1,
   transcribe: 1,
   board: 1,
+  programme: 2, // up to four photos or a long programme in one call
 };
 
 function readInt(name: string, fallback: number): number {

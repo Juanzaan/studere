@@ -87,10 +87,10 @@ export function SessionDetail({ session }: { session: StudySession }) {
   }, [session]);
   // "Física I · Semana 4" chip; the materias also change when the class moves.
   const materias = useMaterias();
-  const { materiaId, weekId, classDate } = current;
+  const { materiaId, weekId, classDate, weekPlacement } = current;
   const chip = useMemo(
-    () => (materias === null ? null : materiaChip({ materiaId, weekId, classDate })),
-    [materias, materiaId, weekId, classDate],
+    () => (materias === null ? null : materiaChip({ materiaId, weekId, classDate, weekPlacement })),
+    [materias, materiaId, weekId, classDate, weekPlacement],
   );
   const [conceptsOpen, setConceptsOpen] = useState(true);
   const [resizing, setResizing] = useState(false);

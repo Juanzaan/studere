@@ -65,3 +65,20 @@ export function virtualMateriaId(course: string): string {
   const key = normalizeKey(text) || text.toLowerCase().replace(/\s+/g, " ").trim();
   return key ? `${VIRTUAL_MATERIA_PREFIX}${key}` : "";
 }
+
+/**
+ * A programme as read from a file by `/api/import-programme`, before it gets
+ * ids (`programmeToMateria` in `lib/materias.ts`). Validated and capped by
+ * `validateProgramme` (`lib/server/programme.ts`).
+ */
+/** Longest programme text `/api/import-programme` accepts (about 15 pages of a PDF). */
+export const MAX_PROGRAMME_TEXT = 40_000;
+/** Photos or scanned PDF pages per programme import. */
+export const MAX_PROGRAMME_IMAGES = 4;
+
+export type ProgrammeDraftTopic = { title: string; unit?: string };
+export type ProgrammeDraft = {
+  weeks: { index: number; label: string; startDate?: string; topics: ProgrammeDraftTopic[] }[];
+  topicsWithoutWeek: ProgrammeDraftTopic[];
+  bibliography: { raw: string; author?: string; title?: string; year?: string }[];
+};

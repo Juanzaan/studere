@@ -19,18 +19,20 @@ import {
   virtualMateriaId,
   type BibItem,
   type Materia,
+  type ProgrammeDraft,
   type SemesterPeriod,
   type Topic,
   type TopicStatus,
   type Week,
 } from "@/lib/materia-types";
 import { semesterContains } from "@/lib/materia-resolve";
+import { normalizeKey } from "@/lib/session-normalizer";
 import { deleteSession, getCachedMaterias, getSessions, patchSession, removeMateria, writeMaterias } from "@/lib/storage";
 import type { StudySession } from "@/lib/types";
 
 export { MATERIAS_UPDATED_EVENT } from "@/lib/storage";
 export { virtualMateriaId } from "@/lib/materia-types";
-export type { BibItem, Materia, Topic, TopicStatus, Week } from "@/lib/materia-types";
+export type { BibItem, Materia, ProgrammeDraft, Topic, TopicStatus, Week } from "@/lib/materia-types";
 
 const PERIODS: SemesterPeriod[] = ["1", "2", "anual", "verano"];
 const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
@@ -312,6 +314,79 @@ export function mergeMaterias(sourceId: string, targetId: string): void {
   if (getCachedMaterias().some((materia) => materia.id === sourceId)) removeMateria(sourceId);
 }
 
+function itemId(prefix: string): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return `${prefix}_${crypto.randomUUID()}`;
+  return `${prefix}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+}
+
+const titleKey = (title: string) => normalizeKey(title) || title.toLowerCase().replace(/\s+/g, " ").trim();
+
+/**
+ * An imported programme (`/api/import-programme`) as `base` with that
+ * programme: weeks, topics (in order: each week's, then those in no week)
+ * and bibliography get ids and `order`. A week keeps the id of `base`'s week
+ * with the same number, and a topic the id of `base`'s topic with the same
+ * title, so the classes placed there stay (see {@link replaceProgramme}).
+ * Nothing is stored.
+ */
+export function programmeToMateria(draft: ProgrammeDraft, base: Materia): Materia {
+  const weekIds = new Map(base.weeks.map((week) => [week.index, week.id]));
+  const free = new Map<string, string>();
+  for (const topic of base.topics) {
+    const key = titleKey(topic.title);
+    if (!free.has(key)) free.set(key, topic.id);
+  }
+  const topics: Topic[] = [];
+  const add = (draftTopic: ProgrammeDraft["topicsWithoutWeek"][number]) => {
+    const key = titleKey(draftTopic.title);
+    const id = free.get(key) ?? itemId("t");
+    free.delete(key);
+    topics.push({ id, title: draftTopic.title, ...(draftTopic.unit && { unit: draftTopic.unit }), order: topics.length });
+    return id;
+  };
+  const weeks: Week[] = draft.weeks.map((week) => ({
+    id: weekIds.get(week.index) ?? itemId("w"),
+    index: week.index,
+    label: week.label,
+    ...(week.startDate && { startDate: week.startDate }),
+    topicIds: week.topics.map(add),
+  }));
+  draft.topicsWithoutWeek.forEach(add);
+  const bibliography: BibItem[] = draft.bibliography.map((item) => ({ id: itemId("b"), ...item }));
+  return { ...base, topics, weeks, bibliography };
+}
+
+/**
+ * Store `next` as its materia's programme, replacing the one it had, and
+ * keep its classes consistent: a class keeps its week while that week id
+ * still exists, and the topics that still exist. When its week is gone the
+ * class leaves it: an AI placement loses week and topics (and stays `"ai"`,
+ * to be placed again); a placement made by hand stays `"user"`, outside the
+ * programme ("Fuera de programa"), keeping its hand-picked topics that still
+ * exist. A class placed by its date only is not touched.
+ */
+export function replaceProgramme(next: Materia): void {
+  const classes = classesOf(next.id);
+  saveMateria(next);
+  const weekIds = new Set(next.weeks.map((week) => week.id));
+  const topicIds = new Set(next.topics.map((topic) => topic.id));
+  const existing = (ids: string[] | undefined) => (ids ? ids.filter((id) => topicIds.has(id)) : undefined);
+  for (const session of classes) {
+    const keptTopics = existing(session.topicIds);
+    if (!session.weekId || weekIds.has(session.weekId)) {
+      if (keptTopics && keptTopics.length !== session.topicIds!.length) patchSession(session.id, { topicIds: keptTopics });
+      continue;
+    }
+    const byHand = session.topicsPlacement === "user";
+    patchSession(session.id, {
+      weekId: undefined,
+      topicIds: byHand ? keptTopics : undefined,
+      weekPlacement: session.weekPlacement === "user" ? "user" : "ai",
+      topicsPlacement: byHand ? "user" : "ai",
+    });
+  }
+}
+
 function datedWeeks(materia: Materia): (Week & { startDate: string })[] {
   return materia.weeks
     .filter((week): week is Week & { startDate: string } => typeof week.startDate === "string" && DAY_KEY.test(week.startDate))
@@ -331,9 +406,15 @@ export function weekForDate(materia: Materia, classDate: string): Week | null {
 /**
  * The week a class sits in: its stored `weekId` when that week exists (a
  * stored id of a removed week gives null), else the week of its class date.
+ * A class placed by hand without a week (`weekPlacement: "user"`) is outside
+ * the programme ("Fuera de programa"), whatever its date.
  */
-export function classWeek(materia: Materia, session: Pick<StudySession, "weekId" | "classDate">): Week | null {
+export function classWeek(
+  materia: Materia,
+  session: Pick<StudySession, "weekId" | "classDate" | "weekPlacement">,
+): Week | null {
   if (session.weekId) return materia.weeks.find((week) => week.id === session.weekId) ?? null;
+  if (session.weekPlacement === "user") return null;
   return weekForDate(materia, session.classDate ?? "");
 }
 
@@ -342,7 +423,7 @@ export function classWeek(materia: Materia, session: Pick<StudySession, "weekId"
  * the materia page (`#semana-4`), or just the materia; null in "Sin materia".
  */
 export function materiaChip(
-  session: Pick<StudySession, "materiaId" | "weekId" | "classDate">,
+  session: Pick<StudySession, "materiaId" | "weekId" | "classDate" | "weekPlacement">,
 ): { label: string; href: string } | null {
   const materia = session.materiaId ? getMateria(session.materiaId) : null;
   if (!materia) return null;
@@ -372,7 +453,7 @@ export function topicStatus(
     (session) => (typeof session.materiaId === "string" ? session.materiaId : virtualMateriaId(session.course ?? "")) === materia.id,
   );
   const seen = new Set(classes.flatMap((session) => session.topicIds ?? []));
-  const weekOfClass = (session: StudySession) => session.weekId ?? weekForDate(materia, session.classDate ?? "")?.id;
+  const weekOfClass = (session: StudySession) => session.weekId ?? classWeek(materia, session)?.id;
   const withClass = new Set(classes.map(weekOfClass).filter(Boolean));
 
   const dated = datedWeeks(materia);

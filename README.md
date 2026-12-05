@@ -57,6 +57,7 @@ input are served from cache and cost nothing.
 ```
 audio ─→ browser: decode → mono → ~5 min Opus parts (WAV fallback) ─→ /api/transcribe-audio ×N ─→ transcript + [mm:ss] segments
 board photo ─→ browser: downscale to 1600 px JPEG ─→ /api/read-board (vision model) ─→ transcript
+programme ─→ browser: text/CSV, PDF text (pdf.js, lazy) or ≤4 photos/scanned pages ─→ /api/import-programme ─→ review screen ─→ materia
 
 transcript ─→ /api/generate-study-session ─→ quality gate ─┬─ passes ──────→ study pack
                                                  ▲         └─ weak sections ─┐
@@ -71,7 +72,8 @@ every AI route: Clerk session → daily quota (user · IP · global) → model
 
 Generation, transcription and chat replies are cached in process, keyed by a hash of
 their inputs; chat keys include the user ID, since the same question about the same
-session is still a different answer for a different person.
+session is still a different answer for a different person. Imported programmes are
+keyed by content only: a course's programme is the same for every student.
 
 ## Running it locally
 
@@ -136,6 +138,7 @@ once billing is on, needs the 7-day trial or a subscription (402 `plan_required`
 | `POST /api/generate-study-session` | Transcript to study pack, with the quality gate |
 | `POST /api/transcribe-audio` | One multipart audio chunk (≤ 4 MB) to text and timed segments |
 | `POST /api/read-board` | A photo of the whiteboard or of notes (≤ 3 MB data URL) to Markdown text; needs a vision model |
+| `POST /api/import-programme` | A course programme (`{text}` or `{images}`, ≤ 4 data URLs) to weeks, topics and bibliography for the review screen; photos need a vision model |
 | `POST /api/stude-chat` | Session-aware tutor |
 | `POST /api/evaluate-exercise` | Exercise grading; photographed answers need a vision model |
 | `GET /api/usage` | Enabled AI features and today's remaining quota |
