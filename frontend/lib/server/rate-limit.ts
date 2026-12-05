@@ -26,7 +26,8 @@ const DEFAULT_LIMITS: Record<UsageKind, Limits> = {
   transcribe: { user: 20, ip: 40 },
   board: { user: 20, ip: 40 },
   // A programme is imported once per materia; the result is cached by content.
-  programme: { user: 3, ip: 6 },
+  // The IP limit is high because a whole campus can share one address.
+  programme: { user: 3, ip: 60 },
 };
 
 const DEFAULT_GLOBAL_DAILY = 500;

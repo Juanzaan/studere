@@ -32,6 +32,19 @@ describe('rate-limit (in-memory store)', () => {
     expect((await consumeQuota('chat', 'user_new', '3.3.3.3', 1, NOON)).ok).toBe(true);
   });
 
+  it('lets a campus network import programmes for many students (programme: 3 per user, 60 per IP)', async () => {
+    expect(limitsFor('programme')).toEqual({ user: 3, ip: 60 });
+    // Twenty students behind one university IP, three imports each.
+    for (let student = 0; student < 20; student++) {
+      for (let i = 0; i < 3; i++) {
+        expect((await consumeQuota('programme', `student_${student}`, '10.0.0.1', 1, NOON)).ok).toBe(true);
+      }
+    }
+    expect(await consumeQuota('programme', 'student_new', '10.0.0.1', 1, NOON)).toMatchObject({ ok: false, scope: 'ip' });
+    vi.stubEnv('RATE_LIMIT_PROGRAMME_IP', '6');
+    expect(limitsFor('programme').ip).toBe(6);
+  });
+
   it('enforces the global ceiling across users and IPs', async () => {
     vi.stubEnv('RATE_LIMIT_GLOBAL_DAILY', '2');
     expect((await consumeQuota('chat', 'a', '1', 1, NOON)).ok).toBe(true);
